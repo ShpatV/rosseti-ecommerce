@@ -1,0 +1,33 @@
+import type { FastifyError, FastifyInstance } from 'fastify';
+import { ZodError } from 'zod';
+import { AppError } from '../lib/errors.js';
+
+/** Maps errors to safe JSON responses. Unknown errors never leak details. */
+export function registerErrorHandler(app: FastifyInstance): void {
+  app.setErrorHandler((err: FastifyError | Error, req, reply) => {
+    if (err instanceof AppError) {
+      return reply.code(err.statusCode).send(err.toJSON());
+    }
+    if (err instanceof ZodError) {
+      return reply.code(400).send({
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid request',
+        issues: err.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
+      });
+    }
+    const fe = err as FastifyError;
+    if (fe.statusCode === 429) return reply.code(429).send(err);
+    if (fe.statusCode && fe.statusCode >= 400 && fe.statusCode < 500) {
+      return reply
+        .code(fe.statusCode)
+        .send({ code: fe.code ?? 'BAD_REQUEST', message: fe.message });
+    }
+
+    req.log.error({ err }, 'unhandled error');
+    return reply.code(500).send({ code: 'INTERNAL_ERROR', message: 'Internal Server Error' });
+  });
+
+  app.setNotFoundHandler((_req, reply) =>
+    reply.code(404).send({ code: 'NOT_FOUND', message: 'Route not found' }),
+  );
+}

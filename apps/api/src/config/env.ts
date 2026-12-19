@@ -1,0 +1,58 @@
+import { z } from 'zod';
+
+const EXAMPLE_SECRET = 'change-me-to-a-long-random-secret-at-least-32-chars';
+
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
+    HOST: z.string().default('0.0.0.0'),
+    PORT: z.coerce.number().int().positive().default(4000),
+    LOG_LEVEL: z
+      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+      .default('info'),
+    DATABASE_URL: z.string({ error: 'DATABASE_URL is required' }).url('DATABASE_URL must be a URL'),
+    DATABASE_POOL_MAX: z.coerce.number().int().positive().default(10),
+    JWT_SECRET: z
+      .string({ error: 'JWT_SECRET is required' })
+      .min(32, 'JWT_SECRET must be at least 32 characters'),
+    JWT_EXPIRES_IN: z.string().default('15m'),
+    CORS_ORIGINS: z
+      .string()
+      .default('http://localhost:3000')
+      .transform((v) =>
+        v
+          .split(',')
+          .map((o) => o.trim())
+          .filter(Boolean),
+      ),
+    RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
+    RATE_LIMIT_WINDOW: z.string().default('1 minute'),
+    CHECKOUT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
+    TRUST_PROXY: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((v) => v === 'true'),
+  })
+  .superRefine((env, ctx) => {
+    const deployed = env.NODE_ENV === 'production' || env.NODE_ENV === 'staging';
+    if (deployed && env.JWT_SECRET === EXAMPLE_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JWT_SECRET'],
+        message: 'JWT_SECRET must not be the example value outside development',
+      });
+    }
+  });
+
+export type AppConfig = z.output<typeof envSchema>;
+
+export function loadConfig(env: Record<string, string | undefined> = process.env): AppConfig {
+  const result = envSchema.safeParse(env);
+  if (!result.success) {
+    const details = result.error.issues
+      .map((i) => `${i.path.join('.') || 'env'}: ${i.message}`)
+      .join('; ');
+    throw new Error(`Invalid environment configuration: ${details}`);
+  }
+  return result.data;
+}

@@ -9,6 +9,7 @@ export default defineConfig({
   },
   datasource: {
     // Fallback keeps `prisma generate` working in CI/Docker builds without a database.
-    url: process.env.DATABASE_URL ?? 'postgresql://placeholder:placeholder@localhost:5432/placeholder',
+    url:
+      process.env.DATABASE_URL ?? 'postgresql://placeholder:placeholder@localhost:5432/placeholder',
   },
 });

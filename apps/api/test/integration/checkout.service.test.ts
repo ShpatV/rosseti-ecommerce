@@ -3,9 +3,15 @@ import { OrderService, type CheckoutInput } from '../../src/modules/orders/order
 import { InventoryRepository } from '../../src/modules/inventory/inventory.repository.js';
 import { InsufficientStockError } from '../../src/lib/errors.js';
 import type { JobPublisher } from '../../src/jobs/queue.js';
-import { createProductWithVariant, createTestPrisma, resetDatabase } from '../helpers/db.js';
+import {
+  createAdminPrisma,
+  createProductWithVariant,
+  createTestPrisma,
+  resetDatabase,
+} from '../helpers/db.js';
 
 const prisma = createTestPrisma();
+const admin = createAdminPrisma();
 
 class RecordingPublisher implements JobPublisher {
   jobs: { name: string; data: unknown }[] = [];
@@ -26,11 +32,14 @@ describe('OrderService.checkout', () => {
   let service: OrderService;
 
   beforeEach(async () => {
-    await resetDatabase(prisma);
+    await resetDatabase(admin);
     publisher = new RecordingPublisher();
     service = new OrderService(prisma, new InventoryRepository(), publisher);
   });
-  afterAll(() => prisma.$disconnect());
+  afterAll(async () => {
+    await prisma.$disconnect();
+    await admin.$disconnect();
+  });
 
   it('creates a CONFIRMED COD order, snapshots prices and decrements stock', async () => {
     const { variant } = await createProductWithVariant(prisma, { stockQty: 5, priceCents: 3990 });
@@ -118,7 +127,7 @@ describe('OrderService.checkout', () => {
       }),
     ).rejects.toBeInstanceOf(InsufficientStockError);
 
-    expect(await prisma.order.count()).toBe(0);
+    expect(await admin.order.count()).toBe(0);
     const afterA = await prisma.productVariant.findUniqueOrThrow({ where: { id: a.variant.id } });
     expect(afterA.stockQty).toBe(5);
   });
@@ -137,7 +146,7 @@ describe('OrderService.checkout', () => {
     );
 
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(7);
-    expect(await prisma.order.count()).toBe(7);
+    expect(await admin.order.count()).toBe(7);
     const after = await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } });
     expect(after.stockQty).toBe(0);
   });

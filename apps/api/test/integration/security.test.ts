@@ -44,7 +44,9 @@ describe('security baseline', () => {
       config: testConfig({ CORS_ORIGINS: 'https://rosseti-ks.com' }),
     });
 
-    const allowed = await request(app.server).get('/health').set('Origin', 'https://rosseti-ks.com');
+    const allowed = await request(app.server)
+      .get('/health')
+      .set('Origin', 'https://rosseti-ks.com');
     const denied = await request(app.server).get('/health').set('Origin', 'https://evil.example');
 
     expect(allowed.headers['access-control-allow-origin']).toBe('https://rosseti-ks.com');
@@ -109,7 +111,10 @@ describe('security baseline', () => {
 
       const res = await request(app.server)
         .get('/admin-only')
-        .set('Cookie', `${AUTH_COOKIE}=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4Iiwicm9sZSI6IkFETUlOIn0.bad`);
+        .set(
+          'Cookie',
+          `${AUTH_COOKIE}=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4Iiwicm9sZSI6IkFETUlOIn0.bad`,
+        );
 
       expect(res.status).toBe(401);
     });

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { checkoutBodySchema, formatOrderNumber, mergeLines } from '../../src/modules/orders/orders.schemas.js';
+import {
+  checkoutBodySchema,
+  formatOrderNumber,
+  mergeLines,
+} from '../../src/modules/orders/orders.schemas.js';
 
 const variantId = '3f2b8c1e-6d1a-4c7e-9a55-0b9f2a1c8d01';
 const customer = { name: 'Arta', phone: '+38344123456', address: 'Rr. 1', city: 'Prishtina' };

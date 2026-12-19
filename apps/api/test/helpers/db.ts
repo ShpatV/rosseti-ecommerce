@@ -1,14 +1,21 @@
 import { createPrismaClient, type PrismaClient } from '../../src/db/client.js';
-import { TEST_DATABASE_URL } from './test-env.js';
+import { TEST_APP_DATABASE_URL, TEST_DATABASE_URL } from './test-env.js';
 
+/** Client for the code under test: connects as rosseti_app, so RLS applies. */
 export function createTestPrisma(): PrismaClient {
   // A pool larger than the concurrency in our tests, so requests really race.
-  return createPrismaClient(TEST_DATABASE_URL, { max: 30 });
+  return createPrismaClient(TEST_APP_DATABASE_URL, { max: 30 });
 }
 
+/** Owner client for setup, cleanup and assertions (bypasses RLS). */
+export function createAdminPrisma(): PrismaClient {
+  return createPrismaClient(TEST_DATABASE_URL, { max: 5 });
+}
+
+/** Pass the admin client: the runtime role is not allowed to TRUNCATE. */
 export async function resetDatabase(prisma: PrismaClient): Promise<void> {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE "OrderItem", "Order", "ProductVariant", "Product" RESTART IDENTITY CASCADE',
+    'TRUNCATE TABLE "OrderItem", "Order", "Customer", "ProductVariant", "Product", "Category" RESTART IDENTITY CASCADE',
   );
   await prisma.$executeRawUnsafe('ALTER SEQUENCE "Order_number_seq" RESTART WITH 10001');
 }

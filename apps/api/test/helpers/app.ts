@@ -18,6 +18,7 @@ export function testConfig(overrides: Record<string, string> = {}): AppConfig {
     JWT_SECRET: TEST_JWT_SECRET,
     LOG_LEVEL: 'silent',
     RATE_LIMIT_MAX: '1000',
+    CHECKOUT_RATE_LIMIT_MAX: '1000',
     ...overrides,
   });
 }

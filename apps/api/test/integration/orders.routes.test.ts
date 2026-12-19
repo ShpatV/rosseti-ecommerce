@@ -1,10 +1,16 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import type { FastifyInstance } from 'fastify';
-import { createProductWithVariant, createTestPrisma, resetDatabase } from '../helpers/db.js';
+import {
+  createAdminPrisma,
+  createProductWithVariant,
+  createTestPrisma,
+  resetDatabase,
+} from '../helpers/db.js';
 import { buildTestApp, RecordingPublisher } from '../helpers/app.js';
 
 const prisma = createTestPrisma();
+const admin = createAdminPrisma();
 
 const validBody = (variantId: string, quantity = 1) => ({
   items: [{ variantId, quantity }],
@@ -27,11 +33,12 @@ describe('POST /v1/orders', () => {
   });
   beforeEach(async () => {
     jobs.jobs = [];
-    await resetDatabase(prisma);
+    await resetDatabase(admin);
   });
   afterAll(async () => {
     await app.close();
     await prisma.$disconnect();
+    await admin.$disconnect();
   });
 
   it('returns 201 with the order number for a valid COD checkout', async () => {
@@ -61,8 +68,14 @@ describe('POST /v1/orders', () => {
     ['empty items', { ...validBody('00000000-0000-0000-0000-000000000000'), items: [] }],
     ['zero quantity', validBody('00000000-0000-0000-0000-000000000000', 0)],
     ['non-uuid variant', validBody('not-a-uuid')],
-    ['unknown payment method', { ...validBody('00000000-0000-0000-0000-000000000000'), paymentMethod: 'BTC' }],
-    ['missing customer', { ...validBody('00000000-0000-0000-0000-000000000000'), customer: undefined }],
+    [
+      'unknown payment method',
+      { ...validBody('00000000-0000-0000-0000-000000000000'), paymentMethod: 'BTC' },
+    ],
+    [
+      'missing customer',
+      { ...validBody('00000000-0000-0000-0000-000000000000'), customer: undefined },
+    ],
   ])('returns 400 VALIDATION_ERROR for %s', async (_label, body) => {
     const res = await request(app.server).post('/v1/orders').send(body);
 

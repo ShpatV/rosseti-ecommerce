@@ -1,17 +1,26 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { InventoryRepository } from '../../src/modules/inventory/inventory.repository.js';
 import { InsufficientStockError } from '../../src/lib/errors.js';
-import { createProductWithVariant, createTestPrisma, resetDatabase } from '../helpers/db.js';
+import {
+  createAdminPrisma,
+  createProductWithVariant,
+  createTestPrisma,
+  resetDatabase,
+} from '../helpers/db.js';
 
 const prisma = createTestPrisma();
+const admin = createAdminPrisma();
 const inventory = new InventoryRepository();
 
 const reserve = (lines: { variantId: string; quantity: number }[]) =>
   prisma.$transaction((tx) => inventory.reserve(tx, lines));
 
 describe('InventoryRepository.reserve (zero-oversell)', () => {
-  beforeEach(() => resetDatabase(prisma));
-  afterAll(() => prisma.$disconnect());
+  beforeEach(() => resetDatabase(admin));
+  afterAll(async () => {
+    await prisma.$disconnect();
+    await admin.$disconnect();
+  });
 
   it('decrements stock when enough is available', async () => {
     const { variant } = await createProductWithVariant(prisma, { stockQty: 5 });

@@ -1,0 +1,44 @@
+/** Base class for errors that are safe to show to API clients. */
+export abstract class AppError extends Error {
+  abstract readonly statusCode: number;
+  abstract readonly code: string;
+
+  toJSON(): Record<string, unknown> {
+    return { code: this.code, message: this.message };
+  }
+}
+
+export class InsufficientStockError extends AppError {
+  readonly statusCode = 409;
+  readonly code = 'OUT_OF_STOCK';
+
+  constructor(readonly variantId: string) {
+    super('This item is sold out or does not have enough stock');
+    this.name = 'InsufficientStockError';
+  }
+
+  override toJSON() {
+    return { ...super.toJSON(), variantId: this.variantId };
+  }
+}
+
+export class UnauthorizedError extends AppError {
+  readonly statusCode = 401;
+  readonly code = 'UNAUTHORIZED';
+  constructor(message = 'Authentication required') {
+    super(message);
+  }
+}
+
+export class ForbiddenError extends AppError {
+  readonly statusCode = 403;
+  readonly code = 'FORBIDDEN';
+  constructor(message = 'You do not have access to this resource') {
+    super(message);
+  }
+}
+
+export class NotFoundError extends AppError {
+  readonly statusCode = 404;
+  readonly code = 'NOT_FOUND';
+}

@@ -32,6 +32,21 @@ enum PaymentMethod {
   CARD_POS
 }
 
+model Category {
+  id        String     @id @default(uuid()) @db.Uuid
+  slug      String     @unique
+  name      String
+  parentId  String?    @db.Uuid
+  sortOrder Int        @default(0)
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children  Category[] @relation("CategoryTree")
+  products  Product[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([parentId])
+}
+
 model Product {
   id          String           @id @default(uuid()) @db.Uuid
   slug        String           @unique
@@ -39,11 +54,16 @@ model Product {
   description String?
   priceCents  Int // price in euro cents
   status      ProductStatus    @default(DRAFT)
+  categoryId  String?          @db.Uuid
+  category    Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
   variants    ProductVariant[]
 
-  @@index([status])
+  // Storefront listing: active products in a category, newest first.
+  @@index([status, categoryId, createdAt(sort: Desc)])
+  @@index([status, priceCents])
+  // Full-text style search uses a trigram GIN index on name (see migration).
 }
 
 model ProductVariant {
@@ -63,10 +83,27 @@ model ProductVariant {
 
   @@unique([productId, size, color])
   @@index([productId])
+  // Filtering by size / color across the catalog.
+  @@index([size])
+  @@index([color])
+}
+
+// Customer accounts. Protected by Row Level Security (see migration):
+// a customer session can only ever read its own row and its own orders.
+model Customer {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  name         String
+  phone        String?
+  passwordHash String? // null for guest-created records
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  orders       Order[]
 }
 
 model Order {
   id              String        @id @default(uuid()) @db.Uuid
+  customerId      String?       @db.Uuid // null for guest checkout
   number          Int           @unique @default(autoincrement()) // shown as RKS-<number>
   status          OrderStatus
   paymentMethod   PaymentMethod
@@ -78,9 +115,11 @@ model Order {
   shippingCity    String
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
+  customer        Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
   items           OrderItem[]
 
   @@index([status, createdAt])
+  @@index([customerId, createdAt(sort: Desc)])
 }
 
 model OrderItem {
