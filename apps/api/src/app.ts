@@ -29,6 +29,9 @@ import { adminPromotionRoutes } from './modules/promotions/promotions.routes.js'
 import { ReportsRepository } from './modules/reports/reports.repository.js';
 import { ReportsService } from './modules/reports/reports.service.js';
 import { adminReportRoutes } from './modules/reports/reports.routes.js';
+import { CustomersRepository } from './modules/customers/customers.repository.js';
+import { CustomersService } from './modules/customers/customers.service.js';
+import { customerRoutes } from './modules/customers/customers.routes.js';
 import { BannersRepository } from './modules/banners/banners.repository.js';
 import { BannersService } from './modules/banners/banners.service.js';
 import { adminBannerRoutes, publicBannerRoutes } from './modules/banners/banners.routes.js';
@@ -111,6 +114,13 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
   await app.register(
     adminReportRoutes(new ReportsService(prisma, new ReportsRepository()), requireStaff),
     { prefix: '/v1/admin' },
+  );
+  await app.register(
+    customerRoutes(new CustomersService(prisma, new CustomersRepository()), {
+      loginRateLimitMax: config.LOGIN_RATE_LIMIT_MAX,
+      sessionDays: config.CUSTOMER_SESSION_DAYS,
+    }),
+    { prefix: '/v1' },
   );
   await app.register(publicBannerRoutes(banners), { prefix: '/v1' });
   await app.register(adminBannerRoutes(banners, requireStaff), { prefix: '/v1/admin' });

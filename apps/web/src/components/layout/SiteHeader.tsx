@@ -48,7 +48,8 @@ export function SiteHeader({
             />
           </form>
           <LanguageSwitcher className={styles.desktopOnly} />
-          <Link href={href('/account')} className={styles.desktopOnly}>
+          {/* No prefetch: a signed-out prefetch would cache the redirect to sign-in. */}
+          <Link href={href('/account')} prefetch={false} className={styles.desktopOnly}>
             {t.nav.account}
           </Link>
           <CartLink />

@@ -107,13 +107,18 @@ model ProductVariant {
 // Customer accounts. Protected by Row Level Security (see migration):
 // a customer session can only ever read its own row and its own orders.
 model Customer {
-  id           String   @id @default(uuid()) @db.Uuid
-  email        String   @unique
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique // stored lower-case
   name         String
   phone        String?
-  passwordHash String? // null for guest-created records
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  passwordHash String? // argon2id; null for guest-created records
+  address      String? // default delivery address, prefills checkout
+  city         String?
+  failedLogins Int       @default(0)
+  lockedUntil  DateTime?
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
   orders       Order[]
 }
 

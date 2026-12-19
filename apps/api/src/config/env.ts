@@ -36,6 +36,8 @@ const envSchema = z
     DELIVERY_FEE_CENTS: z.coerce.number().int().min(0).max(100_00).default(0),
     /** Free delivery from this bag subtotal in cents (0 = no threshold). */
     FREE_DELIVERY_FROM_CENTS: z.coerce.number().int().min(0).default(0),
+    /** Shopper sessions stay signed in this long. */
+    CUSTOMER_SESSION_DAYS: z.coerce.number().int().positive().max(90).default(30),
     CHECKOUT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
     /** Run background jobs inside the API (default, no extra service). */
     RUN_JOBS_IN_API: z

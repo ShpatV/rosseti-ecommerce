@@ -13,7 +13,11 @@ export const ordersRoutes =
       // Stricter limit on checkout than on browsing.
       { config: { rateLimit: { max: opts.checkoutRateLimitMax, timeWindow: '1 minute' } } },
       async (req, reply) => {
-        const { created, ...order } = await orders.checkout(checkoutBodySchema.parse(req.body));
+        const { created, ...order } = await orders.checkout(
+          checkoutBodySchema.parse(req.body),
+          // A signed-in shopper's order shows up in their account.
+          app.customerFromCookie(req),
+        );
         return reply.code(created ? 201 : 200).send(order);
       },
     );

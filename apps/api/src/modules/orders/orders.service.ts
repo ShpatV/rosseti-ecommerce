@@ -150,13 +150,16 @@ export class OrderService {
   }
 
   /** Places the order. Returns `created: false` when the idempotency key was already used. */
-  async checkout(input: CheckoutInput): Promise<CheckoutResult & { created: boolean }> {
+  async checkout(
+    input: CheckoutInput,
+    customerId?: string,
+  ): Promise<CheckoutResult & { created: boolean }> {
     if (input.idempotencyKey) {
       const existing = await this.findByIdempotencyKey(input.idempotencyKey);
       if (existing) return { ...existing, created: false };
     }
     try {
-      return { ...(await this.place(input)), created: true };
+      return { ...(await this.place(input, customerId)), created: true };
     } catch (err) {
       // Two identical submits raced: the loser returns the winner's order.
       if (input.idempotencyKey && isUniqueViolation(err)) {
@@ -167,7 +170,7 @@ export class OrderService {
     }
   }
 
-  private async place(input: CheckoutInput): Promise<CheckoutResult> {
+  private async place(input: CheckoutInput, customerId?: string): Promise<CheckoutResult> {
     const lines = mergeLines(input.items);
 
     return this.prisma.$transaction(
@@ -215,6 +218,7 @@ export class OrderService {
         const order = await tx.order.create({
           data: {
             status,
+            customerId: customerId ?? null,
             paymentMethod: input.paymentMethod,
             subtotalCents,
             discountCents,

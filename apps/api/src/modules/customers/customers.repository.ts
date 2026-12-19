@@ -1,0 +1,106 @@
+import type { TransactionClient } from '../../db/client.js';
+import type { RegisterInput, UpdateProfileInput } from './customers.schemas.js';
+
+export const MAX_FAILED_LOGINS = 5;
+export const LOCK_MINUTES = 15;
+
+export const profileSelect = {
+  id: true,
+  email: true,
+  name: true,
+  phone: true,
+  address: true,
+  city: true,
+  createdAt: true,
+} as const;
+
+/** Customer data access. Callers set the RLS context (system or customer) on `tx`. */
+export class CustomersRepository {
+  findByEmail(tx: TransactionClient, email: string) {
+    return tx.customer.findUnique({ where: { email } });
+  }
+
+  create(tx: TransactionClient, input: Omit<RegisterInput, 'password'>, passwordHash: string) {
+    return tx.customer.create({
+      data: { email: input.email, name: input.name, phone: input.phone ?? null, passwordHash },
+      select: profileSelect,
+    });
+  }
+
+  findProfile(tx: TransactionClient, id: string) {
+    return tx.customer.findUnique({ where: { id }, select: profileSelect });
+  }
+
+  updateProfile(tx: TransactionClient, id: string, data: UpdateProfileInput) {
+    return tx.customer.update({ where: { id }, data, select: profileSelect });
+  }
+
+  async recordFailure(tx: TransactionClient, id: string) {
+    const { failedLogins } = await tx.customer.update({
+      where: { id },
+      data: { failedLogins: { increment: 1 } },
+      select: { failedLogins: true },
+    });
+    if (failedLogins >= MAX_FAILED_LOGINS) {
+      await tx.customer.update({
+        where: { id },
+        data: { lockedUntil: new Date(Date.now() + LOCK_MINUTES * 60_000), failedLogins: 0 },
+      });
+    }
+  }
+
+  recordSuccess(tx: TransactionClient, id: string) {
+    return tx.customer.update({
+      where: { id },
+      data: { failedLogins: 0, lockedUntil: null, lastLoginAt: new Date() },
+    });
+  }
+
+  /** Scoped in the query as well as by RLS, so a misconfigured role cannot leak orders. */
+  listOrders(tx: TransactionClient, customerId: string) {
+    return tx.order.findMany({
+      where: { customerId },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+      select: {
+        id: true,
+        number: true,
+        status: true,
+        paymentMethod: true,
+        totalCents: true,
+        createdAt: true,
+        items: { select: { quantity: true } },
+      },
+    });
+  }
+
+  findOrder(tx: TransactionClient, customerId: string, id: string) {
+    return tx.order.findFirst({
+      where: { id, customerId },
+      select: {
+        id: true,
+        number: true,
+        status: true,
+        paymentMethod: true,
+        subtotalCents: true,
+        discountCents: true,
+        deliveryCents: true,
+        totalCents: true,
+        promotionCode: true,
+        shippingAddress: true,
+        shippingCity: true,
+        createdAt: true,
+        items: {
+          select: {
+            id: true,
+            productName: true,
+            size: true,
+            color: true,
+            quantity: true,
+            unitPriceCents: true,
+          },
+        },
+      },
+    });
+  }
+}

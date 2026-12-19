@@ -6,6 +6,8 @@ import type { AppConfig } from '../config/env.js';
 import { ForbiddenError, UnauthorizedError } from '../lib/errors.js';
 
 export const AUTH_COOKIE = 'rks_session';
+/** Shoppers get their own cookie, so a staff session and a customer session never mix. */
+export const CUSTOMER_COOKIE = 'rks_customer';
 
 export type Role = 'ADMIN' | 'STAFF' | 'CUSTOMER';
 
@@ -25,11 +27,19 @@ declare module 'fastify' {
   interface FastifyInstance {
     authenticate: (req: FastifyRequest) => Promise<void>;
     requireRole: (...roles: Role[]) => (req: FastifyRequest) => Promise<void>;
+    /** Customer id from a valid customer cookie, or undefined. Never throws. */
+    customerFromCookie: (req: FastifyRequest) => string | undefined;
+    requireCustomer: (req: FastifyRequest) => Promise<void>;
+  }
+  interface FastifyRequest {
+    customerId?: string;
   }
   interface FastifyReply {
     /** Resolves to void, not the reply: a reply is thenable and awaiting it would hang. */
     setAuthCookie: (claims: SessionClaims, opts?: { maxAgeSeconds?: number }) => Promise<void>;
     clearAuthCookie: () => FastifyReply;
+    setCustomerCookie: (customerId: string, maxAgeSeconds: number) => void;
+    clearCustomerCookie: () => FastifyReply;
   }
 }
 
@@ -87,5 +97,44 @@ export const authPlugin = fp<{ config: AppConfig }>(async (app, { config }) => {
 
   app.decorateReply('clearAuthCookie', function (this: FastifyReply) {
     return this.clearCookie(AUTH_COOKIE, { path: '/', ...(domain ? { domain } : {}) });
+  });
+
+  app.decorate('customerFromCookie', (req: FastifyRequest) => {
+    const token = req.cookies[CUSTOMER_COOKIE];
+    if (!token) return undefined;
+    try {
+      const claims = app.jwt.verify<SessionClaims>(token);
+      return claims.role === 'CUSTOMER' ? claims.sub : undefined;
+    } catch {
+      return undefined;
+    }
+  });
+
+  app.decorate('requireCustomer', async (req: FastifyRequest) => {
+    const id = app.customerFromCookie(req);
+    if (!id) throw new UnauthorizedError();
+    req.customerId = id;
+  });
+
+  app.decorateReply(
+    'setCustomerCookie',
+    function (this: FastifyReply, customerId: string, maxAgeSeconds: number) {
+      const token = app.jwt.sign(
+        { sub: customerId, role: 'CUSTOMER' },
+        { expiresIn: maxAgeSeconds },
+      );
+      this.setCookie(CUSTOMER_COOKIE, token, {
+        httpOnly: true,
+        secure,
+        sameSite: 'strict',
+        path: '/',
+        maxAge: maxAgeSeconds,
+        ...(domain ? { domain } : {}),
+      });
+    },
+  );
+
+  app.decorateReply('clearCustomerCookie', function (this: FastifyReply) {
+    return this.clearCookie(CUSTOMER_COOKIE, { path: '/', ...(domain ? { domain } : {}) });
   });
 });

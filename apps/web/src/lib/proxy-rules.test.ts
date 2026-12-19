@@ -23,7 +23,7 @@ describe('loginRedirectFor', () => {
 });
 
 describe('routeRequest', () => {
-  const visitor = { hasSession: false };
+  const visitor = { staffSession: false, customerSession: false };
 
   it('serves English pages at clean URLs by rewriting to the en segment', () => {
     expect(routeRequest('/', visitor)).toEqual({ type: 'rewrite', to: '/en' });
@@ -44,11 +44,11 @@ describe('routeRequest', () => {
   });
 
   it('sends visitors who chose Albanian to the Albanian page', () => {
-    expect(routeRequest('/shop', { hasSession: false, localeCookie: 'sq' })).toEqual({
+    expect(routeRequest('/shop', { ...visitor, localeCookie: 'sq' })).toEqual({
       type: 'redirect',
       to: '/sq/shop',
     });
-    expect(routeRequest('/shop', { hasSession: false, localeCookie: 'xx' })).toEqual({
+    expect(routeRequest('/shop', { ...visitor, localeCookie: 'xx' })).toEqual({
       type: 'rewrite',
       to: '/en/shop',
     });
@@ -71,9 +71,20 @@ describe('routeRequest', () => {
       type: 'redirect',
       to: '/sq/login?next=%2Fsq%2Faccount%2Forders',
     });
-    expect(routeRequest('/account', { hasSession: true })).toEqual({
+    expect(routeRequest('/account', { ...visitor, customerSession: true })).toEqual({
       type: 'rewrite',
       to: '/en/account',
+    });
+  });
+
+  it('does not let a staff session open shopper pages, or the reverse', () => {
+    expect(routeRequest('/account', { staffSession: true, customerSession: false })).toEqual({
+      type: 'redirect',
+      to: '/login?next=%2Faccount',
+    });
+    expect(routeRequest('/admin', { staffSession: false, customerSession: true })).toEqual({
+      type: 'redirect',
+      to: '/admin/login?next=%2Fadmin',
     });
   });
 });

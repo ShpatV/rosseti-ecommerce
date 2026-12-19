@@ -125,11 +125,62 @@ describe('CheckoutForm', () => {
     expect(JSON.parse(sessionStorage.getItem(LAST_ORDER_KEY)!).orderNumber).toBe('RKS-10001');
   });
 
+  it('prefills the delivery details of a signed-in shopper without overwriting typing', async () => {
+    seed();
+    const profile = {
+      id: 'c1',
+      email: 'arta@example.com',
+      name: 'Arta Krasniqi',
+      phone: '+383 44 123 456',
+      address: 'Rr. Nëna Terezë 10',
+      city: 'Prishtinë',
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        url.endsWith('/quote')
+          ? json(quote)
+          : url.endsWith('/auth/session')
+            ? json({ customer: profile })
+            : json(order, 201),
+      ),
+    );
+    renderForm();
+
+    expect(await screen.findByDisplayValue('Arta Krasniqi')).toBeInTheDocument();
+    expect(screen.getByLabelText(/phone/i)).toHaveValue('+383 44 123 456');
+    expect(screen.getByLabelText(/city/i)).toHaveValue('Prishtinë');
+    expect(screen.getByLabelText(/email/i)).toHaveValue('arta@example.com');
+    expect(screen.queryByRole('link', { name: /sign in/i })).not.toBeInTheDocument();
+  });
+
+  it('offers guests a sign-in link that returns to checkout', async () => {
+    seed();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        url.endsWith('/quote')
+          ? json(quote)
+          : url.endsWith('/auth/session')
+            ? json({ customer: null })
+            : json(order, 201),
+      ),
+    );
+    renderForm();
+
+    expect(await screen.findByRole('link', { name: /sign in/i })).toHaveAttribute(
+      'href',
+      '/login?next=%2Fcheckout',
+    );
+    expect(screen.getByLabelText(/full name/i)).toHaveValue('');
+  });
+
   it('explains a sold-out item and keeps the same key for a retry', async () => {
     seed();
     let attempts = 0;
     const fetch = vi.fn((url: string, _init?: RequestInit) => {
       if (url.endsWith('/quote')) return json(quote);
+      if (url.endsWith('/auth/session')) return json({ customer: null });
       attempts += 1;
       return attempts === 1 ? Promise.reject(new TypeError('network')) : json(order, 201);
     });

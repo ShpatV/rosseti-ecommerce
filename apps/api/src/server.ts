@@ -1,6 +1,7 @@
 import { buildApp } from './app.js';
 import { loadConfig } from './config/env.js';
 import { createPrismaClient } from './db/client.js';
+import { bypassesRls } from './db/rls.js';
 import { PgBossPublisher, startBoss } from './jobs/queue.js';
 import { registerJobHandlers } from './jobs/handlers.js';
 
@@ -8,6 +9,11 @@ const config = loadConfig();
 const prisma = createPrismaClient(config.DATABASE_URL, { max: config.DATABASE_POOL_MAX });
 const boss = await startBoss(config.DATABASE_URL);
 const app = await buildApp({ config, prisma, jobs: new PgBossPublisher(boss) });
+if (await bypassesRls(prisma)) {
+  app.log.warn(
+    'DATABASE_URL connects with a role that bypasses Row Level Security. Use rosseti_app outside local setup.',
+  );
+}
 if (config.RUN_JOBS_IN_API) await registerJobHandlers(boss, prisma, app.log);
 
 // Graceful shutdown: stop taking traffic, finish in-flight requests, close pools.
