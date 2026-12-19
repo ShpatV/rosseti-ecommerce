@@ -23,6 +23,9 @@ import { adminCatalogRoutes } from './modules/admin/admin-catalog.routes.js';
 import { AdminOrdersRepository } from './modules/admin/admin-orders.repository.js';
 import { AdminOrdersService } from './modules/admin/admin-orders.service.js';
 import { adminOrdersRoutes } from './modules/admin/admin-orders.routes.js';
+import { AdminCustomersRepository } from './modules/admin/admin-customers.repository.js';
+import { AdminCustomersService } from './modules/admin/admin-customers.service.js';
+import { adminCustomersRoutes } from './modules/admin/admin-customers.routes.js';
 import { PromotionsRepository } from './modules/promotions/promotions.repository.js';
 import { PromotionsService } from './modules/promotions/promotions.service.js';
 import { adminPromotionRoutes } from './modules/promotions/promotions.routes.js';
@@ -110,6 +113,13 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
   );
   await app.register(adminCatalogRoutes(adminCatalog, requireStaff), { prefix: '/v1/admin' });
   await app.register(adminOrdersRoutes(adminOrders, requireStaff), { prefix: '/v1/admin' });
+  await app.register(
+    adminCustomersRoutes(
+      new AdminCustomersService(prisma, new AdminCustomersRepository()),
+      requireStaff,
+    ),
+    { prefix: '/v1/admin' },
+  );
   await app.register(adminPromotionRoutes(promotions, requireStaff), { prefix: '/v1/admin' });
   await app.register(
     adminReportRoutes(new ReportsService(prisma, new ReportsRepository()), requireStaff),

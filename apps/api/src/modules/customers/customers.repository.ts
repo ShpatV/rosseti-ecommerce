@@ -22,7 +22,13 @@ export class CustomersRepository {
 
   create(tx: TransactionClient, input: Omit<RegisterInput, 'password'>, passwordHash: string) {
     return tx.customer.create({
-      data: { email: input.email, name: input.name, phone: input.phone ?? null, passwordHash },
+      data: {
+        email: input.email,
+        name: input.name,
+        phone: input.phone ?? null,
+        passwordHash,
+        lastLoginAt: new Date(), // registering starts a session
+      },
       select: profileSelect,
     });
   }
