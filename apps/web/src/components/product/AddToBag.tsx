@@ -25,6 +25,7 @@ export function AddToBag({ product }: { product: ProductDetail }) {
               color: v.color,
               priceCents: v.priceCents,
               imageUrl: product.images[0]?.url,
+              slug: product.slug,
             },
             1,
           );

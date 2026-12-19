@@ -1,0 +1,159 @@
+import { api } from './api';
+import { cartReducer, emptyCart, type Cart } from './cart';
+
+/** sessionStorage key for the confirmation page (survives a refresh, not a new tab). */
+export const LAST_ORDER_KEY = 'rks_last_order';
+
+export type PaymentMethod = 'COD' | 'CARD_POS';
+
+export interface QuoteLine {
+  variantId: string;
+  slug: string;
+  name: string;
+  size: string;
+  color: string;
+  imageUrl: string | null;
+  quantity: number;
+  unitPriceCents: number;
+  available: boolean;
+  lowStock: boolean;
+}
+
+export interface Quote {
+  lines: QuoteLine[];
+  unavailable: string[];
+  subtotalCents: number;
+  deliveryCents: number;
+  totalCents: number;
+}
+
+export interface PlacedOrder {
+  id: string;
+  orderNumber: string;
+  status: 'CONFIRMED' | 'PENDING_PAYMENT';
+  paymentMethod: PaymentMethod;
+  subtotalCents: number;
+  discountCents: number;
+  deliveryCents: number;
+  totalCents: number;
+}
+
+export interface CheckoutFormValues {
+  name: string;
+  phone: string;
+  email: string;
+  address: string;
+  city: string;
+  paymentMethod: PaymentMethod;
+}
+
+export type FieldError = 'required' | 'phone' | 'email';
+
+const toItems = (cart: Cart) =>
+  cart.lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity }));
+
+export const quoteCart = (cart: Cart) =>
+  api<Quote>('/v1/cart/quote', {
+    method: 'POST',
+    body: JSON.stringify({ items: toItems(cart) }),
+  });
+
+export function placeOrder(cart: Cart, form: CheckoutFormValues, idempotencyKey: string) {
+  const email = form.email.trim();
+  return api<PlacedOrder>('/v1/orders', {
+    method: 'POST',
+    body: JSON.stringify({
+      idempotencyKey,
+      items: toItems(cart),
+      paymentMethod: form.paymentMethod,
+      customer: {
+        name: form.name.trim(),
+        phone: form.phone.trim(),
+        ...(email ? { email } : {}),
+        address: form.address.trim(),
+        city: form.city.trim(),
+      },
+    }),
+  });
+}
+
+/**
+ * Brings the browser bag in line with the server: current names and prices,
+ * items no longer for sale removed. Returns what changed so the UI can say so.
+ */
+export function applyQuote(cart: Cart, quote: Quote) {
+  const byId = new Map(quote.lines.map((l) => [l.variantId, l]));
+  const notices = {
+    priceChanged: [] as string[],
+    soldOut: [] as string[],
+    removed: [] as string[],
+  };
+  let next = emptyCart;
+  for (const line of cart.lines) {
+    const q = byId.get(line.variantId);
+    if (!q) {
+      notices.removed.push(line.name);
+      continue;
+    }
+    if (q.unitPriceCents !== line.priceCents) notices.priceChanged.push(line.variantId);
+    if (!q.available) notices.soldOut.push(line.variantId);
+    next = cartReducer(next, {
+      type: 'add',
+      quantity: line.quantity,
+      item: {
+        variantId: line.variantId,
+        name: q.name,
+        size: q.size,
+        color: q.color,
+        priceCents: q.unitPriceCents,
+        imageUrl: q.imageUrl ?? undefined,
+        slug: q.slug,
+      },
+    });
+  }
+  return { cart: next, notices };
+}
+
+const PHONE = /^\+?[0-9 ]{6,20}$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Mirrors the API's checkout validation so shoppers see problems before submitting. */
+export function validateCheckoutForm(v: CheckoutFormValues): Partial<Record<string, FieldError>> {
+  const errors: Partial<Record<string, FieldError>> = {};
+  if (!v.name.trim()) errors.name = 'required';
+  if (!v.phone.trim()) errors.phone = 'required';
+  else if (!PHONE.test(v.phone.trim())) errors.phone = 'phone';
+  if (v.email.trim() && !EMAIL.test(v.email.trim())) errors.email = 'email';
+  if (!v.address.trim()) errors.address = 'required';
+  if (!v.city.trim()) errors.city = 'required';
+  return errors;
+}
+
+/** Main Kosovo towns, offered as suggestions in the city field. */
+export const KOSOVO_CITIES = [
+  'Prishtinë',
+  'Prizren',
+  'Pejë',
+  'Gjakovë',
+  'Ferizaj',
+  'Gjilan',
+  'Mitrovicë',
+  'Podujevë',
+  'Vushtrri',
+  'Suharekë',
+  'Rahovec',
+  'Fushë Kosovë',
+  'Lipjan',
+  'Drenas',
+  'Malishevë',
+  'Skenderaj',
+  'Kamenicë',
+  'Viti',
+  'Deçan',
+  'Istog',
+  'Klinë',
+  'Dragash',
+  'Kaçanik',
+  'Shtime',
+  'Obiliq',
+];

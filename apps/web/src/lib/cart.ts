@@ -8,6 +8,8 @@ export interface CartItem {
   color: string;
   priceCents: number;
   imageUrl?: string;
+  /** For linking back to the product page from the bag. */
+  slug?: string;
 }
 
 export interface CartLine extends CartItem {

@@ -13,6 +13,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** The full error body, e.g. `variantId` for OUT_OF_STOCK. */
+    readonly details: Record<string, unknown> = {},
   ) {
     super(message);
   }
@@ -30,7 +32,12 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   });
   const body = res.status === 204 ? undefined : await res.json().catch(() => undefined);
   if (!res.ok) {
-    throw new ApiError(res.status, body?.code ?? 'UNKNOWN', body?.message ?? res.statusText);
+    throw new ApiError(
+      res.status,
+      body?.code ?? 'UNKNOWN',
+      body?.message ?? res.statusText,
+      body ?? {},
+    );
   }
   return body as T;
 }

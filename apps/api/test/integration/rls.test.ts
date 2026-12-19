@@ -25,12 +25,25 @@ async function seedOrderFor(customerId: string, variantId: string) {
       customerId,
       status: 'CONFIRMED',
       paymentMethod: 'COD',
+      subtotalCents: 1000,
       totalCents: 1000,
       customerName: 'x',
       customerPhone: '+38344000000',
       shippingAddress: 'a',
       shippingCity: 'Prishtina',
-      items: { create: [{ variantId, quantity: 1, unitPriceCents: 1000 }] },
+      items: {
+        create: [
+          {
+            variantId,
+            quantity: 1,
+            unitPriceCents: 1000,
+            productName: 'Test',
+            sku: 'SKU',
+            size: 'M',
+            color: 'Black',
+          },
+        ],
+      },
     },
   });
 }
@@ -80,6 +93,7 @@ describe('Row Level Security and least privilege', () => {
             customerId: bob.id,
             status: 'CONFIRMED',
             paymentMethod: 'COD',
+            subtotalCents: 1,
             totalCents: 1,
             customerName: 'x',
             customerPhone: '+38344000000',

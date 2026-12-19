@@ -8,6 +8,7 @@ import {
   useMemo,
   useReducer,
   useRef,
+  useState,
 } from 'react';
 import { cartCount, cartReducer, emptyCart, type Cart, type CartItem } from '@/lib/cart';
 
@@ -16,6 +17,9 @@ export const CART_STORAGE_KEY = 'rks_cart_v1';
 interface CartContextValue {
   cart: Cart;
   count: number;
+  /** False until the bag has been read from storage (avoids an empty-bag flash). */
+  ready: boolean;
+  replace: (cart: Cart) => void;
   add: (item: CartItem, quantity: number) => void;
   setQuantity: (variantId: string, quantity: number) => void;
   remove: (variantId: string) => void;
@@ -38,10 +42,12 @@ function load(): Cart {
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [cart, dispatch] = useReducer(cartReducer, emptyCart);
   const hydrated = useRef(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     dispatch({ type: 'replace', cart: load() });
     hydrated.current = true;
+    setReady(true);
   }, []);
 
   useEffect(() => {
@@ -58,10 +64,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   );
   const remove = useCallback((variantId: string) => dispatch({ type: 'remove', variantId }), []);
   const clear = useCallback(() => dispatch({ type: 'clear' }), []);
+  const replace = useCallback((next: Cart) => dispatch({ type: 'replace', cart: next }), []);
 
   const value = useMemo(
-    () => ({ cart, count: cartCount(cart), add, setQuantity, remove, clear }),
-    [cart, add, setQuantity, remove, clear],
+    () => ({ cart, count: cartCount(cart), ready, add, setQuantity, remove, clear, replace }),
+    [cart, ready, add, setQuantity, remove, clear, replace],
   );
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

@@ -1,0 +1,47 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { applyQuote, quoteCart, type Quote } from '@/lib/checkout';
+import { useCart } from './CartProvider';
+
+type Notices = ReturnType<typeof applyQuote>['notices'];
+
+/**
+ * Re-prices the bag against the API whenever its items or quantities change,
+ * and writes the current names and prices back into the bag.
+ */
+export function useQuote() {
+  const { cart, ready, replace } = useCart();
+  const [quote, setQuote] = useState<Quote>();
+  const [notices, setNotices] = useState<Notices>({ priceChanged: [], soldOut: [], removed: [] });
+  const [failed, setFailed] = useState(false);
+  const key = cart.lines.map((l) => `${l.variantId}:${l.quantity}`).join(',');
+
+  useEffect(() => {
+    if (!ready || !key) {
+      setQuote(undefined);
+      return;
+    }
+    let cancelled = false;
+    quoteCart(cart)
+      .then((q) => {
+        if (cancelled) return;
+        const result = applyQuote(cart, q);
+        setQuote(q);
+        setFailed(false);
+        setNotices((prev) => ({
+          ...result.notices,
+          // Keep the "removed" note after the bag changes again.
+          removed: result.notices.removed.length ? result.notices.removed : prev.removed,
+        }));
+        if (JSON.stringify(result.cart) !== JSON.stringify(cart)) replace(result.cart);
+      })
+      .catch(() => !cancelled && setFailed(true));
+    return () => {
+      cancelled = true;
+    };
+    // `cart` changes with every repricing; the key covers what matters.
+  }, [ready, key]);
+
+  return { quote, notices, failed };
+}
