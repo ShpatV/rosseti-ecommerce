@@ -1,33 +1,36 @@
 /*
- * Rosseti design tokens. Every colour, size and spacing value in the UI comes
- * from here, so the brand can be tuned in one place.
- * Direction: minimal fashion editorial, black/off-white with a warm neutral
- * accent, big product imagery, uppercase tracked labels. Mobile first (most
- * traffic arrives from Instagram).
+ * Rosseti design tokens: elegant menswear.
+ * Taken from the brand: a bold geometric wordmark, wide letter-spaced caps,
+ * and a palette of charcoal, studio grey, camel, chocolate and navy.
+ * Every colour, size and spacing value in the UI comes from here.
  */
 :root {
   /* Colour */
   --color-ink: #111111;
-  --color-ink-muted: #5c5a57;
-  --color-paper: #fafaf8;
+  --color-charcoal: #2a2a2a;
+  --color-ink-muted: #6b6762;
+  --color-paper: #f6f4f0; /* warm off-white page */
   --color-surface: #ffffff;
-  --color-surface-muted: #f0eee9;
-  --color-accent: #b89b72; /* warm sand; swap for the final brand accent */
-  --color-border: #e4e1da;
-  --color-danger: #b42318;
-  --color-success: #1f7a4d;
-  --color-focus: #2457ff;
+  --color-surface-muted: #ebe8e3; /* studio grey backdrop */
+  --color-accent: #a9825a; /* camel */
+  --color-chocolate: #4a3428;
+  --color-navy: #1d2633;
+  --color-border: #dedad3;
+  --color-danger: #a42d22;
+  --color-success: #1f6b45;
+  --color-focus: #1d4ed8;
 
-  /* Type */
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Inter', system-ui, sans-serif;
+  /* Type: geometric sans in the spirit of the wordmark (set by next/font) */
+  --font-sans: var(--font-jost), 'Futura', 'Century Gothic', system-ui, sans-serif;
+  --font-display: var(--font-jost), 'Futura', 'Century Gothic', system-ui, sans-serif;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;
   --text-lg: 1.25rem;
-  --text-xl: 1.75rem;
-  --text-2xl: clamp(2rem, 6vw, 3.5rem);
-  --tracking-wide: 0.08em;
+  --text-xl: clamp(1.5rem, 3vw, 2rem);
+  --text-2xl: clamp(2.25rem, 7vw, 4.5rem);
+  --tracking-wide: 0.12em;
+  --tracking-brand: 0.45em; /* R O S S E T I */
 
   /* Space (4px grid) */
   --space-1: 0.25rem;
@@ -38,13 +41,14 @@
   --space-8: 2rem;
   --space-12: 3rem;
   --space-16: 4rem;
+  --space-24: 6rem;
 
   /* Layout */
-  --container: 1280px;
-  --header-height: 56px;
-  --radius: 2px;
+  --container: 1440px;
+  --header-height: 64px;
+  --radius: 0;
 
   /* Motion */
-  --motion-fast: 120ms ease-out;
-  --motion-slow: 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --motion-fast: 150ms ease-out;
+  --motion-slow: 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }

@@ -15,9 +15,9 @@ export default async function ShopPage({
   const filters = parseCatalogFilters(toURLSearchParams(await searchParams));
   const data = await listProducts(filters);
   return (
-    <>
+    <div className="container">
       <PageIntro eyebrow="Shop" title={filters.q ? `Results for “${filters.q}”` : 'All products'} />
       <CatalogView data={data} filters={filters} basePath="/shop" />
-    </>
+    </div>
   );
 }

@@ -1,0 +1,20 @@
+.mark {
+  display: inline-block;
+  font-family: var(--font-display);
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+}
+/* Matches the logo: heavy, tight, geometric. */
+.solid {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+/* Matches the campaign imagery: light caps, very wide tracking. */
+.spaced {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: var(--tracking-brand);
+  margin-right: calc(var(--tracking-brand) * -1);
+}

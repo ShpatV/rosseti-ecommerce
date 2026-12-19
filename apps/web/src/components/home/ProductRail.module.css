@@ -1,0 +1,24 @@
+.rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 68%;
+  gap: var(--space-3);
+  margin: 0 calc(var(--space-4) * -1);
+  padding: 0 var(--space-4) var(--space-2);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--space-4);
+  list-style: none;
+  scrollbar-width: none;
+}
+.item {
+  scroll-snap-align: start;
+}
+@media (min-width: 768px) {
+  .rail {
+    grid-auto-columns: calc((100% - 3 * var(--space-4)) / 4);
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+  }
+}

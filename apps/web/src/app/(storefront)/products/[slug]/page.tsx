@@ -51,7 +51,7 @@ export default async function ProductPage({ params }: { params: Params }) {
   };
 
   return (
-    <div className={styles.layout}>
+    <div className={`container ${styles.layout}`}>
       <ProductGallery images={p.images} name={p.name} />
       <div className={styles.info}>
         {p.category && (

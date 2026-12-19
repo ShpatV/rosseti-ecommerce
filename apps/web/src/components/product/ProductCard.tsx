@@ -8,6 +8,7 @@ export interface ProductCardData {
   name: string;
   priceCents: number;
   imageUrl: string;
+  hoverImageUrl?: string;
   inStock: boolean;
 }
 
@@ -34,6 +35,17 @@ export function ProductCard({
             unoptimized={product.imageUrl.endsWith('.svg')}
             className={styles.img}
           />
+          {/* Second photo fades in on hover (desktop). Decorative: same product. */}
+          {product.hoverImageUrl && (
+            <Image
+              src={product.hoverImageUrl}
+              alt=""
+              fill
+              sizes={CARD_SIZES}
+              unoptimized={product.hoverImageUrl.endsWith('.svg')}
+              className={`${styles.img} ${styles.hover}`}
+            />
+          )}
           {!product.inStock && <span className={styles.badge}>Sold out</span>}
         </div>
         <h3 className={styles.name}>{product.name}</h3>
