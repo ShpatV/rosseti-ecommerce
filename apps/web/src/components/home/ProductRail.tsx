@@ -1,22 +1,31 @@
 import Link from 'next/link';
 import type { ProductSummary } from '@/lib/catalog';
 import { ProductCard } from '@/components/product/ProductCard';
+import type { Locale } from '@/i18n/config';
+import { translator } from '@/i18n/server';
 import styles from './ProductRail.module.css';
 
 /** Horizontal, swipeable row of products (scroll-snap, no JS). */
-export function ProductRail(props: { title: string; href: string; products: ProductSummary[] }) {
+export function ProductRail(props: {
+  title: string;
+  href: string;
+  products: ProductSummary[];
+  locale?: Locale;
+}) {
   if (!props.products.length) return null;
-  const id = `rail-${props.title.toLowerCase().replace(/\W+/g, '-')}`;
+  const { t, href } = translator(props.locale);
+  const id = `rail-${props.href.replace(/\W+/g, '-')}`;
   return (
     <section className="container section" aria-labelledby={id}>
       <div className="section-head">
         <h2 id={id}>{props.title}</h2>
-        <Link href={props.href}>View all</Link>
+        <Link href={href(props.href)}>{t.nav.viewAll}</Link>
       </div>
       <ul className={styles.rail}>
         {props.products.map((p) => (
           <li key={p.id} className={styles.item}>
             <ProductCard
+              locale={props.locale}
               product={{
                 slug: p.slug,
                 name: p.name,

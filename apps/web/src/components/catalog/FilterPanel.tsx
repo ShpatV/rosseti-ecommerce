@@ -12,19 +12,23 @@ import {
   type CatalogFilters,
   type Sort,
 } from '@/lib/filters';
+import { useI18n } from '@/components/i18n/I18nProvider';
+import type { Dictionary } from '@/i18n/dictionaries';
 import styles from './FilterPanel.module.css';
 
-const SORT_LABELS: Record<Sort, string> = {
-  newest: 'Newest',
-  'price-asc': 'Price: low to high',
-  'price-desc': 'Price: high to low',
-};
+const sortLabels = (t: Dictionary): Record<Sort, string> => ({
+  newest: t.catalog.newest,
+  'price-asc': t.catalog.priceAsc,
+  'price-desc': t.catalog.priceDesc,
+});
 
 /**
  * Faceted filters. The URL is the single source of truth, so filtered views
  * are shareable (Instagram links), cacheable and work with the back button.
  */
 export function FilterPanel({ facets }: { facets: Facets }) {
+  const { t } = useI18n();
+  const SORT_LABELS = sortLabels(t);
   const router = useRouter();
   const pathname = usePathname();
   const filters = parseCatalogFilters(new URLSearchParams(useSearchParams().toString()));
@@ -41,7 +45,7 @@ export function FilterPanel({ facets }: { facets: Facets }) {
   // Mobile: collapsed behind a "Filter" button so products stay above the fold.
   // Desktop: always-visible sidebar (CSS ignores the toggle from 900px up).
   return (
-    <aside className={styles.panel} aria-label="Filters" aria-busy={pending}>
+    <aside className={styles.panel} aria-label={t.catalog.filters} aria-busy={pending}>
       <button
         type="button"
         className={styles.toggleButton}
@@ -49,12 +53,13 @@ export function FilterPanel({ facets }: { facets: Facets }) {
         aria-controls="filter-body"
         onClick={() => setOpen((o) => !o)}
       >
-        Filter &amp; sort{active > 0 ? ` (${active})` : ''}
+        {t.catalog.filterSort}
+        {active > 0 ? ` (${active})` : ''}
       </button>
       <div id="filter-body" className={open ? styles.bodyOpen : styles.body}>
         <div className={styles.row}>
           <label className={styles.sort}>
-            <span className="eyebrow">Sort</span>
+            <span className="eyebrow">{t.catalog.sort}</span>
             <select
               value={filters.sort}
               onChange={(e) => go({ ...filters, sort: e.target.value as Sort, page: 1 })}
@@ -72,20 +77,20 @@ export function FilterPanel({ facets }: { facets: Facets }) {
               className={styles.clear}
               onClick={() => go({ ...emptyFilters, sort: filters.sort })}
             >
-              Clear all
+              {t.catalog.clearAll}
             </button>
           )}
         </div>
 
         <FacetGroup
-          legend="Size"
+          legend={t.catalog.size}
           facets={facets.sizes}
           selected={filters.sizes}
           onToggle={(v) => go(toggleValue(filters, 'sizes', v))}
           chips
         />
         <FacetGroup
-          legend="Color"
+          legend={t.catalog.color}
           facets={facets.colors}
           selected={filters.colors}
           onToggle={(v) => go(toggleValue(filters, 'colors', v))}
@@ -97,7 +102,7 @@ export function FilterPanel({ facets }: { facets: Facets }) {
             checked={filters.inStock}
             onChange={() => go({ ...filters, inStock: !filters.inStock, page: 1 })}
           />
-          In stock only
+          {t.catalog.inStockOnly}
         </label>
       </div>
     </aside>

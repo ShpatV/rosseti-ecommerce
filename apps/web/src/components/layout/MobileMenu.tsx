@@ -5,10 +5,13 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { CategoryNode } from '@/lib/catalog';
+import { useI18n } from '@/components/i18n/I18nProvider';
+import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher';
 import styles from './MobileMenu.module.css';
 
 /** Slide-in menu for phones: categories, search and account. */
 export function MobileMenu({ categories }: { categories: CategoryNode[] }) {
+  const { t, href } = useI18n();
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
@@ -34,7 +37,7 @@ export function MobileMenu({ categories }: { categories: CategoryNode[] }) {
         className={styles.toggle}
         aria-expanded={open}
         aria-controls="mobile-menu"
-        aria-label={open ? 'Close menu' : 'Open menu'}
+        aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
         onClick={() => setOpen((o) => !o)}
       >
         <span className={styles.bars} data-open={open} aria-hidden />
@@ -43,27 +46,32 @@ export function MobileMenu({ categories }: { categories: CategoryNode[] }) {
       {mounted &&
         createPortal(
           <div id="mobile-menu" className={styles.panel} data-open={open} hidden={!open}>
-            <form action="/shop" role="search" className={styles.search}>
-              <input type="search" name="q" aria-label="Search products" placeholder="Search" />
+            <form action={href('/shop')} role="search" className={styles.search}>
+              <input
+                type="search"
+                name="q"
+                aria-label={t.nav.searchProducts}
+                placeholder={t.nav.search}
+              />
             </form>
-            <nav aria-label="Categories">
+            <nav aria-label={t.nav.categories}>
               <ul className={styles.list}>
                 <li>
-                  <Link href="/shop?sort=newest">New in</Link>
+                  <Link href={href('/shop?sort=newest')}>{t.nav.newIn}</Link>
                 </li>
                 {categories.map((c) => (
                   <li key={c.slug}>
-                    <Link href={`/shop/${c.slug}`}>{c.name}</Link>
+                    <Link href={href(`/shop/${c.slug}`)}>{c.name}</Link>
                   </li>
                 ))}
                 <li>
-                  <Link href="/shop">All products</Link>
+                  <Link href={href('/shop')}>{t.nav.allProducts}</Link>
                 </li>
               </ul>
             </nav>
             <ul className={styles.secondary}>
               <li>
-                <Link href="/account">Account</Link>
+                <Link href={href('/account')}>{t.nav.account}</Link>
               </li>
               <li>
                 <a
@@ -73,6 +81,9 @@ export function MobileMenu({ categories }: { categories: CategoryNode[] }) {
                 >
                   Instagram
                 </a>
+              </li>
+              <li>
+                <LanguageSwitcher />
               </li>
             </ul>
           </div>,

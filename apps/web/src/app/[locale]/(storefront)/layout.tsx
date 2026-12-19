@@ -1,0 +1,28 @@
+import { notFound } from 'next/navigation';
+import { SiteHeader } from '@/components/layout/SiteHeader';
+import { SiteFooter } from '@/components/layout/SiteFooter';
+import { AnnouncementBar } from '@/components/layout/AnnouncementBar';
+import { CartProvider } from '@/components/cart/CartProvider';
+import { isLocale } from '@/i18n/config';
+import { getCategoriesSafe } from '@/lib/catalog';
+import { getBanners } from '@/lib/banners';
+
+export default async function StorefrontLayout(props: {
+  children: React.ReactNode;
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await props.params;
+  if (!isLocale(locale)) notFound();
+  const [categories, announcements] = await Promise.all([
+    getCategoriesSafe(),
+    getBanners('ANNOUNCEMENT'),
+  ]);
+  return (
+    <CartProvider>
+      <AnnouncementBar banners={announcements} locale={locale} />
+      <SiteHeader categories={categories} locale={locale} />
+      <main id="main">{props.children}</main>
+      <SiteFooter categories={categories} locale={locale} />
+    </CartProvider>
+  );
+}

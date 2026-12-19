@@ -3,6 +3,8 @@
 import { useMemo, useState } from 'react';
 import type { Variant } from '@/lib/catalog';
 import { formatPrice } from '@/lib/money';
+import { useI18n } from '@/components/i18n/I18nProvider';
+import { format } from '@/i18n/dictionaries';
 import styles from './VariantPicker.module.css';
 
 const unique = <T,>(xs: T[]) => [...new Set(xs)];
@@ -20,6 +22,7 @@ export function VariantPicker({
   basePriceCents: number;
   onAdd: (v: Variant) => void;
 }) {
+  const { t } = useI18n();
   const colors = useMemo(() => unique(variants.map((v) => v.color)), [variants]);
   const [color, setColor] = useState(colors.length === 1 ? colors[0] : undefined);
   const [size, setSize] = useState<string>();
@@ -38,7 +41,10 @@ export function VariantPicker({
       )}
 
       <fieldset className={styles.group}>
-        <legend className="eyebrow">Color{color ? `: ${color}` : ''}</legend>
+        <legend className="eyebrow">
+          {t.catalog.color}
+          {color ? `: ${color}` : ''}
+        </legend>
         <div className={styles.options}>
           {colors.map((c) => (
             <label key={c} className={styles.option}>
@@ -59,7 +65,7 @@ export function VariantPicker({
       </fieldset>
 
       <fieldset className={styles.group}>
-        <legend className="eyebrow">Size</legend>
+        <legend className="eyebrow">{t.catalog.size}</legend>
         <div className={styles.options}>
           {sizes.map((s) => {
             const v = forColor(s);
@@ -72,7 +78,7 @@ export function VariantPicker({
                   value={s}
                   checked={size === s}
                   disabled={soldOut}
-                  aria-label={soldOut ? `${s}, sold out` : s}
+                  aria-label={soldOut ? format(t.product.sizeSoldOut, { size: s }) : s}
                   onChange={() => setSize(s)}
                 />
                 <span className={soldOut ? styles.soldOut : undefined}>{s}</span>
@@ -83,7 +89,7 @@ export function VariantPicker({
       </fieldset>
 
       <p className={styles.hint} aria-live="polite">
-        {selected?.lowStock ? 'Only a few left' : ''}
+        {selected?.lowStock ? t.product.fewLeft : ''}
       </p>
 
       <button
@@ -92,7 +98,7 @@ export function VariantPicker({
         disabled={!selected?.available}
         onClick={() => selected && onAdd(selected)}
       >
-        {selected ? 'Add to bag' : 'Select a size'}
+        {selected ? t.product.addToBag : t.product.selectSize}
       </button>
     </div>
   );

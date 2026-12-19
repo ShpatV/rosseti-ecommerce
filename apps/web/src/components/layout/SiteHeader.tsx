@@ -1,39 +1,55 @@
 import Link from 'next/link';
 import type { CategoryNode } from '@/lib/catalog';
+import type { Locale } from '@/i18n/config';
+import { translator } from '@/i18n/server';
 import { Wordmark } from '@/components/brand/Wordmark';
 import { CartLink } from '@/components/cart/CartLink';
+import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher';
 import { MobileMenu } from './MobileMenu';
 import styles from './SiteHeader.module.css';
 
-/** Phones: menu | logo | bag. Desktop: categories | logo | search, account, bag. */
-export function SiteHeader({ categories }: { categories: CategoryNode[] }) {
+/** Phones: menu | logo | bag. Desktop: categories | logo | search, language, account, bag. */
+export function SiteHeader({
+  categories,
+  locale,
+}: {
+  categories: CategoryNode[];
+  locale?: Locale;
+}) {
+  const { t, href } = translator(locale);
   return (
     <header className={styles.header}>
       <a href="#main" className="visually-hidden">
-        Skip to content
+        {t.nav.skipToContent}
       </a>
       <div className={styles.inner}>
         <div className={styles.left}>
           <MobileMenu categories={categories} />
-          <nav aria-label="Main" className={styles.desktopNav}>
-            <Link href="/shop?sort=newest">New in</Link>
+          <nav aria-label={t.nav.main} className={styles.desktopNav}>
+            <Link href={href('/shop?sort=newest')}>{t.nav.newIn}</Link>
             {categories.slice(0, 4).map((c) => (
-              <Link key={c.slug} href={`/shop/${c.slug}`}>
+              <Link key={c.slug} href={href(`/shop/${c.slug}`)}>
                 {c.name}
               </Link>
             ))}
-            <Link href="/shop">Shop all</Link>
+            <Link href={href('/shop')}>{t.nav.shopAll}</Link>
           </nav>
         </div>
-        <Link href="/" className={styles.logo} aria-label="Rosseti home">
+        <Link href={href('/')} className={styles.logo} aria-label={t.nav.home}>
           <Wordmark />
         </Link>
         <div className={styles.right}>
-          <form action="/shop" role="search" className={styles.search}>
-            <input type="search" name="q" aria-label="Search products" placeholder="Search" />
+          <form action={href('/shop')} role="search" className={styles.search}>
+            <input
+              type="search"
+              name="q"
+              aria-label={t.nav.searchProducts}
+              placeholder={t.nav.search}
+            />
           </form>
-          <Link href="/account" className={styles.desktopOnly}>
-            Account
+          <LanguageSwitcher className={styles.desktopOnly} />
+          <Link href={href('/account')} className={styles.desktopOnly}>
+            {t.nav.account}
           </Link>
           <CartLink />
         </div>
