@@ -32,12 +32,29 @@ export interface AdminProduct {
   updatedAt: string;
 }
 
+export interface AdminBanner {
+  id: string;
+  placement: 'HERO' | 'PROMO' | 'ANNOUNCEMENT';
+  title: string;
+  subtitle: string | null;
+  ctaLabel: string | null;
+  ctaHref: string | null;
+  imageUrl: string | null;
+  mobileImageUrl: string | null;
+  alt: string | null;
+  active: boolean;
+  sortOrder: number;
+  startsAt: string | null;
+  endsAt: string | null;
+}
+
 export interface AdminCategory {
   id: string;
   slug: string;
   name: string;
   parentId: string | null;
   sortOrder: number;
+  imageUrl: string | null;
 }
 
 const json = (method: string, body: unknown): RequestInit => ({
@@ -75,4 +92,10 @@ export const adminApi = {
   updateCategory: (id: string, body: unknown) =>
     api<AdminCategory>(`/v1/admin/categories/${id}`, json('PATCH', body)),
   deleteCategory: (id: string) => api<void>(`/v1/admin/categories/${id}`, { method: 'DELETE' }),
+
+  listBanners: () => api<AdminBanner[]>('/v1/admin/banners', { cache: 'no-store' }),
+  createBanner: (body: unknown) => api<AdminBanner>('/v1/admin/banners', json('POST', body)),
+  updateBanner: (id: string, body: unknown) =>
+    api<AdminBanner>(`/v1/admin/banners/${id}`, json('PATCH', body)),
+  deleteBanner: (id: string) => api<void>(`/v1/admin/banners/${id}`, { method: 'DELETE' }),
 };

@@ -1,54 +1,70 @@
 import 'dotenv/config';
 import { createPrismaClient } from './client.js';
 
-/** Local demo data. Idempotent: safe to run repeatedly. */
+/** Local demo data (Rosseti menswear). Idempotent: safe to run repeatedly. */
 const prisma = createPrismaClient(process.env.DATABASE_URL ?? '');
 
 const categories = [
-  { slug: 'women', name: 'Women', sortOrder: 1 },
-  { slug: 'men', name: 'Men', sortOrder: 2 },
-  { slug: 'accessories', name: 'Accessories', sortOrder: 3 },
+  { slug: 'suits', name: 'Suits', sortOrder: 1 },
+  { slug: 'coats-jackets', name: 'Coats & Jackets', sortOrder: 2 },
+  { slug: 'knitwear', name: 'Knitwear', sortOrder: 3 },
+  { slug: 'shirts', name: 'Shirts', sortOrder: 4 },
+  { slug: 'shoes', name: 'Shoes', sortOrder: 5 },
 ];
 
 const products = [
+  { slug: 'navy-wool-suit', name: 'Navy Wool Suit', cat: 'suits', price: 24900, colors: ['Navy'] },
   {
-    slug: 'oversized-tee-black',
-    name: 'Oversized Tee',
-    cat: 'men',
-    price: 2490,
-    colors: ['Black', 'White'],
-  },
-  { slug: 'linen-shirt', name: 'Linen Shirt', cat: 'men', price: 3990, colors: ['Beige', 'White'] },
-  {
-    slug: 'satin-midi-dress',
-    name: 'Satin Midi Dress',
-    cat: 'women',
-    price: 5990,
-    colors: ['Black', 'Champagne'],
+    slug: 'white-tuxedo-jacket',
+    name: 'White Tuxedo Jacket',
+    cat: 'suits',
+    price: 21900,
+    colors: ['White'],
   },
   {
-    slug: 'tailored-blazer',
-    name: 'Tailored Blazer',
-    cat: 'women',
-    price: 7990,
+    slug: 'camel-overcoat',
+    name: 'Camel Overcoat',
+    cat: 'coats-jackets',
+    price: 18900,
+    colors: ['Camel'],
+  },
+  {
+    slug: 'shearling-collar-coat',
+    name: 'Shearling Collar Coat',
+    cat: 'coats-jackets',
+    price: 22900,
+    colors: ['Grey', 'Brown'],
+  },
+  {
+    slug: 'merino-polo-knit',
+    name: 'Merino Polo Knit',
+    cat: 'knitwear',
+    price: 6900,
+    colors: ['Grey', 'Navy', 'Cream'],
+  },
+  {
+    slug: 'striped-cotton-shirt',
+    name: 'Striped Cotton Shirt',
+    cat: 'shirts',
+    price: 4900,
+    colors: ['Blue'],
+  },
+  {
+    slug: 'leather-chelsea-boot',
+    name: 'Leather Chelsea Boot',
+    cat: 'shoes',
+    price: 12900,
     colors: ['Black'],
   },
   {
-    slug: 'wide-leg-trousers',
-    name: 'Wide Leg Trousers',
-    cat: 'women',
-    price: 4490,
-    colors: ['Cream', 'Black'],
-  },
-  {
-    slug: 'leather-belt',
-    name: 'Leather Belt',
-    cat: 'accessories',
-    price: 1990,
-    colors: ['Brown'],
+    slug: 'horsebit-loafer',
+    name: 'Horsebit Loafer',
+    cat: 'shoes',
+    price: 11900,
+    colors: ['Black', 'Brown'],
   },
 ];
-const sizes = ['XS', 'S', 'M', 'L', 'XL'];
+const sizes = ['S', 'M', 'L', 'XL', 'XXL'];
 
 for (const c of categories) {
   await prisma.category.upsert({ where: { slug: c.slug }, update: {}, create: c });
@@ -66,7 +82,12 @@ for (const [i, p] of products.entries()) {
       priceCents: p.price,
       status: 'ACTIVE',
       categoryId: category.id,
-      images: { create: [{ url: '/placeholder.svg', alt: p.name, position: 0 }] },
+      images: {
+        create: [
+          { url: '/placeholder.svg', alt: p.name, position: 0 },
+          { url: '/placeholder.svg', alt: p.name, position: 1 },
+        ],
+      },
       variants: {
         create: p.colors.flatMap((color) =>
           sizes.map((size, j) => ({
@@ -79,6 +100,12 @@ for (const [i, p] of products.entries()) {
         ),
       },
     },
+  });
+}
+
+if ((await prisma.banner.count()) === 0) {
+  await prisma.banner.create({
+    data: { placement: 'ANNOUNCEMENT', title: 'Cash or card on delivery across Kosovo' },
   });
 }
 

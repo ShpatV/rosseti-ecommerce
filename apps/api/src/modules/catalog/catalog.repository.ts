@@ -66,7 +66,7 @@ export class CatalogRepository {
           name: true,
           priceCents: true,
           category: { select: { slug: true, name: true } },
-          images: { select: { url: true }, orderBy: { position: 'asc' }, take: 1 },
+          images: { select: { url: true }, orderBy: { position: 'asc' }, take: 2 },
           variants: { select: { size: true, color: true, stockQty: true } },
         },
       }),
@@ -120,7 +120,7 @@ export class CatalogRepository {
   listCategories() {
     return this.prisma.category.findMany({
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-      select: { id: true, slug: true, name: true, parentId: true },
+      select: { id: true, slug: true, name: true, parentId: true, imageUrl: true },
     });
   }
 }

@@ -18,6 +18,7 @@ export const adminNav: NavItem[] = [
   { href: '/admin/orders', label: 'Orders' },
   { href: '/admin/inventory', label: 'Inventory' },
   { href: '/admin/customers', label: 'Customers' },
+  { href: '/admin/banners', label: 'Banners' },
   { href: '/admin/promotions', label: 'Promotions' },
   { href: '/admin/analytics', label: 'Analytics' },
 ];

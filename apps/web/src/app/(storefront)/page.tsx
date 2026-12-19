@@ -1,30 +1,31 @@
-import Link from 'next/link';
-import { ProductGrid } from '@/components/catalog/ProductGrid';
-import { listProducts } from '@/lib/catalog';
+import { Hero } from '@/components/home/Hero';
+import { CategoryTiles } from '@/components/home/CategoryTiles';
+import { ProductRail } from '@/components/home/ProductRail';
+import { PromoStrip } from '@/components/home/PromoStrip';
+import { getBanners } from '@/lib/banners';
+import { getCategoriesSafe, listProducts } from '@/lib/catalog';
 import { emptyFilters } from '@/lib/filters';
 
-// Rendered per request; the product data itself is cached for 60s.
+// Rendered per request; banner, category and product data are cached for 60s.
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const latest = await listProducts(emptyFilters).catch(() => null);
+  const [heroes, promos, categories, latest] = await Promise.all([
+    getBanners('HERO'),
+    getBanners('PROMO'),
+    getCategoriesSafe(),
+    listProducts(emptyFilters).catch(() => null),
+  ]);
   return (
     <>
-      <section style={{ padding: 'var(--space-16) 0' }}>
-        <p className="eyebrow">New collection</p>
-        <h1 style={{ fontSize: 'var(--text-2xl)', margin: 'var(--space-2) 0 var(--space-6)' }}>
-          Rosseti
-        </h1>
-        <Link href="/shop">Shop the drop</Link>
-      </section>
-      {latest && latest.items.length > 0 && (
-        <section aria-labelledby="new-in">
-          <h2 id="new-in" className="eyebrow">
-            New in
-          </h2>
-          <ProductGrid products={latest.items.slice(0, 8)} />
-        </section>
-      )}
+      <Hero banners={heroes} />
+      <ProductRail
+        title="New in"
+        href="/shop?sort=newest"
+        products={latest?.items.slice(0, 8) ?? []}
+      />
+      <CategoryTiles categories={categories} />
+      <PromoStrip banner={promos[0]} />
     </>
   );
 }

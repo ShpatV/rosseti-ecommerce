@@ -38,6 +38,7 @@ model Category {
   name      String
   parentId  String?    @db.Uuid
   sortOrder Int        @default(0)
+  imageUrl  String? // collection tile image on the homepage
   parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
   children  Category[] @relation("CategoryTree")
   products  Product[]
@@ -181,4 +182,31 @@ model AuditLog {
 
   @@index([entity, entityId])
   @@index([createdAt])
+}
+
+enum BannerPlacement {
+  HERO // full-width homepage slider
+  PROMO // editorial strip / campaign tiles
+  ANNOUNCEMENT // thin text bar above the header
+}
+
+// Marketing content the team edits from the admin, no deploy needed.
+model Banner {
+  id             String          @id @default(uuid()) @db.Uuid
+  placement      BannerPlacement
+  title          String
+  subtitle       String?
+  ctaLabel       String?
+  ctaHref        String?
+  imageUrl       String?
+  mobileImageUrl String?
+  alt            String?
+  active         Boolean         @default(true)
+  sortOrder      Int             @default(0)
+  startsAt       DateTime?
+  endsAt         DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([placement, active, sortOrder])
 }

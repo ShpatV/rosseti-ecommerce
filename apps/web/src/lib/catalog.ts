@@ -18,6 +18,7 @@ export interface ProductSummary {
   name: string;
   priceCents: number;
   imageUrl: string | null;
+  hoverImageUrl: string | null;
   inStock: boolean;
   sizes: string[];
   colors: string[];
@@ -57,6 +58,7 @@ export interface ProductDetail {
 export interface CategoryNode {
   slug: string;
   name: string;
+  imageUrl: string | null;
   children: CategoryNode[];
 }
 
@@ -73,3 +75,6 @@ export const getProduct = (slug: string) =>
   api<ProductDetail>(`/v1/products/${encodeURIComponent(slug)}`, REVALIDATE);
 
 export const getCategories = () => api<CategoryNode[]>('/v1/categories', REVALIDATE);
+
+/** For chrome (header, footer, homepage): an API hiccup must not break the page. */
+export const getCategoriesSafe = () => getCategories().catch(() => [] as CategoryNode[]);

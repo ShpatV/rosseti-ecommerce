@@ -10,6 +10,7 @@ export interface Facet {
 export interface CategoryNode {
   slug: string;
   name: string;
+  imageUrl: string | null;
   children: CategoryNode[];
 }
 
@@ -56,6 +57,8 @@ export class CatalogService {
         name: p.name,
         priceCents: p.priceCents,
         imageUrl: p.images[0]?.url ?? null,
+        // Second photo for the hover swap on product cards.
+        hoverImageUrl: p.images[1]?.url ?? null,
         inStock: p.variants.some((v) => v.stockQty > 0),
         sizes: sortSizes(unique(p.variants.map((v) => v.size))),
         colors: unique(p.variants.map((v) => v.color)).sort(),
@@ -113,7 +116,10 @@ export class CatalogService {
   async categoryTree(): Promise<CategoryNode[]> {
     const rows = await this.repo.listCategories();
     const nodes = new Map(
-      rows.map((r) => [r.id, { slug: r.slug, name: r.name, children: [] as CategoryNode[] }]),
+      rows.map((r) => [
+        r.id,
+        { slug: r.slug, name: r.name, imageUrl: r.imageUrl, children: [] as CategoryNode[] },
+      ]),
     );
     const roots: CategoryNode[] = [];
     for (const r of rows) {

@@ -29,9 +29,9 @@ export default async function CategoryPage(props: {
   const filters = parseCatalogFilters(toURLSearchParams(await props.searchParams));
   const [data, categories] = await Promise.all([listProducts(filters, category), getCategories()]);
   return (
-    <>
+    <div className="container">
       <PageIntro eyebrow="Shop" title={findName(categories, category) ?? category} />
       <CatalogView data={data} filters={filters} basePath={`/shop/${category}`} />
-    </>
+    </div>
   );
 }

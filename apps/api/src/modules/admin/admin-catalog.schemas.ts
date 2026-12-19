@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { safeUrl } from '../../lib/validation.js';
 
 const slug = z
   .string()
@@ -9,15 +10,7 @@ const slug = z
 const cents = z.number().int().min(0).max(10_000_000);
 const text = (max: number) => z.string().trim().min(1).max(max);
 
-/** Only https URLs (R2 / CDN) or site-relative paths: no javascript:, data:, http:. */
-const imageUrl = z
-  .string()
-  .trim()
-  .max(1000)
-  .refine(
-    (u) => /^https:\/\/[^\s]+$/i.test(u) || /^\/[^\s/][^\s]*$/.test(u),
-    'Must be an https URL',
-  );
+const imageUrl = safeUrl;
 
 export const imageInput = z.strictObject({ url: imageUrl, alt: z.string().trim().max(200) });
 
@@ -83,6 +76,7 @@ export const categoryInput = z.strictObject({
   name: text(100),
   parentId: z.uuid().nullable().optional(),
   sortOrder: z.number().int().min(0).max(10_000).default(0),
+  imageUrl: safeUrl.nullable().optional(),
 });
 
 export const updateCategorySchema = z
@@ -91,6 +85,7 @@ export const updateCategorySchema = z
     name: text(100).optional(),
     parentId: z.uuid().nullable().optional(),
     sortOrder: z.number().int().min(0).max(10_000).optional(),
+    imageUrl: safeUrl.nullable().optional(),
   })
   .refine((v) => Object.keys(v).length > 0, 'Nothing to update');
 

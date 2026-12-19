@@ -28,6 +28,7 @@ export function CategoryManager() {
         slug: slugify(name),
         parentId: String(f.get('parentId')) || null,
         sortOrder: Number(f.get('sortOrder') || 0),
+        imageUrl: String(f.get('imageUrl') ?? '').trim() || null,
       });
       form.reset();
       setError(undefined);
@@ -79,6 +80,10 @@ export function CategoryManager() {
           <label className={styles.field}>
             <span>Order</span>
             <input name="sortOrder" type="number" min={0} defaultValue={0} style={{ width: 80 }} />
+          </label>
+          <label className={styles.field}>
+            <span>Tile image URL (homepage)</span>
+            <input name="imageUrl" placeholder="https://…" />
           </label>
           <button type="submit" className={styles.primary}>
             Add

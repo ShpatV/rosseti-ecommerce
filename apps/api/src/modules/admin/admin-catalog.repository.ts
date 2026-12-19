@@ -88,7 +88,7 @@ export class AdminCatalogRepository {
   listCategories() {
     return this.prisma.category.findMany({
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-      select: { id: true, slug: true, name: true, parentId: true, sortOrder: true },
+      select: { id: true, slug: true, name: true, parentId: true, sortOrder: true, imageUrl: true },
     });
   }
 

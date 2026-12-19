@@ -23,6 +23,7 @@ export function ProductGrid({ products }: { products: ProductSummary[] }) {
               name: p.name,
               priceCents: p.priceCents,
               imageUrl: p.imageUrl ?? '/placeholder.svg',
+              hoverImageUrl: p.hoverImageUrl ?? undefined,
               inStock: p.inStock,
             }}
           />

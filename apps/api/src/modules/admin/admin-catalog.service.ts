@@ -184,7 +184,13 @@ export class AdminCatalogService {
 
   createCategory(
     actor: Actor,
-    input: { slug: string; name: string; parentId?: string | null; sortOrder: number },
+    input: {
+      slug: string;
+      name: string;
+      parentId?: string | null;
+      sortOrder: number;
+      imageUrl?: string | null;
+    },
   ) {
     return this.prisma.$transaction(async (tx) => {
       const c = await this.repo.createCategory(tx, { ...input, parentId: input.parentId ?? null });
@@ -202,7 +208,13 @@ export class AdminCatalogService {
   updateCategory(
     actor: Actor,
     id: string,
-    input: { slug?: string; name?: string; parentId?: string | null; sortOrder?: number },
+    input: {
+      slug?: string;
+      name?: string;
+      parentId?: string | null;
+      sortOrder?: number;
+      imageUrl?: string | null;
+    },
   ) {
     return this.prisma.$transaction(async (tx) => {
       if (input.parentId) {
