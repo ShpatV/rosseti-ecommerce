@@ -1,18 +1,13 @@
 import Link from 'next/link';
-import { ProductCard } from '@/components/product/ProductCard';
+import { ProductGrid } from '@/components/catalog/ProductGrid';
+import { listProducts } from '@/lib/catalog';
+import { emptyFilters } from '@/lib/filters';
 
-// Product pages are cached and revalidated (ISR) so Instagram drops hit the CDN, not the API.
-export const revalidate = 60;
+// Rendered per request; the product data itself is cached for 60s.
+export const dynamic = 'force-dynamic';
 
-const featured = Array.from({ length: 4 }, (_, i) => ({
-  slug: `sample-${i + 1}`,
-  name: `New piece ${i + 1}`,
-  priceCents: 2490 + i * 500,
-  imageUrl: '/placeholder.svg',
-  inStock: i !== 3,
-}));
-
-export default function HomePage() {
+export default async function HomePage() {
+  const latest = await listProducts(emptyFilters).catch(() => null);
   return (
     <>
       <section style={{ padding: 'var(--space-16) 0' }}>
@@ -22,22 +17,14 @@ export default function HomePage() {
         </h1>
         <Link href="/shop">Shop the drop</Link>
       </section>
-      <section aria-labelledby="featured">
-        <h2 id="featured" className="eyebrow">
-          Featured
-        </h2>
-        <div
-          style={{
-            display: 'grid',
-            gap: 'var(--space-4)',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))',
-          }}
-        >
-          {featured.map((p) => (
-            <ProductCard key={p.slug} product={p} />
-          ))}
-        </div>
-      </section>
+      {latest && latest.items.length > 0 && (
+        <section aria-labelledby="new-in">
+          <h2 id="new-in" className="eyebrow">
+            New in
+          </h2>
+          <ProductGrid products={latest.items.slice(0, 8)} />
+        </section>
+      )}
     </>
   );
 }

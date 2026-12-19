@@ -8,4 +8,8 @@ describe('formatPrice', () => {
   it('formats whole euros without losing the cents', () => {
     expect(formatPrice(5000)).toBe('50,00 €');
   });
+
+  it('groups thousands', () => {
+    expect(formatPrice(123456)).toBe('1.234,56 €');
+  });
 });

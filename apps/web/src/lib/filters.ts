@@ -8,6 +8,7 @@ export interface CatalogFilters {
   maxPriceCents?: number;
   sort: Sort;
   q?: string;
+  inStock: boolean;
   page: number;
 }
 
@@ -34,6 +35,7 @@ export function parseCatalogFilters(params: URLSearchParams): CatalogFilters {
     maxPriceCents: positiveInt(params.get('max')),
     sort: SORTS.includes(sort as Sort) ? (sort as Sort) : 'newest',
     ...(q ? { q } : {}),
+    inStock: params.get('inStock') === 'true',
     page: positiveInt(params.get('page')) ?? 1,
   };
 }
@@ -45,7 +47,27 @@ export function toSearchParams(f: CatalogFilters): URLSearchParams {
   if (f.minPriceCents) p.set('min', String(f.minPriceCents));
   if (f.maxPriceCents) p.set('max', String(f.maxPriceCents));
   if (f.q) p.set('q', f.q);
+  if (f.inStock) p.set('inStock', 'true');
   if (f.sort !== 'newest') p.set('sort', f.sort);
   if (f.page > 1) p.set('page', String(f.page));
   return p;
 }
+
+/** Adds or removes one size/color, always going back to page 1. */
+export function toggleValue(
+  f: CatalogFilters,
+  key: 'sizes' | 'colors',
+  value: string,
+): CatalogFilters {
+  const current = f[key];
+  const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
+  return { ...f, [key]: next, page: 1 };
+}
+
+export const emptyFilters: CatalogFilters = {
+  sizes: [],
+  colors: [],
+  sort: 'newest',
+  inStock: false,
+  page: 1,
+};

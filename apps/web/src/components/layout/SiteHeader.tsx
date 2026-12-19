@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { storefrontNav } from '@/lib/navigation';
+import { CartLink } from '@/components/cart/CartLink';
 import styles from './SiteHeader.module.css';
 
 export function SiteHeader() {
@@ -14,11 +15,16 @@ export function SiteHeader() {
         </Link>
         <nav aria-label="Main">
           <ul className={styles.nav}>
-            {storefrontNav.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href}>{item.label}</Link>
-              </li>
-            ))}
+            {storefrontNav
+              .filter((item) => item.href !== '/cart')
+              .map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href}>{item.label}</Link>
+                </li>
+              ))}
+            <li>
+              <CartLink />
+            </li>
           </ul>
         </nav>
       </div>

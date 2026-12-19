@@ -1,11 +1,14 @@
-const euro = new Intl.NumberFormat('sq-XK', {
-  style: 'currency',
-  currency: 'EUR',
-  minimumFractionDigits: 2,
-});
-
-/** Prices are stored as integer euro cents everywhere (no float rounding bugs). */
+/**
+ * Prices are stored as integer euro cents everywhere (no float rounding bugs).
+ * Formatted by hand, not with Intl: browsers ship different locale data, and
+ * a server/client mismatch would break hydration. Format: 1.234,56 €
+ */
 export function formatPrice(cents: number): string {
-  // Normalise non-breaking spaces so output is identical on server and client.
-  return euro.format(cents / 100).replace(/[\u00a0\u202f]/g, ' ');
+  const sign = cents < 0 ? '-' : '';
+  const abs = Math.abs(Math.round(cents));
+  const euros = Math.floor(abs / 100)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const rest = String(abs % 100).padStart(2, '0');
+  return `${sign}${euros},${rest} €`;
 }

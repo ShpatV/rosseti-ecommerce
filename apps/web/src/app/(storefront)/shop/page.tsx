@@ -1,22 +1,23 @@
+import type { Metadata } from 'next';
 import { PageIntro } from '@/components/layout/PageIntro';
+import { CatalogView } from '@/components/catalog/CatalogView';
+import { listProducts } from '@/lib/catalog';
 import { parseCatalogFilters } from '@/lib/filters';
+import { toURLSearchParams, type RawSearchParams } from '@/lib/search-params';
 
-type Search = Promise<Record<string, string | string[] | undefined>>;
+export const metadata: Metadata = { title: 'Shop', alternates: { canonical: '/shop' } };
 
-function toParams(sp: Awaited<Search>) {
-  const p = new URLSearchParams();
-  for (const [k, v] of Object.entries(sp)) {
-    for (const value of Array.isArray(v) ? v : v ? [v] : []) p.append(k, value);
-  }
-  return p;
-}
-
-export default async function ShopPage({ searchParams }: { searchParams: Search }) {
-  const filters = parseCatalogFilters(toParams(await searchParams));
+export default async function ShopPage({
+  searchParams,
+}: {
+  searchParams: Promise<RawSearchParams>;
+}) {
+  const filters = parseCatalogFilters(toURLSearchParams(await searchParams));
+  const data = await listProducts(filters);
   return (
-    <PageIntro eyebrow="Shop" title="All products">
-      {/* Filters (size, color, price, sort, search) are driven by the URL. */}
-      <pre className="eyebrow">{JSON.stringify(filters)}</pre>
-    </PageIntro>
+    <>
+      <PageIntro eyebrow="Shop" title={filters.q ? `Results for “${filters.q}”` : 'All products'} />
+      <CatalogView data={data} filters={filters} basePath="/shop" />
+    </>
   );
 }

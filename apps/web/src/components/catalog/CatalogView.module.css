@@ -1,0 +1,10 @@
+.layout {
+  display: grid;
+  gap: var(--space-6);
+}
+@media (min-width: 900px) {
+  .layout {
+    grid-template-columns: 240px 1fr;
+    gap: var(--space-8);
+  }
+}
