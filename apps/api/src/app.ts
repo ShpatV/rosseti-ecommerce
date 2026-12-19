@@ -7,6 +7,9 @@ import { authPlugin } from './plugins/auth.js';
 import { registerErrorHandler } from './plugins/error-handler.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { ordersRoutes } from './modules/orders/orders.routes.js';
+import { SettingsRepository } from './modules/settings/settings.repository.js';
+import { adminSettingsRoutes, publicSettingsRoutes } from './modules/settings/settings.routes.js';
+import { SettingsService } from './modules/settings/settings.service.js';
 import { OrderService } from './modules/orders/orders.service.js';
 import { InventoryRepository } from './modules/inventory/inventory.repository.js';
 import { catalogRoutes } from './modules/catalog/catalog.routes.js';
@@ -74,13 +77,12 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
     new PromotionsRepository(prisma),
     new AuditRepository(),
   );
-  const orders = new OrderService(
-    prisma,
-    inventory,
-    jobs,
-    { feeCents: config.DELIVERY_FEE_CENTS, freeFromCents: config.FREE_DELIVERY_FROM_CENTS },
-    promotions,
-  );
+  // Env delivery values are only defaults until an admin saves settings.
+  const settings = new SettingsService(prisma, new SettingsRepository(), new AuditRepository(), {
+    deliveryFeeCents: config.DELIVERY_FEE_CENTS,
+    freeDeliveryFromCents: config.FREE_DELIVERY_FROM_CENTS,
+  });
+  const orders = new OrderService(prisma, inventory, jobs, settings, promotions);
   const catalog = new CatalogService(new CatalogRepository(prisma));
   const auth = new AuthService(new StaffRepository(prisma));
   const requireStaff = makeRequireStaff(app, auth);
@@ -102,6 +104,7 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
 
   await app.register(healthRoutes(prisma));
   await app.register(catalogRoutes(catalog), { prefix: '/v1' });
+  await app.register(publicSettingsRoutes(settings), { prefix: '/v1' });
   await app.register(
     ordersRoutes(orders, { checkoutRateLimitMax: config.CHECKOUT_RATE_LIMIT_MAX }),
     { prefix: '/v1' },
@@ -116,6 +119,7 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
   );
   await app.register(adminCatalogRoutes(adminCatalog, requireStaff), { prefix: '/v1/admin' });
   await app.register(adminOrdersRoutes(adminOrders, requireStaff), { prefix: '/v1/admin' });
+  await app.register(adminSettingsRoutes(settings, requireStaff), { prefix: '/v1/admin' });
   await app.register(
     adminCustomersRoutes(
       new AdminCustomersService(prisma, new AdminCustomersRepository()),

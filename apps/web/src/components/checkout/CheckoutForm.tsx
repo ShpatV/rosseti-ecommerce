@@ -246,6 +246,7 @@ export function CheckoutForm() {
           subtotalCents={quote?.subtotalCents ?? cart.subtotalCents}
           discountCents={quote?.discountCents}
           deliveryCents={quote?.deliveryCents}
+          freeDeliveryFromCents={quote?.freeDeliveryFromCents}
           totalCents={quote?.totalCents ?? cart.subtotalCents}
         >
           <ul className={styles.items}>

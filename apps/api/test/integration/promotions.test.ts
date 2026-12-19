@@ -137,6 +137,7 @@ describe('discount codes', () => {
         totalCents: 5000,
         promotion: { code: 'WINTER20', type: 'PERCENT', value: 20 },
         promotionError: null,
+        freeDeliveryFromCents: 5000,
       });
     });
 

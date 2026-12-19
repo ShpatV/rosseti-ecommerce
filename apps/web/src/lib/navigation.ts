@@ -21,4 +21,5 @@ export const adminNav: NavItem[] = [
   { href: '/admin/banners', label: 'Banners' },
   { href: '/admin/promotions', label: 'Promotions' },
   { href: '/admin/analytics', label: 'Analytics' },
+  { href: '/admin/settings', label: 'Settings' },
 ];

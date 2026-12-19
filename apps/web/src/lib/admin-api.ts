@@ -174,6 +174,14 @@ export interface Operations {
   outOfStock: number;
 }
 
+export interface StoreSettings {
+  deliveryFeeCents: number;
+  /** 0 = no free-delivery threshold. */
+  freeDeliveryFromCents: number;
+  /** null while the server's defaults are in use. */
+  updatedAt: string | null;
+}
+
 const json = (method: string, body: unknown): RequestInit => ({
   method,
   body: JSON.stringify(body),
@@ -286,6 +294,10 @@ export const adminApi = {
     api<AdminPromotion>('/v1/admin/promotions', json('POST', body)),
   updatePromotion: (id: string, body: unknown) =>
     api<AdminPromotion>(`/v1/admin/promotions/${id}`, json('PATCH', body)),
+
+  getSettings: () => api<StoreSettings>('/v1/admin/settings', { cache: 'no-store' }),
+  saveSettings: (body: Pick<StoreSettings, 'deliveryFeeCents' | 'freeDeliveryFromCents'>) =>
+    api<StoreSettings>('/v1/admin/settings', json('PUT', body)),
 
   salesReport: (r: DateRange) =>
     api<SalesReportData>(`/v1/admin/reports/sales?${new URLSearchParams({ ...r })}`, {

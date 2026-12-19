@@ -276,3 +276,13 @@ model Notification {
 
   @@unique([orderId, kind])
 }
+
+/// Shop-wide settings the admin edits, no deploy needed. A single row (id = 1);
+/// until it exists the env values are the defaults.
+model StoreSettings {
+  id                    Int      @id @default(1) @db.SmallInt
+  deliveryFeeCents      Int
+  /// 0 = no free-delivery threshold.
+  freeDeliveryFromCents Int
+  updatedAt             DateTime @updatedAt
+}

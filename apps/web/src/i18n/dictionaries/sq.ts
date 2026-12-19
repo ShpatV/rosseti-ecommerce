@@ -89,6 +89,7 @@ export const sq: Dictionary = {
     subtotal: 'Nëntotali',
     delivery: 'Dërgesa',
     free: 'Falas',
+    freeDeliveryHint: 'Shtoni edhe {amount} për dërgesë falas.',
     total: 'Totali',
     checkout: 'Vazhdo te porosia',
     soldOut: 'Pa stok. Hiqeni për të vazhduar.',

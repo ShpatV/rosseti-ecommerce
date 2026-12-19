@@ -72,6 +72,15 @@ export interface DeliveryPolicy {
 
 export const NO_DELIVERY_FEE: DeliveryPolicy = { feeCents: 0, freeFromCents: 0 };
 
+/** Where checkout reads the current policy from (admin settings in the app). */
+export interface DeliveryPolicySource {
+  delivery(): Promise<DeliveryPolicy>;
+}
+
+export const fixedDelivery = (policy: DeliveryPolicy): DeliveryPolicySource => ({
+  delivery: async () => policy,
+});
+
 /** Delivery charge for a bag subtotal. An empty bag costs nothing. */
 export function deliveryFor(subtotalCents: number, policy: DeliveryPolicy): number {
   if (subtotalCents <= 0 || policy.feeCents === 0) return 0;

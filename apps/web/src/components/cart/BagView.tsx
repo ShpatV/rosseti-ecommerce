@@ -111,6 +111,7 @@ export function BagView() {
           subtotalCents={quote?.subtotalCents ?? cart.subtotalCents}
           discountCents={quote?.discountCents}
           deliveryCents={quote?.deliveryCents}
+          freeDeliveryFromCents={quote?.freeDeliveryFromCents}
           totalCents={quote?.totalCents ?? cart.subtotalCents}
         />
         <PromoCodeField quote={quote} />

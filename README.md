@@ -60,14 +60,14 @@ docker compose exec -e STAFF_EMAIL=you@rosseti-ks.com -e STAFF_PASSWORD api node
 
 Nothing below costs money to run locally; each is one setting in production.
 
-| Setting                                          | What it does                                              |
-| ------------------------------------------------ | --------------------------------------------------------- |
-| `DATABASE_URL` (as `rosseti_app`)                | Managed Postgres; the runtime role can't bypass RLS       |
-| `MEDIA_STORAGE=s3`, `S3_*`, `MEDIA_PUBLIC_URL`   | Product photos in Cloudflare R2                           |
-| `NEXT_PUBLIC_IMAGE_CDN`, `IMAGE_REMOTE_HOSTS`    | Cloudflare resizing to AVIF/WebP at the edge              |
-| `SMTP_URL`, `MAIL_FROM`, `SHOP_NOTIFY_EMAIL`     | Real order emails through any SMTP provider               |
-| `DELIVERY_FEE_CENTS`, `FREE_DELIVERY_FROM_CENTS` | Delivery price and free-delivery threshold                |
-| `NEXT_PUBLIC_SITE_URL`, `SHOP_URL`               | Public address used in sitemap, canonical links and email |
+| Setting                                          | What it does                                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `DATABASE_URL` (as `rosseti_app`)                | Managed Postgres; the runtime role can't bypass RLS                                        |
+| `MEDIA_STORAGE=s3`, `S3_*`, `MEDIA_PUBLIC_URL`   | Product photos in Cloudflare R2                                                            |
+| `NEXT_PUBLIC_IMAGE_CDN`, `IMAGE_REMOTE_HOSTS`    | Cloudflare resizing to AVIF/WebP at the edge                                               |
+| `SMTP_URL`, `MAIL_FROM`, `SHOP_NOTIFY_EMAIL`     | Real order emails through any SMTP provider                                                |
+| `DELIVERY_FEE_CENTS`, `FREE_DELIVERY_FROM_CENTS` | Starting delivery price and free-delivery threshold; change them later in Admin > Settings |
+| `NEXT_PUBLIC_SITE_URL`, `SHOP_URL`               | Public address used in sitemap, canonical links and email                                  |
 
 ## Tests (TDD)
 

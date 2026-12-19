@@ -12,7 +12,8 @@ import {
   mergeLines,
   NO_DELIVERY_FEE,
   type CheckoutBody,
-  type DeliveryPolicy,
+  type DeliveryPolicySource,
+  fixedDelivery,
   type QuoteBody,
 } from './orders.schemas.js';
 
@@ -56,6 +57,8 @@ export interface Quote {
   promotion: Omit<AppliedPromotion, 'id' | 'discountCents'> | null;
   /** Why the code in the request was not applied, if one was sent. */
   promotionError: PromotionErrorReason | null;
+  /** 0 = no free-delivery threshold; lets the bag say "add X for free delivery". */
+  freeDeliveryFromCents: number;
 }
 
 const isUniqueViolation = (err: unknown) =>
@@ -71,7 +74,7 @@ export class OrderService {
     private readonly prisma: PrismaClient,
     private readonly inventory: InventoryRepository,
     private readonly jobs: JobPublisher,
-    private readonly delivery: DeliveryPolicy = NO_DELIVERY_FEE,
+    private readonly delivery: DeliveryPolicySource = fixedDelivery(NO_DELIVERY_FEE),
     private readonly promotions?: PromotionsService,
   ) {}
 
@@ -136,7 +139,8 @@ export class OrderService {
       }
     }
     // Free-delivery threshold applies to what the shopper actually pays for goods.
-    const deliveryCents = deliveryFor(subtotalCents - discountCents, this.delivery);
+    const policy = await this.delivery.delivery();
+    const deliveryCents = deliveryFor(subtotalCents - discountCents, policy);
     return {
       lines: quoted,
       unavailable,
@@ -146,6 +150,7 @@ export class OrderService {
       totalCents: subtotalCents - discountCents + deliveryCents,
       promotion,
       promotionError,
+      freeDeliveryFromCents: policy.feeCents > 0 ? policy.freeFromCents : 0,
     };
   }
 
@@ -172,6 +177,8 @@ export class OrderService {
 
   private async place(input: CheckoutInput, customerId?: string): Promise<CheckoutResult> {
     const lines = mergeLines(input.items);
+    // Read before the transaction so checkout never holds two pool connections.
+    const delivery = await this.delivery.delivery();
 
     return this.prisma.$transaction(
       async (tx) => {
@@ -211,7 +218,7 @@ export class OrderService {
             ? await this.promotions.redeem(tx, input.code, subtotalCents)
             : null;
         const discountCents = promotion?.discountCents ?? 0;
-        const deliveryCents = deliveryFor(subtotalCents - discountCents, this.delivery);
+        const deliveryCents = deliveryFor(subtotalCents - discountCents, delivery);
         const totalCents = subtotalCents - discountCents + deliveryCents;
         const status = input.paymentMethod === 'COD' ? 'CONFIRMED' : 'PENDING_PAYMENT';
 
