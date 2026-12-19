@@ -144,6 +144,36 @@ export interface AdminPromotion {
   updatedAt: string;
 }
 
+export interface DateRange {
+  from: string;
+  to: string;
+}
+
+export interface SalesReportData {
+  range: DateRange;
+  totals: {
+    revenueCents: number;
+    orders: number;
+    averageOrderCents: number;
+    units: number;
+    discountCents: number;
+    cancelledOrders: number;
+  };
+  previous: { revenueCents: number; orders: number };
+  daily: { date: string; revenueCents: number; orders: number }[];
+  topProducts: { productId: string; name: string; units: number; revenueCents: number }[];
+  byPayment: { method: 'COD' | 'CARD_POS'; orders: number; revenueCents: number }[];
+  byCity: { city: string; orders: number; revenueCents: number }[];
+}
+
+export interface Operations {
+  toShip: number;
+  shipped: number;
+  ordersToday: number;
+  lowStock: number;
+  outOfStock: number;
+}
+
 const json = (method: string, body: unknown): RequestInit => ({
   method,
   body: JSON.stringify(body),
@@ -196,6 +226,12 @@ export const adminApi = {
     api<AdminPromotion>('/v1/admin/promotions', json('POST', body)),
   updatePromotion: (id: string, body: unknown) =>
     api<AdminPromotion>(`/v1/admin/promotions/${id}`, json('PATCH', body)),
+
+  salesReport: (r: DateRange) =>
+    api<SalesReportData>(`/v1/admin/reports/sales?${new URLSearchParams({ ...r })}`, {
+      cache: 'no-store',
+    }),
+  operations: () => api<Operations>('/v1/admin/reports/operations', { cache: 'no-store' }),
 
   listCategories: () => api<AdminCategory[]>('/v1/admin/categories', { cache: 'no-store' }),
   createCategory: (body: unknown) => api<AdminCategory>('/v1/admin/categories', json('POST', body)),
