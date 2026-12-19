@@ -3,7 +3,16 @@ import type { InventoryRepository } from '../inventory/inventory.repository.js';
 import { InsufficientStockError } from '../../lib/errors.js';
 import { setRlsContext } from '../../db/rls.js';
 import { JOBS, type JobPublisher } from '../../jobs/queue.js';
-import { formatOrderNumber, mergeLines, type CheckoutBody } from './orders.schemas.js';
+import { LOW_STOCK_THRESHOLD } from '../catalog/catalog.schemas.js';
+import {
+  deliveryFor,
+  formatOrderNumber,
+  mergeLines,
+  NO_DELIVERY_FEE,
+  type CheckoutBody,
+  type DeliveryPolicy,
+  type QuoteBody,
+} from './orders.schemas.js';
 
 export type CheckoutInput = CheckoutBody;
 
@@ -12,14 +21,43 @@ export interface CheckoutResult {
   orderNumber: string;
   status: 'CONFIRMED' | 'PENDING_PAYMENT';
   paymentMethod: 'COD' | 'CARD_POS';
+  subtotalCents: number;
+  discountCents: number;
+  deliveryCents: number;
   totalCents: number;
   items: { variantId: string; quantity: number; unitPriceCents: number }[];
   createdAt: Date;
 }
 
+export interface QuoteLine {
+  variantId: string;
+  slug: string;
+  name: string;
+  size: string;
+  color: string;
+  imageUrl: string | null;
+  quantity: number;
+  unitPriceCents: number;
+  /** In stock at all. Never the exact count (see CLAUDE.md). */
+  available: boolean;
+  lowStock: boolean;
+}
+
+export interface Quote {
+  lines: QuoteLine[];
+  /** Variant ids that no longer exist or are not for sale. */
+  unavailable: string[];
+  subtotalCents: number;
+  deliveryCents: number;
+  totalCents: number;
+}
+
+const isUniqueViolation = (err: unknown) =>
+  typeof err === 'object' && err !== null && (err as { code?: string }).code === 'P2002';
+
 /**
  * Business layer for checkout. One database transaction does everything:
- * reserve stock -> snapshot prices -> create order -> enqueue fulfillment job.
+ * reserve stock -> snapshot prices and names -> create order -> enqueue job.
  * Any failure rolls back all of it.
  */
 export class OrderService {
@@ -27,9 +65,85 @@ export class OrderService {
     private readonly prisma: PrismaClient,
     private readonly inventory: InventoryRepository,
     private readonly jobs: JobPublisher,
+    private readonly delivery: DeliveryPolicy = NO_DELIVERY_FEE,
   ) {}
 
-  async checkout(input: CheckoutInput): Promise<CheckoutResult> {
+  /** Current prices and availability for a browser-held bag. Read-only. */
+  async quote(input: QuoteBody): Promise<Quote> {
+    const lines = mergeLines(input.items);
+    const variants = await this.prisma.productVariant.findMany({
+      where: { id: { in: lines.map((l) => l.variantId) }, product: { status: 'ACTIVE' } },
+      select: {
+        id: true,
+        size: true,
+        color: true,
+        priceCents: true,
+        stockQty: true,
+        product: {
+          select: {
+            slug: true,
+            name: true,
+            priceCents: true,
+            images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } },
+          },
+        },
+      },
+    });
+    const byId = new Map(variants.map((v) => [v.id, v]));
+
+    const quoted: QuoteLine[] = [];
+    const unavailable: string[] = [];
+    for (const l of lines) {
+      const v = byId.get(l.variantId);
+      if (!v) {
+        unavailable.push(l.variantId);
+        continue;
+      }
+      quoted.push({
+        variantId: v.id,
+        slug: v.product.slug,
+        name: v.product.name,
+        size: v.size,
+        color: v.color,
+        imageUrl: v.product.images[0]?.url ?? null,
+        quantity: l.quantity,
+        unitPriceCents: v.priceCents ?? v.product.priceCents,
+        available: v.stockQty > 0,
+        lowStock: v.stockQty > 0 && v.stockQty <= LOW_STOCK_THRESHOLD,
+      });
+    }
+    const subtotalCents = quoted
+      .filter((l) => l.available)
+      .reduce((sum, l) => sum + l.unitPriceCents * l.quantity, 0);
+    const deliveryCents = deliveryFor(subtotalCents, this.delivery);
+    return {
+      lines: quoted,
+      unavailable,
+      subtotalCents,
+      deliveryCents,
+      totalCents: subtotalCents + deliveryCents,
+    };
+  }
+
+  /** Places the order. Returns `created: false` when the idempotency key was already used. */
+  async checkout(input: CheckoutInput): Promise<CheckoutResult & { created: boolean }> {
+    if (input.idempotencyKey) {
+      const existing = await this.findByIdempotencyKey(input.idempotencyKey);
+      if (existing) return { ...existing, created: false };
+    }
+    try {
+      return { ...(await this.place(input)), created: true };
+    } catch (err) {
+      // Two identical submits raced: the loser returns the winner's order.
+      if (input.idempotencyKey && isUniqueViolation(err)) {
+        const existing = await this.findByIdempotencyKey(input.idempotencyKey);
+        if (existing) return { ...existing, created: false };
+      }
+      throw err;
+    }
+  }
+
+  private async place(input: CheckoutInput): Promise<CheckoutResult> {
     const lines = mergeLines(input.items);
 
     return this.prisma.$transaction(
@@ -40,26 +154,45 @@ export class OrderService {
 
         const variants = await tx.productVariant.findMany({
           where: { id: { in: lines.map((l) => l.variantId) }, product: { status: 'ACTIVE' } },
-          select: { id: true, priceCents: true, product: { select: { priceCents: true } } },
+          select: {
+            id: true,
+            sku: true,
+            size: true,
+            color: true,
+            priceCents: true,
+            product: { select: { name: true, priceCents: true } },
+          },
         });
-        const priceById = new Map(
-          variants.map((v) => [v.id, v.priceCents ?? v.product.priceCents]),
-        );
+        const byId = new Map(variants.map((v) => [v.id, v]));
 
         const items = lines.map((l) => {
-          const unitPriceCents = priceById.get(l.variantId);
+          const v = byId.get(l.variantId);
           // Variant exists but its product is not ACTIVE: treat as not for sale.
-          if (unitPriceCents === undefined) throw new InsufficientStockError(l.variantId);
-          return { ...l, unitPriceCents };
+          if (!v) throw new InsufficientStockError(l.variantId);
+          return {
+            ...l,
+            unitPriceCents: v.priceCents ?? v.product.priceCents,
+            productName: v.product.name,
+            sku: v.sku,
+            size: v.size,
+            color: v.color,
+          };
         });
-        const totalCents = items.reduce((sum, i) => sum + i.unitPriceCents * i.quantity, 0);
+        const subtotalCents = items.reduce((sum, i) => sum + i.unitPriceCents * i.quantity, 0);
+        const discountCents = 0;
+        const deliveryCents = deliveryFor(subtotalCents, this.delivery);
+        const totalCents = subtotalCents - discountCents + deliveryCents;
         const status = input.paymentMethod === 'COD' ? 'CONFIRMED' : 'PENDING_PAYMENT';
 
         const order = await tx.order.create({
           data: {
             status,
             paymentMethod: input.paymentMethod,
+            subtotalCents,
+            discountCents,
+            deliveryCents,
             totalCents,
+            idempotencyKey: input.idempotencyKey ?? null,
             customerName: input.customer.name,
             customerPhone: input.customer.phone,
             customerEmail: input.customer.email ?? null,
@@ -77,12 +210,46 @@ export class OrderService {
           orderNumber: formatOrderNumber(order.number),
           status,
           paymentMethod: input.paymentMethod,
+          subtotalCents,
+          discountCents,
+          deliveryCents,
           totalCents,
-          items,
+          items: items.map(({ variantId, quantity, unitPriceCents }) => ({
+            variantId,
+            quantity,
+            unitPriceCents,
+          })),
           createdAt: order.createdAt,
         };
       },
       { timeout: 10_000, maxWait: 10_000 },
     );
+  }
+
+  private async findByIdempotencyKey(key: string): Promise<CheckoutResult | null> {
+    return this.prisma.$transaction(async (tx) => {
+      await setRlsContext(tx, { role: 'system' });
+      const o = await tx.order.findUnique({
+        where: { idempotencyKey: key },
+        include: { items: true },
+      });
+      if (!o) return null;
+      return {
+        id: o.id,
+        orderNumber: formatOrderNumber(o.number),
+        status: o.status as CheckoutResult['status'],
+        paymentMethod: o.paymentMethod,
+        subtotalCents: o.subtotalCents,
+        discountCents: o.discountCents,
+        deliveryCents: o.deliveryCents,
+        totalCents: o.totalCents,
+        items: o.items.map((i) => ({
+          variantId: i.variantId,
+          quantity: i.quantity,
+          unitPriceCents: i.unitPriceCents,
+        })),
+        createdAt: o.createdAt,
+      };
+    });
   }
 }

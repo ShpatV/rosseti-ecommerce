@@ -5,16 +5,22 @@ export const MAX_LINES = 50;
 
 const trimmed = (max: number) => z.string().trim().min(1).max(max);
 
+const itemsSchema = z
+  .array(
+    z.strictObject({
+      variantId: z.uuid(),
+      quantity: z.number().int().min(1).max(MAX_QTY_PER_LINE),
+    }),
+  )
+  .min(1)
+  .max(MAX_LINES);
+
+export const quoteBodySchema = z.strictObject({ items: itemsSchema });
+
 export const checkoutBodySchema = z.strictObject({
-  items: z
-    .array(
-      z.strictObject({
-        variantId: z.uuid(),
-        quantity: z.number().int().min(1).max(MAX_QTY_PER_LINE),
-      }),
-    )
-    .min(1)
-    .max(MAX_LINES),
+  /** Generated once per checkout attempt by the client; a retry returns the same order. */
+  idempotencyKey: z.uuid().optional(),
+  items: itemsSchema,
   paymentMethod: z.enum(['COD', 'CARD_POS']),
   customer: z.strictObject({
     name: trimmed(120),
@@ -29,6 +35,7 @@ export const checkoutBodySchema = z.strictObject({
 });
 
 export type CheckoutBody = z.infer<typeof checkoutBodySchema>;
+export type QuoteBody = z.infer<typeof quoteBodySchema>;
 
 export interface OrderLine {
   variantId: string;
@@ -48,4 +55,19 @@ export function mergeLines(lines: OrderLine[]): OrderLine[] {
 
 export function formatOrderNumber(n: number): string {
   return `RKS-${n}`;
+}
+
+export interface DeliveryPolicy {
+  feeCents: number;
+  /** 0 = no free-delivery threshold. */
+  freeFromCents: number;
+}
+
+export const NO_DELIVERY_FEE: DeliveryPolicy = { feeCents: 0, freeFromCents: 0 };
+
+/** Delivery charge for a bag subtotal. An empty bag costs nothing. */
+export function deliveryFor(subtotalCents: number, policy: DeliveryPolicy): number {
+  if (subtotalCents <= 0 || policy.feeCents === 0) return 0;
+  if (policy.freeFromCents > 0 && subtotalCents >= policy.freeFromCents) return 0;
+  return policy.feeCents;
 }

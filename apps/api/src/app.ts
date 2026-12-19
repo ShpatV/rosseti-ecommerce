@@ -51,7 +51,10 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
 
   // Composition root: wire repositories -> services -> routes.
   const inventory = new InventoryRepository();
-  const orders = new OrderService(prisma, inventory, jobs);
+  const orders = new OrderService(prisma, inventory, jobs, {
+    feeCents: config.DELIVERY_FEE_CENTS,
+    freeFromCents: config.FREE_DELIVERY_FROM_CENTS,
+  });
   const catalog = new CatalogService(new CatalogRepository(prisma));
   const auth = new AuthService(new StaffRepository(prisma));
   const requireStaff = makeRequireStaff(app, auth);

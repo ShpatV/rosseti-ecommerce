@@ -32,6 +32,10 @@ const envSchema = z
     STAFF_SESSION_HOURS: z.coerce.number().int().positive().max(24).default(8),
     /** e.g. .rosseti-ks.com so the API cookie is visible to the storefront domain. */
     COOKIE_DOMAIN: z.string().optional(),
+    /** Delivery fee in euro cents (0 = free delivery). */
+    DELIVERY_FEE_CENTS: z.coerce.number().int().min(0).max(100_00).default(0),
+    /** Free delivery from this bag subtotal in cents (0 = no threshold). */
+    FREE_DELIVERY_FROM_CENTS: z.coerce.number().int().min(0).default(0),
     CHECKOUT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
     /** Run background jobs inside the API (default, no extra service). */
     RUN_JOBS_IN_API: z
