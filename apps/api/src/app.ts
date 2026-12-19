@@ -20,6 +20,9 @@ import { AuditRepository } from './modules/audit/audit.repository.js';
 import { AdminCatalogRepository } from './modules/admin/admin-catalog.repository.js';
 import { AdminCatalogService } from './modules/admin/admin-catalog.service.js';
 import { adminCatalogRoutes } from './modules/admin/admin-catalog.routes.js';
+import { AdminOrdersRepository } from './modules/admin/admin-orders.repository.js';
+import { AdminOrdersService } from './modules/admin/admin-orders.service.js';
+import { adminOrdersRoutes } from './modules/admin/admin-orders.routes.js';
 import { BannersRepository } from './modules/banners/banners.repository.js';
 import { BannersService } from './modules/banners/banners.service.js';
 import { adminBannerRoutes, publicBannerRoutes } from './modules/banners/banners.routes.js';
@@ -64,6 +67,13 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
     inventory,
     new AuditRepository(),
   );
+  const adminOrders = new AdminOrdersService(
+    prisma,
+    new AdminOrdersRepository(prisma),
+    inventory,
+    new AuditRepository(),
+    jobs,
+  );
   const banners = new BannersService(prisma, new BannersRepository(prisma), new AuditRepository());
 
   await app.register(healthRoutes(prisma));
@@ -81,6 +91,7 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
     { prefix: '/v1/admin/auth' },
   );
   await app.register(adminCatalogRoutes(adminCatalog, requireStaff), { prefix: '/v1/admin' });
+  await app.register(adminOrdersRoutes(adminOrders, requireStaff), { prefix: '/v1/admin' });
   await app.register(publicBannerRoutes(banners), { prefix: '/v1' });
   await app.register(adminBannerRoutes(banners, requireStaff), { prefix: '/v1/admin' });
 

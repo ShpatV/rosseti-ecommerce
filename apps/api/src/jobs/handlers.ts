@@ -25,4 +25,13 @@ export async function registerJobHandlers(
     // TODO: send confirmation (email/SMS/WhatsApp), generate invoice, notify courier.
     log.info({ orderId: order.id, number: order.number }, 'order.created processed');
   });
+
+  await boss.work<{ orderId: string; from: string; to: string }>(
+    JOBS.orderStatusChanged,
+    async ([job]) => {
+      if (!job) return;
+      // TODO: tell the customer (SMS/WhatsApp/email) that the order shipped or was cancelled.
+      log.info(job.data, 'order.status-changed processed');
+    },
+  );
 }

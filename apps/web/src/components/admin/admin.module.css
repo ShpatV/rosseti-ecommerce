@@ -185,3 +185,95 @@
   color: var(--color-ink-muted);
   font-size: var(--text-sm);
 }
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.tab {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.tab[aria-selected='true'] {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.badgePENDING_PAYMENT,
+.badgeCONFIRMED,
+.badgePAID {
+  background: #fdf1dc;
+  color: #8a5a00;
+}
+.badgeSHIPPED {
+  background: #e3ebf7;
+  color: var(--color-navy);
+}
+.badgeDELIVERED {
+  background: #e3f3ea;
+  color: var(--color-success);
+}
+.badgeCANCELLED {
+  color: var(--color-ink-muted);
+  text-decoration: line-through;
+}
+.badgeLow {
+  background: #fdf1dc;
+  color: #8a5a00;
+}
+.badgeOut {
+  background: #f8e1de;
+  color: var(--color-danger);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.dl dt {
+  color: var(--color-ink-muted);
+}
+.dl dd {
+  margin: 0;
+}
+.timeline {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+.inlineForm {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.inlineForm input,
+.inlineForm select {
+  width: 6rem;
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  font: inherit;
+}
+.inlineForm select {
+  width: auto;
+}
