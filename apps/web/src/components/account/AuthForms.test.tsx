@@ -1,0 +1,94 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { AuthForms } from './AuthForms';
+
+const push = vi.fn();
+const refresh = vi.fn();
+let search = new URLSearchParams();
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push, refresh }),
+  useSearchParams: () => search,
+}));
+
+const reply = (body: unknown, status = 200) =>
+  Promise.resolve(new Response(JSON.stringify(body), { status }));
+
+describe('AuthForms', () => {
+  beforeEach(() => {
+    push.mockReset();
+    search = new URLSearchParams();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('signs in and returns to the page the shopper wanted', async () => {
+    search = new URLSearchParams('next=/account/orders');
+    const fetch = vi.fn(() => reply({ id: 'c1', email: 'arta@example.com', name: 'Arta' }));
+    vi.stubGlobal('fetch', fetch);
+    render(<AuthForms />);
+
+    await userEvent.type(screen.getByLabelText(/^email$/i), 'arta@example.com');
+    await userEvent.type(screen.getByLabelText(/^password$/i), 'a long enough password');
+    await userEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
+
+    expect(push).toHaveBeenCalledWith('/account/orders');
+    expect(String((fetch.mock.calls[0] as unknown[])[0])).toContain('/v1/auth/login');
+  });
+
+  it('explains wrong details and a locked account', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockImplementationOnce(() => reply({ code: 'UNAUTHORIZED' }, 401))
+        .mockImplementationOnce(() => reply({ code: 'ACCOUNT_LOCKED' }, 423)),
+    );
+    render(<AuthForms />);
+    await userEvent.type(screen.getByLabelText(/^email$/i), 'arta@example.com');
+    await userEvent.type(screen.getByLabelText(/^password$/i), 'nope');
+
+    await userEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/email or password/i);
+    await userEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/15 minutes/i);
+  });
+
+  it('creates an account, checking the password length first', async () => {
+    const fetch = vi.fn(() => reply({ id: 'c1', email: 'arta@example.com', name: 'Arta' }, 201));
+    vi.stubGlobal('fetch', fetch);
+    render(<AuthForms />);
+
+    await userEvent.click(screen.getByRole('tab', { name: /create account/i }));
+    await userEvent.type(screen.getByLabelText(/full name/i), 'Arta Krasniqi');
+    await userEvent.type(screen.getByLabelText(/^email$/i), 'arta@example.com');
+    await userEvent.type(screen.getByLabelText(/^password/i), 'short');
+    await userEvent.click(screen.getByRole('button', { name: /create account/i }));
+    expect(screen.getByLabelText(/^password/i)).toHaveAccessibleDescription(/at least 10/i);
+    expect(fetch).not.toHaveBeenCalled();
+
+    await userEvent.type(screen.getByLabelText(/^password/i), ' and longer');
+    await userEvent.click(screen.getByRole('button', { name: /create account/i }));
+    expect(push).toHaveBeenCalledWith('/account');
+    expect(
+      JSON.parse(String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body)),
+    ).toEqual({
+      name: 'Arta Krasniqi',
+      email: 'arta@example.com',
+      password: 'short and longer',
+    });
+  });
+
+  it('suggests signing in when the email already has an account', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => reply({ code: 'CONFLICT' }, 409)),
+    );
+    render(<AuthForms />);
+    await userEvent.click(screen.getByRole('tab', { name: /create account/i }));
+    await userEvent.type(screen.getByLabelText(/full name/i), 'Arta');
+    await userEvent.type(screen.getByLabelText(/^email$/i), 'arta@example.com');
+    await userEvent.type(screen.getByLabelText(/^password/i), 'a long enough password');
+    await userEvent.click(screen.getByRole('button', { name: /create account/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/already has an account/i);
+  });
+});

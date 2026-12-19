@@ -22,11 +22,16 @@ export type Route =
  */
 export function routeRequest(
   pathname: string,
-  visitor: { hasSession: boolean; localeCookie?: string },
+  visitor: { staffSession: boolean; customerSession: boolean; localeCookie?: string },
 ): Route {
-  const login = loginRedirectFor(pathname, visitor.hasSession);
+  const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
+  // Staff and shoppers have separate cookies; each area checks its own.
+  const login = loginRedirectFor(
+    pathname,
+    isAdmin ? visitor.staffSession : visitor.customerSession,
+  );
   if (login) return { type: 'redirect', to: login };
-  if (pathname === '/admin' || pathname.startsWith('/admin/')) return { type: 'next' };
+  if (isAdmin) return { type: 'next' };
 
   const segment = pathname.split('/')[1];
   if (segment === defaultLocale) {

@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { setRlsContext, type RlsContext } from '../../src/db/rls.js';
+import { bypassesRls, setRlsContext, type RlsContext } from '../../src/db/rls.js';
 import {
   createAdminPrisma,
   createProductWithVariant,
@@ -129,5 +129,12 @@ describe('Row Level Security and least privilege', () => {
     await expect(prisma.$queryRawUnsafe('SELECT * FROM "_prisma_migrations"')).rejects.toThrow(
       /permission denied/i,
     );
+  });
+});
+
+describe('bypassesRls', () => {
+  it('tells the runtime role apart from the table owner', async () => {
+    expect(await bypassesRls(prisma)).toBe(false);
+    expect(await bypassesRls(admin)).toBe(true);
   });
 });

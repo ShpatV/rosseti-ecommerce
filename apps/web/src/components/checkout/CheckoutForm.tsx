@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useCart } from '@/components/cart/CartProvider';
 import { OrderSummary } from '@/components/cart/OrderSummary';
 import { useQuote } from '@/components/cart/useQuote';
@@ -20,6 +20,7 @@ import {
 } from '@/lib/checkout';
 import { formatPrice } from '@/lib/money';
 import { promoErrorText } from '@/components/cart/PromoCodeField';
+import { accountApi } from '@/lib/account';
 import styles from './CheckoutForm.module.css';
 
 const initial: CheckoutFormValues = {
@@ -47,6 +48,37 @@ export function CheckoutForm() {
   const [failure, setFailure] = useState<{ message: string; toBag?: boolean }>();
   const [submitting, setSubmitting] = useState(false);
   const idempotencyKey = useRef<string>(crypto.randomUUID());
+  const [signedIn, setSignedIn] = useState<boolean>();
+
+  // A signed-in shopper gets their saved details; anything already typed wins.
+  useEffect(() => {
+    let live = true;
+    accountApi
+      .session()
+      .then(({ customer: p }) => {
+        if (!live) return;
+        setSignedIn(!!p);
+        if (!p) return;
+        const saved = {
+          name: p.name,
+          phone: p.phone ?? '',
+          email: p.email,
+          address: p.address ?? '',
+          city: p.city ?? '',
+        };
+        setValues((v) => {
+          const next = { ...v };
+          for (const [k, val] of Object.entries(saved) as [TextField, string][]) {
+            if (!next[k] && val) next[k] = val;
+          }
+          return next;
+        });
+      })
+      .catch(() => live && setSignedIn(false));
+    return () => {
+      live = false;
+    };
+  }, []);
 
   if (!ready) return <div className={styles.placeholder} aria-hidden />;
   if (!cart.lines.length) {
@@ -147,6 +179,14 @@ export function CheckoutForm() {
       <div className={styles.form}>
         <fieldset className={styles.group}>
           <legend>{t.checkout.details}</legend>
+          {signedIn === false && (
+            <p className={styles.signIn}>
+              {t.checkout.haveAccount}{' '}
+              <Link href={`${href('/login')}?next=${encodeURIComponent(href('/checkout'))}`}>
+                {t.account.signIn}
+              </Link>
+            </p>
+          )}
           {field('name', t.checkout.fullName, { autoComplete: 'name', maxLength: 120 })}
           {field('phone', t.checkout.phone, {
             type: 'tel',

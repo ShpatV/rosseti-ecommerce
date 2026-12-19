@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { routeRequest } from '@/lib/proxy-rules';
 import { LOCALE_COOKIE } from '@/i18n/config';
 
-const SESSION_COOKIE = 'rks_session';
+const STAFF_COOKIE = 'rks_session';
+const CUSTOMER_COOKIE = 'rks_customer';
 
 /**
  * Language routing and a UX-only login guard. Real authorization (JWT
@@ -10,7 +11,8 @@ const SESSION_COOKIE = 'rks_session';
  */
 export function proxy(req: NextRequest) {
   const route = routeRequest(req.nextUrl.pathname, {
-    hasSession: req.cookies.has(SESSION_COOKIE),
+    staffSession: req.cookies.has(STAFF_COOKIE),
+    customerSession: req.cookies.has(CUSTOMER_COOKIE),
     localeCookie: req.cookies.get(LOCALE_COOKIE)?.value,
   });
   if (route.type === 'next') return NextResponse.next();

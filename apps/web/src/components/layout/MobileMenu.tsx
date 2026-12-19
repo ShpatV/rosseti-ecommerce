@@ -71,7 +71,9 @@ export function MobileMenu({ categories }: { categories: CategoryNode[] }) {
             </nav>
             <ul className={styles.secondary}>
               <li>
-                <Link href={href('/account')}>{t.nav.account}</Link>
+                <Link href={href('/account')} prefetch={false}>
+                  {t.nav.account}
+                </Link>
               </li>
               <li>
                 <a
