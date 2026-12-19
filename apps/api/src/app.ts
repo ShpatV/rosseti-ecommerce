@@ -9,6 +9,9 @@ import { healthRoutes } from './modules/health/health.routes.js';
 import { ordersRoutes } from './modules/orders/orders.routes.js';
 import { OrderService } from './modules/orders/orders.service.js';
 import { InventoryRepository } from './modules/inventory/inventory.repository.js';
+import { catalogRoutes } from './modules/catalog/catalog.routes.js';
+import { CatalogService } from './modules/catalog/catalog.service.js';
+import { CatalogRepository } from './modules/catalog/catalog.repository.js';
 
 export interface AppDeps {
   config: AppConfig;
@@ -36,8 +39,10 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
   await app.register(authPlugin, { config });
 
   const orders = new OrderService(prisma, new InventoryRepository(), jobs);
+  const catalog = new CatalogService(new CatalogRepository(prisma));
 
   await app.register(healthRoutes(prisma));
+  await app.register(catalogRoutes(catalog), { prefix: '/v1' });
   await app.register(
     ordersRoutes(orders, { checkoutRateLimitMax: config.CHECKOUT_RATE_LIMIT_MAX }),
     { prefix: '/v1' },

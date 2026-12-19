@@ -1,0 +1,122 @@
+import { NotFoundError } from '../../lib/errors.js';
+import type { CatalogRepository } from './catalog.repository.js';
+import { LOW_STOCK_THRESHOLD, sortSizes, type ListProductsQuery } from './catalog.schemas.js';
+
+export interface Facet {
+  value: string;
+  count: number;
+}
+
+export interface CategoryNode {
+  slug: string;
+  name: string;
+  children: CategoryNode[];
+}
+
+const unique = <T>(xs: T[]) => [...new Set(xs)];
+
+/** Counts distinct products per value. */
+function facet(rows: { productId: string; value: string }[]): Facet[] {
+  const byValue = new Map<string, Set<string>>();
+  for (const { productId, value } of rows) {
+    if (!byValue.has(value)) byValue.set(value, new Set());
+    byValue.get(value)!.add(productId);
+  }
+  return [...byValue.entries()].map(([value, ids]) => ({ value, count: ids.size }));
+}
+
+/**
+ * Business rules for browsing: only ACTIVE products, never reveal exact stock
+ * (only available / lowStock), sizes in shopper order.
+ */
+export class CatalogService {
+  constructor(private readonly repo: CatalogRepository) {}
+
+  async listProducts(q: ListProductsQuery) {
+    let categoryIds: string[] | undefined;
+    if (q.category) categoryIds = (await this.repo.categoryScope(q.category)) ?? [];
+
+    const where = this.repo.where(q, categoryIds);
+    const scope = this.repo.where(q, categoryIds, { withVariantAndPrice: false });
+
+    const [{ rows, total }, facetSource] = await Promise.all([
+      this.repo.list(where, q),
+      this.repo.facetSource(scope, q.inStock === true),
+    ]);
+
+    const sizeFacet = facet(facetSource.variants.map((v) => ({ productId: v.productId, value: v.size })));
+    const sizeOrder = sortSizes(sizeFacet.map((f) => f.value));
+
+    return {
+      items: rows.map((p) => ({
+        id: p.id,
+        slug: p.slug,
+        name: p.name,
+        priceCents: p.priceCents,
+        imageUrl: p.images[0]?.url ?? null,
+        inStock: p.variants.some((v) => v.stockQty > 0),
+        sizes: sortSizes(unique(p.variants.map((v) => v.size))),
+        colors: unique(p.variants.map((v) => v.color)).sort(),
+        category: p.category,
+      })),
+      page: q.page,
+      pageSize: q.pageSize,
+      total,
+      totalPages: Math.ceil(total / q.pageSize),
+      facets: {
+        sizes: sizeFacet.sort((a, b) => sizeOrder.indexOf(a.value) - sizeOrder.indexOf(b.value)),
+        colors: facet(facetSource.variants.map((v) => ({ productId: v.productId, value: v.color }))).sort(
+          (a, b) => a.value.localeCompare(b.value),
+        ),
+        priceCents: {
+          min: facetSource.price._min.priceCents,
+          max: facetSource.price._max.priceCents,
+        },
+      },
+    };
+  }
+
+  async getProduct(slug: string) {
+    const p = await this.repo.findActiveBySlug(slug);
+    if (!p) throw new NotFoundError('Product not found');
+
+    const sizeOrder = sortSizes(unique(p.variants.map((v) => v.size)));
+    const variants = [...p.variants]
+      .sort(
+        (a, b) =>
+          sizeOrder.indexOf(a.size) - sizeOrder.indexOf(b.size) || a.color.localeCompare(b.color),
+      )
+      .map((v) => ({
+        id: v.id,
+        sku: v.sku,
+        size: v.size,
+        color: v.color,
+        priceCents: v.priceCents ?? p.priceCents,
+        available: v.stockQty > 0,
+        lowStock: v.stockQty > 0 && v.stockQty <= LOW_STOCK_THRESHOLD,
+      }));
+
+    return {
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      description: p.description,
+      priceCents: p.priceCents,
+      category: p.category,
+      images: p.images,
+      variants,
+    };
+  }
+
+  async categoryTree(): Promise<CategoryNode[]> {
+    const rows = await this.repo.listCategories();
+    const nodes = new Map(rows.map((r) => [r.id, { slug: r.slug, name: r.name, children: [] as CategoryNode[] }]));
+    const roots: CategoryNode[] = [];
+    for (const r of rows) {
+      const node = nodes.get(r.id)!;
+      const parent = r.parentId ? nodes.get(r.parentId) : undefined;
+      (parent ? parent.children : roots).push(node);
+    }
+    return roots;
+  }
+}
