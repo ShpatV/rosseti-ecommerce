@@ -80,13 +80,18 @@ describe('banners', () => {
     const bar = await publicBanners('ANNOUNCEMENT');
 
     expect(heroes.body.map((b: { title: string }) => b.title)).toEqual(['First', 'Second']);
-    expect(bar.body.map((b: { title: string }) => b.title)).toEqual(['Cash on delivery across Kosovo']);
+    expect(bar.body.map((b: { title: string }) => b.title)).toEqual([
+      'Cash on delivery across Kosovo',
+    ]);
   });
 
   it('requires an image for hero and promo banners but not announcements', async () => {
-    expect((await staff.post('/v1/admin/banners').send(hero({ imageUrl: undefined }))).status).toBe(400);
+    expect((await staff.post('/v1/admin/banners').send(hero({ imageUrl: undefined }))).status).toBe(
+      400,
+    );
     expect(
-      (await staff.post('/v1/admin/banners').send({ placement: 'ANNOUNCEMENT', title: 'Hi' })).status,
+      (await staff.post('/v1/admin/banners').send({ placement: 'ANNOUNCEMENT', title: 'Hi' }))
+        .status,
     ).toBe(201);
   });
 
@@ -101,9 +106,9 @@ describe('banners', () => {
   });
 
   it('rejects an end date before the start date', async () => {
-    const res = await staff.post('/v1/admin/banners').send(
-      hero({ startsAt: '2027-02-01T00:00:00.000Z', endsAt: '2027-01-01T00:00:00.000Z' }),
-    );
+    const res = await staff
+      .post('/v1/admin/banners')
+      .send(hero({ startsAt: '2027-02-01T00:00:00.000Z', endsAt: '2027-01-01T00:00:00.000Z' }));
 
     expect(res.status).toBe(400);
   });
@@ -112,7 +117,9 @@ describe('banners', () => {
     const { body } = await staff.post('/v1/admin/banners').send(hero({ active: false }));
 
     const list = await staff.get('/v1/admin/banners');
-    const updated = await staff.patch(`/v1/admin/banners/${body.id}`).send({ active: true, title: 'Live' });
+    const updated = await staff
+      .patch(`/v1/admin/banners/${body.id}`)
+      .send({ active: true, title: 'Live' });
     const deleted = await staff.delete(`/v1/admin/banners/${body.id}`);
 
     expect(list.body).toHaveLength(1);
