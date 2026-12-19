@@ -9,14 +9,12 @@ vi.mock('next/navigation', () => ({
 }));
 
 function mockFetch(status: number, body: object) {
-  globalThis.fetch = vi
-    .fn()
-    .mockResolvedValue(
-      new Response(JSON.stringify(body), {
-        status,
-        headers: { 'content-type': 'application/json' },
-      }),
-    );
+  globalThis.fetch = vi.fn().mockResolvedValue(
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { 'content-type': 'application/json' },
+    }),
+  );
 }
 
 async function submit() {
