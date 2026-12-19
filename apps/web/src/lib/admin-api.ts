@@ -1,4 +1,4 @@
-import { api } from './api';
+import { api, ApiError, apiUrl } from './api';
 
 export type ProductStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
 
@@ -206,6 +206,33 @@ export interface AdminCustomer extends Omit<AdminCustomerSummary, 'lastOrderAt'>
     createdAt: string;
     itemCount: number;
   }[];
+}
+
+/** Custom header the API requires on uploads (a cross-site form cannot send it). */
+export const UPLOAD_HEADER = 'x-rks-upload';
+
+/** Uploads one product photo. The API checks, cleans and resizes it. */
+export async function uploadProductImage(
+  file: File,
+): Promise<{ url: string; width: number; height: number }> {
+  const form = new FormData();
+  form.append('file', file);
+  const res = await fetch(apiUrl('/v1/admin/uploads/images'), {
+    method: 'POST',
+    body: form,
+    credentials: 'include',
+    headers: { accept: 'application/json', [UPLOAD_HEADER]: '1' },
+  });
+  const body = await res.json().catch(() => undefined);
+  if (!res.ok) {
+    throw new ApiError(
+      res.status,
+      body?.code ?? 'UNKNOWN',
+      body?.message ?? res.statusText,
+      body ?? {},
+    );
+  }
+  return body;
 }
 
 export const adminApi = {

@@ -27,6 +27,8 @@ ENV NODE_ENV=production
 WORKDIR /app
 RUN apk add --no-cache tini
 COPY --from=build --chown=node:node /out ./
+# Locally stored product photos (a shared volume in compose; R2 in production).
+RUN mkdir -p /app/media && chown node:node /app/media
 USER node
 EXPOSE 4000
 HEALTHCHECK --interval=10s --timeout=3s --retries=3 \

@@ -44,12 +44,52 @@ const envSchema = z
       .enum(['true', 'false'])
       .default('true')
       .transform((v) => v === 'true'),
+    /** Product photos: local disk (served by the API at /media) or an S3-compatible bucket (R2). */
+    MEDIA_STORAGE: z.enum(['local', 's3']).default('local'),
+    MEDIA_DIR: z.string().default('./media'),
+    /** Public base URL of stored photos: /media locally, the R2/CDN domain in production. */
+    MEDIA_PUBLIC_URL: z.string().default('/media'),
+    MEDIA_MAX_BYTES: z.coerce
+      .number()
+      .int()
+      .positive()
+      .max(50 * 1024 * 1024)
+      .default(15 * 1024 * 1024),
+    S3_ENDPOINT: z.string().url().optional(),
+    S3_REGION: z.string().default('auto'),
+    S3_BUCKET: z.string().optional(),
+    S3_ACCESS_KEY_ID: z.string().optional(),
+    S3_SECRET_ACCESS_KEY: z.string().optional(),
     TRUST_PROXY: z
       .enum(['true', 'false'])
       .default('false')
       .transform((v) => v === 'true'),
   })
   .superRefine((env, ctx) => {
+    if (env.MEDIA_STORAGE === 's3') {
+      for (const key of [
+        'S3_ENDPOINT',
+        'S3_BUCKET',
+        'S3_ACCESS_KEY_ID',
+        'S3_SECRET_ACCESS_KEY',
+      ] as const) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `${key} is required when MEDIA_STORAGE=s3`,
+          });
+        }
+      }
+      if (!/^https:\/\//.test(env.MEDIA_PUBLIC_URL)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['MEDIA_PUBLIC_URL'],
+          message:
+            'MEDIA_PUBLIC_URL must be the https URL of the bucket or CDN when MEDIA_STORAGE=s3',
+        });
+      }
+    }
     const deployed = env.NODE_ENV === 'production' || env.NODE_ENV === 'staging';
     if (deployed && env.JWT_SECRET === EXAMPLE_SECRET) {
       ctx.addIssue({

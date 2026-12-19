@@ -12,6 +12,7 @@ import {
 } from '@/lib/admin-api';
 import { centsToInput, parsePriceInput, slugify } from '@/lib/admin-forms';
 import { useStaff } from './AdminShell';
+import { ImageManager, type ImageItem } from './ImageManager';
 import styles from './admin.module.css';
 
 const message = (err: unknown) =>
@@ -34,7 +35,7 @@ export function ProductEditor({ id }: { id?: string }) {
   const [status, setStatus] = useState<ProductStatus>('DRAFT');
   const [categoryId, setCategoryId] = useState('');
   const [description, setDescription] = useState('');
-  const [images, setImages] = useState('');
+  const [images, setImages] = useState<ImageItem[]>([]);
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState<string>();
 
@@ -53,7 +54,7 @@ export function ProductEditor({ id }: { id?: string }) {
       setStatus(p.status);
       setCategoryId(p.category?.id ?? '');
       setDescription(p.description ?? '');
-      setImages(p.images.map((i) => i.url).join('\n'));
+      setImages(p.images.map(({ url, alt }) => ({ url, alt })));
     });
   }, [id]);
 
@@ -70,11 +71,7 @@ export function ProductEditor({ id }: { id?: string }) {
       status,
       categoryId: categoryId || null,
       description: description.trim() || (id ? null : undefined),
-      images: images
-        .split('\n')
-        .map((u) => u.trim())
-        .filter(Boolean)
-        .map((url) => ({ url, alt: name.trim() })),
+      images: images.map((i) => ({ url: i.url, alt: i.alt.trim() || name.trim() })),
     };
     try {
       if (id) {
@@ -158,10 +155,7 @@ export function ProductEditor({ id }: { id?: string }) {
           <span>Description</span>
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} />
         </label>
-        <label className={styles.field}>
-          <span>Image URLs (one per line, first is the main image)</span>
-          <textarea value={images} onChange={(e) => setImages(e.target.value)} />
-        </label>
+        <ImageManager images={images} defaultAlt={name.trim()} onChange={setImages} />
         {error && (
           <p role="alert" className={styles.error}>
             {error}

@@ -23,6 +23,9 @@ import { adminCatalogRoutes } from './modules/admin/admin-catalog.routes.js';
 import { AdminOrdersRepository } from './modules/admin/admin-orders.repository.js';
 import { AdminOrdersService } from './modules/admin/admin-orders.service.js';
 import { adminOrdersRoutes } from './modules/admin/admin-orders.routes.js';
+import { LocalMediaStorage, S3MediaStorage } from './modules/media/media-storage.js';
+import { MediaService } from './modules/media/media.service.js';
+import { adminMediaRoutes, localMediaRoutes } from './modules/media/media.routes.js';
 import { AdminCustomersRepository } from './modules/admin/admin-customers.repository.js';
 import { AdminCustomersService } from './modules/admin/admin-customers.service.js';
 import { adminCustomersRoutes } from './modules/admin/admin-customers.routes.js';
@@ -120,6 +123,26 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
     ),
     { prefix: '/v1/admin' },
   );
+  const storage =
+    config.MEDIA_STORAGE === 's3'
+      ? S3MediaStorage.fromConfig({
+          endpoint: config.S3_ENDPOINT!,
+          region: config.S3_REGION,
+          bucket: config.S3_BUCKET!,
+          accessKeyId: config.S3_ACCESS_KEY_ID!,
+          secretAccessKey: config.S3_SECRET_ACCESS_KEY!,
+          publicBase: config.MEDIA_PUBLIC_URL,
+        })
+      : new LocalMediaStorage(config.MEDIA_DIR, config.MEDIA_PUBLIC_URL);
+  await app.register(
+    adminMediaRoutes(
+      new MediaService(prisma, storage, new AuditRepository()),
+      requireStaff,
+      config.MEDIA_MAX_BYTES,
+    ),
+    { prefix: '/v1/admin' },
+  );
+  if (storage instanceof LocalMediaStorage) await app.register(localMediaRoutes(storage));
   await app.register(adminPromotionRoutes(promotions, requireStaff), { prefix: '/v1/admin' });
   await app.register(
     adminReportRoutes(new ReportsService(prisma, new ReportsRepository()), requireStaff),

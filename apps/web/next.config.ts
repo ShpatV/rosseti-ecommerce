@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { imageLoaderConfig } from './src/lib/image-config';
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
@@ -30,9 +31,8 @@ const imageHosts = (process.env.IMAGE_REMOTE_HOSTS ?? '')
 
 const nextConfig: NextConfig = {
   images: {
-    // See src/lib/image-loader.ts: Cloudflare resizing in prod, Next optimizer locally.
-    loader: 'custom',
-    loaderFile: './src/lib/image-loader.ts',
+    // Cloudflare resizing in prod, the built-in Next optimizer locally.
+    ...imageLoaderConfig(process.env.NEXT_PUBLIC_IMAGE_CDN),
     formats: ['image/avif', 'image/webp'],
     qualities: [80, 85, 90],
     deviceSizes: [360, 480, 640, 750, 828, 1080, 1280, 1600, 1920],

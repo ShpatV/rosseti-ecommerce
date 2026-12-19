@@ -40,4 +40,21 @@ describe('loadConfig', () => {
       }),
     ).toThrow(/JWT_SECRET/);
   });
+
+  it('stores photos on local disk by default and needs complete R2 settings for s3', () => {
+    expect(loadConfig(base)).toMatchObject({ MEDIA_STORAGE: 'local', MEDIA_PUBLIC_URL: '/media' });
+    expect(() => loadConfig({ ...base, MEDIA_STORAGE: 's3' })).toThrow(/S3_BUCKET/);
+    const r2 = {
+      ...base,
+      MEDIA_STORAGE: 's3',
+      S3_ENDPOINT: 'https://acc.r2.cloudflarestorage.com',
+      S3_BUCKET: 'rosseti-media',
+      S3_ACCESS_KEY_ID: 'id',
+      S3_SECRET_ACCESS_KEY: 'secret',
+    };
+    expect(() => loadConfig(r2)).toThrow(/MEDIA_PUBLIC_URL/);
+    expect(
+      loadConfig({ ...r2, MEDIA_PUBLIC_URL: 'https://media.rosseti-ks.com' }).MEDIA_STORAGE,
+    ).toBe('s3');
+  });
 });
