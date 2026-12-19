@@ -12,6 +12,14 @@ import { InventoryRepository } from './modules/inventory/inventory.repository.js
 import { catalogRoutes } from './modules/catalog/catalog.routes.js';
 import { CatalogService } from './modules/catalog/catalog.service.js';
 import { CatalogRepository } from './modules/catalog/catalog.repository.js';
+import { AuthService } from './modules/auth/auth.service.js';
+import { StaffRepository } from './modules/auth/staff.repository.js';
+import { makeRequireStaff } from './modules/auth/guards.js';
+import { staffAuthRoutes } from './modules/auth/auth.routes.js';
+import { AuditRepository } from './modules/audit/audit.repository.js';
+import { AdminCatalogRepository } from './modules/admin/admin-catalog.repository.js';
+import { AdminCatalogService } from './modules/admin/admin-catalog.service.js';
+import { adminCatalogRoutes } from './modules/admin/admin-catalog.routes.js';
 
 export interface AppDeps {
   config: AppConfig;
@@ -38,8 +46,18 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
   await app.register(securityPlugin, { config });
   await app.register(authPlugin, { config });
 
-  const orders = new OrderService(prisma, new InventoryRepository(), jobs);
+  // Composition root: wire repositories -> services -> routes.
+  const inventory = new InventoryRepository();
+  const orders = new OrderService(prisma, inventory, jobs);
   const catalog = new CatalogService(new CatalogRepository(prisma));
+  const auth = new AuthService(new StaffRepository(prisma));
+  const requireStaff = makeRequireStaff(app, auth);
+  const adminCatalog = new AdminCatalogService(
+    prisma,
+    new AdminCatalogRepository(prisma),
+    inventory,
+    new AuditRepository(),
+  );
 
   await app.register(healthRoutes(prisma));
   await app.register(catalogRoutes(catalog), { prefix: '/v1' });
@@ -47,6 +65,15 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
     ordersRoutes(orders, { checkoutRateLimitMax: config.CHECKOUT_RATE_LIMIT_MAX }),
     { prefix: '/v1' },
   );
+
+  await app.register(
+    staffAuthRoutes(auth, requireStaff, {
+      loginRateLimitMax: config.LOGIN_RATE_LIMIT_MAX,
+      sessionHours: config.STAFF_SESSION_HOURS,
+    }),
+    { prefix: '/v1/admin/auth' },
+  );
+  await app.register(adminCatalogRoutes(adminCatalog, requireStaff), { prefix: '/v1/admin' });
 
   return app;
 }

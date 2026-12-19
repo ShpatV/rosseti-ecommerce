@@ -20,7 +20,9 @@
     "db:seed": "tsx src/db/seed.ts",
     "postinstall": "prisma generate",
     "db:provision": "tsx src/db/provision-cli.ts",
-    "db:provision:prod": "node dist/db/provision-cli.js"
+    "db:provision:prod": "node dist/db/provision-cli.js",
+    "staff:create": "tsx src/db/create-staff-cli.ts",
+    "staff:create:prod": "node dist/db/create-staff-cli.js"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.6",
@@ -29,6 +31,7 @@
     "@fastify/jwt": "^10.2.9",
     "@fastify/rate-limit": "^11.3.0",
     "@fastify/sensible": "^6.0.8",
+    "@node-rs/argon2": "^2.2.2",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "fastify": "^5.12.10",

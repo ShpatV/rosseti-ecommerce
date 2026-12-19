@@ -19,6 +19,7 @@ export function testConfig(overrides: Record<string, string> = {}): AppConfig {
     LOG_LEVEL: 'silent',
     RATE_LIMIT_MAX: '1000',
     CHECKOUT_RATE_LIMIT_MAX: '1000',
+    LOGIN_RATE_LIMIT_MAX: '1000',
     ...overrides,
   });
 }

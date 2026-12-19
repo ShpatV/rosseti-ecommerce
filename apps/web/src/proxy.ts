@@ -1,19 +1,15 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { loginRedirectFor } from '@/lib/proxy-rules';
 
 const SESSION_COOKIE = 'rks_session';
 
 /**
- * UX guard only: sends signed-out visitors to /login. Real authorization
- * (JWT signature + role) is always enforced by the API, never here.
+ * UX guard only: sends signed-out visitors to the right login page. Real
+ * authorization (JWT signature, active staff, role) is enforced by the API.
  */
 export function proxy(req: NextRequest) {
-  if (!req.cookies.has(SESSION_COOKIE)) {
-    const url = req.nextUrl.clone();
-    url.pathname = '/login';
-    url.searchParams.set('next', req.nextUrl.pathname);
-    return NextResponse.redirect(url);
-  }
-  return NextResponse.next();
+  const target = loginRedirectFor(req.nextUrl.pathname, req.cookies.has(SESSION_COOKIE));
+  return target ? NextResponse.redirect(new URL(target, req.url)) : NextResponse.next();
 }
 
 export const config = { matcher: ['/admin/:path*', '/account/:path*'] };

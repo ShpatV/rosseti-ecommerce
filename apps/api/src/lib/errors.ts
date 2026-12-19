@@ -42,3 +42,16 @@ export class NotFoundError extends AppError {
   readonly statusCode = 404;
   readonly code = 'NOT_FOUND';
 }
+
+export class AccountLockedError extends AppError {
+  readonly statusCode = 423;
+  readonly code = 'ACCOUNT_LOCKED';
+  constructor() {
+    super('Too many failed attempts. Try again later.');
+  }
+}
+
+export class BadRequestError extends AppError {
+  readonly statusCode = 400;
+  readonly code = 'BAD_REQUEST';
+}

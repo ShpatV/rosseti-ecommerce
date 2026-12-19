@@ -1,0 +1,336 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useEffect, useState, type FormEvent } from 'react';
+import { ApiError } from '@/lib/api';
+import {
+  adminApi,
+  type AdminCategory,
+  type AdminProduct,
+  type AdminVariant,
+  type ProductStatus,
+} from '@/lib/admin-api';
+import { centsToInput, parsePriceInput, slugify } from '@/lib/admin-forms';
+import { useStaff } from './AdminShell';
+import styles from './admin.module.css';
+
+const message = (err: unknown) =>
+  err instanceof ApiError
+    ? err.code === 'CONFLICT'
+      ? 'That slug or SKU is already used.'
+      : err.message
+    : 'Something went wrong.';
+
+/** Create (no id) or edit a product: details, images, variants and stock. */
+export function ProductEditor({ id }: { id?: string }) {
+  const router = useRouter();
+  const staff = useStaff();
+  const [product, setProduct] = useState<AdminProduct>();
+  const [categories, setCategories] = useState<AdminCategory[]>([]);
+  const [name, setName] = useState('');
+  const [slug, setSlug] = useState('');
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [price, setPrice] = useState('');
+  const [status, setStatus] = useState<ProductStatus>('DRAFT');
+  const [categoryId, setCategoryId] = useState('');
+  const [description, setDescription] = useState('');
+  const [images, setImages] = useState('');
+  const [error, setError] = useState<string>();
+  const [saved, setSaved] = useState<string>();
+
+  useEffect(() => {
+    adminApi
+      .listCategories()
+      .then(setCategories)
+      .catch(() => undefined);
+    if (!id) return;
+    adminApi.getProduct(id).then((p) => {
+      setProduct(p);
+      setName(p.name);
+      setSlug(p.slug);
+      setSlugTouched(true);
+      setPrice(centsToInput(p.priceCents));
+      setStatus(p.status);
+      setCategoryId(p.category?.id ?? '');
+      setDescription(p.description ?? '');
+      setImages(p.images.map((i) => i.url).join('\n'));
+    });
+  }, [id]);
+
+  async function onSave(e: FormEvent) {
+    e.preventDefault();
+    setError(undefined);
+    setSaved(undefined);
+    const priceCents = parsePriceInput(price);
+    if (priceCents === null) return setError('Enter a price like 24,90');
+    const body = {
+      name: name.trim(),
+      slug,
+      priceCents,
+      status,
+      categoryId: categoryId || null,
+      description: description.trim() || (id ? null : undefined),
+      images: images
+        .split('\n')
+        .map((u) => u.trim())
+        .filter(Boolean)
+        .map((url) => ({ url, alt: name.trim() })),
+    };
+    try {
+      if (id) {
+        setProduct(await adminApi.updateProduct(id, body));
+        setSaved('Saved');
+      } else {
+        const created = await adminApi.createProduct(body);
+        router.replace(`/admin/products/${created.id}`);
+      }
+    } catch (err) {
+      setError(message(err));
+    }
+  }
+
+  async function onArchive() {
+    if (!id) return;
+    await adminApi.archiveProduct(id);
+    router.replace('/admin/products');
+  }
+
+  if (id && !product) return <p className={styles.muted}>Loading…</p>;
+
+  return (
+    <>
+      <form className={styles.card} onSubmit={onSave}>
+        <h2>{id ? 'Details' : 'New product'}</h2>
+        <div className={styles.grid2}>
+          <label className={styles.field}>
+            <span>Name</span>
+            <input
+              required
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (!slugTouched) setSlug(slugify(e.target.value));
+              }}
+            />
+          </label>
+          <label className={styles.field}>
+            <span>URL slug</span>
+            <input
+              required
+              value={slug}
+              onChange={(e) => {
+                setSlugTouched(true);
+                setSlug(slugify(e.target.value));
+              }}
+            />
+          </label>
+          <label className={styles.field}>
+            <span>Price (€)</span>
+            <input
+              required
+              inputMode="decimal"
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+            />
+          </label>
+          <label className={styles.field}>
+            <span>Status</span>
+            <select value={status} onChange={(e) => setStatus(e.target.value as ProductStatus)}>
+              <option value="DRAFT">Draft (hidden)</option>
+              <option value="ACTIVE">Active (on sale)</option>
+              <option value="ARCHIVED">Archived</option>
+            </select>
+          </label>
+          <label className={styles.field}>
+            <span>Category</span>
+            <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+              <option value="">None</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.parentId ? '— ' : ''}
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <label className={styles.field}>
+          <span>Description</span>
+          <textarea value={description} onChange={(e) => setDescription(e.target.value)} />
+        </label>
+        <label className={styles.field}>
+          <span>Image URLs (one per line, first is the main image)</span>
+          <textarea value={images} onChange={(e) => setImages(e.target.value)} />
+        </label>
+        {error && (
+          <p role="alert" className={styles.error}>
+            {error}
+          </p>
+        )}
+        {saved && (
+          <p role="status" className={styles.success}>
+            {saved}
+          </p>
+        )}
+        <div className={styles.toolbar}>
+          <button type="submit" className={styles.primary}>
+            {id ? 'Save changes' : 'Create product'}
+          </button>
+          {id && staff?.role === 'ADMIN' && status !== 'ARCHIVED' && (
+            <button type="button" className={styles.danger} onClick={onArchive}>
+              Archive
+            </button>
+          )}
+        </div>
+      </form>
+
+      {product && (
+        <VariantsCard
+          productId={product.id}
+          variants={product.variants}
+          onChange={(variants) => setProduct({ ...product, variants })}
+        />
+      )}
+    </>
+  );
+}
+
+function VariantsCard(props: {
+  productId: string;
+  variants: AdminVariant[];
+  onChange: (v: AdminVariant[]) => void;
+}) {
+  const [error, setError] = useState<string>();
+
+  async function onAdd(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    try {
+      const v = await adminApi.addVariant(props.productId, {
+        sku: String(f.get('sku')).trim(),
+        size: String(f.get('size')).trim(),
+        color: String(f.get('color')).trim(),
+        stockQty: Number(f.get('stockQty') || 0),
+      });
+      props.onChange([...props.variants, v]);
+      form.reset();
+      setError(undefined);
+    } catch (err) {
+      setError(message(err));
+    }
+  }
+
+  async function adjust(v: AdminVariant, delta: number, reason: string) {
+    try {
+      const updated = await adminApi.adjustStock(v.id, delta, reason);
+      props.onChange(props.variants.map((x) => (x.id === v.id ? updated : x)));
+      setError(undefined);
+    } catch (err) {
+      setError(
+        err instanceof ApiError && err.code === 'OUT_OF_STOCK'
+          ? `Not enough stock for ${v.sku}.`
+          : message(err),
+      );
+    }
+  }
+
+  return (
+    <section className={styles.card}>
+      <h2>Sizes, colors and stock</h2>
+      <div className={styles.tableWrap}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Color</th>
+              <th>Size</th>
+              <th>Stock</th>
+              <th>Adjust stock</th>
+            </tr>
+          </thead>
+          <tbody>
+            {props.variants.map((v) => (
+              <tr key={v.id}>
+                <td>{v.sku}</td>
+                <td>{v.color}</td>
+                <td>{v.size}</td>
+                <td>{v.stockQty}</td>
+                <td>
+                  <StockAdjuster onSubmit={(delta, reason) => adjust(v, delta, reason)} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <form className={styles.toolbar} onSubmit={onAdd}>
+        <label className={styles.field}>
+          <span>SKU</span>
+          <input name="sku" required />
+        </label>
+        <label className={styles.field}>
+          <span>Color</span>
+          <input name="color" required />
+        </label>
+        <label className={styles.field}>
+          <span>Size</span>
+          <input name="size" required />
+        </label>
+        <label className={styles.field}>
+          <span>Stock</span>
+          <input name="stockQty" type="number" min={0} defaultValue={0} />
+        </label>
+        <button type="submit" className={styles.secondary}>
+          Add variant
+        </button>
+      </form>
+      {error && (
+        <p role="alert" className={styles.error}>
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function StockAdjuster({ onSubmit }: { onSubmit: (delta: number, reason: string) => void }) {
+  const [delta, setDelta] = useState('');
+  const [reason, setReason] = useState('Restock');
+  return (
+    <form
+      style={{ display: 'flex', gap: 'var(--space-2)' }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const n = Number(delta);
+        if (!Number.isInteger(n) || n === 0) return;
+        onSubmit(n, reason.trim() || 'Adjustment');
+        setDelta('');
+      }}
+    >
+      <input
+        className={styles.input}
+        style={{ width: 80 }}
+        type="number"
+        placeholder="+/-"
+        aria-label="Change in stock"
+        value={delta}
+        onChange={(e) => setDelta(e.target.value)}
+      />
+      <select
+        className={styles.input}
+        aria-label="Reason"
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+      >
+        <option>Restock</option>
+        <option>Return</option>
+        <option>Damaged</option>
+        <option>Recount</option>
+      </select>
+      <button type="submit" className={styles.secondary}>
+        Apply
+      </button>
+    </form>
+  );
+}
