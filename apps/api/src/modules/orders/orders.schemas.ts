@@ -15,12 +15,17 @@ const itemsSchema = z
   .min(1)
   .max(MAX_LINES);
 
-export const quoteBodySchema = z.strictObject({ items: itemsSchema });
+export const quoteBodySchema = z.strictObject({
+  items: itemsSchema,
+  code: z.string().trim().min(1).max(40).optional(),
+});
 
 export const checkoutBodySchema = z.strictObject({
   /** Generated once per checkout attempt by the client; a retry returns the same order. */
   idempotencyKey: z.uuid().optional(),
   items: itemsSchema,
+  /** Discount code as typed by the shopper. */
+  code: z.string().trim().min(1).max(40).optional(),
   paymentMethod: z.enum(['COD', 'CARD_POS']),
   customer: z.strictObject({
     name: trimmed(120),

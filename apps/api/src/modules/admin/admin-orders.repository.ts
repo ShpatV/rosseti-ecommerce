@@ -15,6 +15,8 @@ const orderDetail = {
   discountCents: true,
   deliveryCents: true,
   totalCents: true,
+  promotionId: true,
+  promotionCode: true,
   customerName: true,
   customerPhone: true,
   customerEmail: true,

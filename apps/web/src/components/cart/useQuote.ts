@@ -11,19 +11,20 @@ type Notices = ReturnType<typeof applyQuote>['notices'];
  * and writes the current names and prices back into the bag.
  */
 export function useQuote() {
-  const { cart, ready, replace } = useCart();
+  const { cart, ready, replace, promoCode } = useCart();
   const [quote, setQuote] = useState<Quote>();
   const [notices, setNotices] = useState<Notices>({ priceChanged: [], soldOut: [], removed: [] });
   const [failed, setFailed] = useState(false);
-  const key = cart.lines.map((l) => `${l.variantId}:${l.quantity}`).join(',');
+  const key =
+    cart.lines.map((l) => `${l.variantId}:${l.quantity}`).join(',') + `|${promoCode ?? ''}`;
 
   useEffect(() => {
-    if (!ready || !key) {
+    if (!ready || !cart.lines.length) {
       setQuote(undefined);
       return;
     }
     let cancelled = false;
-    quoteCart(cart)
+    quoteCart(cart, promoCode)
       .then((q) => {
         if (cancelled) return;
         const result = applyQuote(cart, q);

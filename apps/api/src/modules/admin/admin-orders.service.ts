@@ -4,6 +4,7 @@ import { InvalidTransitionError, NotFoundError } from '../../lib/errors.js';
 import { JOBS, type JobPublisher } from '../../jobs/queue.js';
 import type { AuditRepository } from '../audit/audit.repository.js';
 import type { InventoryRepository } from '../inventory/inventory.repository.js';
+import type { PromotionsService } from '../promotions/promotions.service.js';
 import { formatOrderNumber } from '../orders/orders.schemas.js';
 import type { AdminOrdersRepository } from './admin-orders.repository.js';
 import {
@@ -32,6 +33,7 @@ export class AdminOrdersService {
     private readonly inventory: InventoryRepository,
     private readonly audit: AuditRepository,
     private readonly jobs: JobPublisher,
+    private readonly promotions?: PromotionsService,
   ) {}
 
   private asStaff<T>(actor: StaffActor, fn: (tx: TransactionClient) => Promise<T>) {
@@ -86,6 +88,7 @@ export class AdminOrdersService {
           tx,
           order.items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
         );
+        if (order.promotionId) await this.promotions?.release(tx, order.promotionId);
       }
       await this.audit.record(tx, {
         actorId: actor.id,

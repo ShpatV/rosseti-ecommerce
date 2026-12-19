@@ -20,8 +20,11 @@ const quote = (over: Partial<Quote> = {}): Quote => ({
   ],
   unavailable: [],
   subtotalCents: 2500,
+  discountCents: 0,
   deliveryCents: 0,
   totalCents: 2500,
+  promotion: null,
+  promotionError: null,
   ...over,
 });
 

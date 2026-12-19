@@ -82,6 +82,7 @@ export interface AdminOrder {
   discountCents: number;
   deliveryCents: number;
   totalCents: number;
+  promotionCode?: string | null;
   customerName: string;
   customerPhone: string;
   customerEmail: string | null;
@@ -125,6 +126,22 @@ export interface Paged<T> {
   total: number;
   page: number;
   totalPages: number;
+}
+
+export interface AdminPromotion {
+  id: string;
+  code: string;
+  description: string | null;
+  type: 'PERCENT' | 'FIXED';
+  value: number;
+  minSubtotalCents: number;
+  maxRedemptions: number | null;
+  redemptionCount: number;
+  active: boolean;
+  startsAt: string | null;
+  endsAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 const json = (method: string, body: unknown): RequestInit => ({
@@ -173,6 +190,12 @@ export const adminApi = {
       `/v1/admin/inventory?${params}`,
       { cache: 'no-store' },
     ),
+
+  listPromotions: () => api<AdminPromotion[]>('/v1/admin/promotions', { cache: 'no-store' }),
+  createPromotion: (body: unknown) =>
+    api<AdminPromotion>('/v1/admin/promotions', json('POST', body)),
+  updatePromotion: (id: string, body: unknown) =>
+    api<AdminPromotion>(`/v1/admin/promotions/${id}`, json('PATCH', body)),
 
   listCategories: () => api<AdminCategory[]>('/v1/admin/categories', { cache: 'no-store' }),
   createCategory: (body: unknown) => api<AdminCategory>('/v1/admin/categories', json('POST', body)),

@@ -175,4 +175,29 @@ describe('CheckoutForm', () => {
       '/cart',
     );
   });
+
+  it('sends the applied code and explains when it stopped working', async () => {
+    seed();
+    localStorage.setItem('rks_promo_v1', 'FIRST3');
+    const fetch = vi.fn((url: string, _init?: RequestInit) =>
+      url.endsWith('/quote')
+        ? json({
+            ...quote,
+            discountCents: 2000,
+            totalCents: 18000,
+            promotion: { code: 'FIRST3', type: 'PERCENT', value: 10, description: null },
+            promotionError: null,
+          })
+        : json({ code: 'PROMOTION_INVALID', message: 'x', reason: 'USED_UP' }, 422),
+    );
+    vi.stubGlobal('fetch', fetch);
+    renderForm();
+    expect(await screen.findByText('180,00 €', { selector: 'strong' })).toBeInTheDocument();
+    await fillForm();
+    await userEvent.click(screen.getByRole('button', { name: /place order/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/fully used/i);
+    const [, init] = fetch.mock.calls.find(([u]) => String(u).endsWith('/orders'))!;
+    expect(JSON.parse(String(init!.body)).code).toBe('FIRST3');
+  });
 });

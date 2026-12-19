@@ -56,6 +56,19 @@ export class InvalidTransitionError extends AppError {
   readonly code = 'INVALID_TRANSITION';
 }
 
+export class PromotionInvalidError extends AppError {
+  readonly statusCode = 422;
+  readonly code = 'PROMOTION_INVALID';
+
+  constructor(readonly reason: string) {
+    super('This discount code cannot be used');
+  }
+
+  override toJSON() {
+    return { ...super.toJSON(), reason: this.reason };
+  }
+}
+
 export class BadRequestError extends AppError {
   readonly statusCode = 400;
   readonly code = 'BAD_REQUEST';

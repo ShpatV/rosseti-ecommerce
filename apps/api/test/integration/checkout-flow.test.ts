@@ -67,8 +67,11 @@ describe('bag quote and checkout totals', () => {
         ],
         unavailable: [],
         subtotalCents: 2000,
+        discountCents: 0,
         deliveryCents: 200,
         totalCents: 2200,
+        promotion: null,
+        promotionError: null,
       });
       expect(JSON.stringify(res.body)).not.toMatch(/stockQty/);
     });

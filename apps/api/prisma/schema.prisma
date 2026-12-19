@@ -128,6 +128,8 @@ model Order {
   deliveryCents   Int           @default(0)
   totalCents      Int // subtotal - discount + delivery
   idempotencyKey  String?       @unique @db.Uuid // client retry key: one order per submit
+  promotionId     String?       @db.Uuid
+  promotionCode   String? // code as applied, kept even if the promotion is deleted
   customerName    String
   customerPhone   String
   customerEmail   String?
@@ -136,10 +138,12 @@ model Order {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   customer        Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  promotion       Promotion?    @relation(fields: [promotionId], references: [id], onDelete: SetNull)
   items           OrderItem[]
 
   @@index([status, createdAt])
   @@index([customerId, createdAt(sort: Desc)])
+  @@index([promotionId])
 }
 
 model OrderItem {
@@ -218,4 +222,30 @@ model Banner {
   updatedAt      DateTime        @updatedAt
 
   @@index([placement, active, sortOrder])
+}
+
+enum PromotionType {
+  PERCENT // value = 1..100
+  FIXED // value = euro cents off
+}
+
+/// Discount code. Redemptions are counted with a conditional UPDATE, so the
+/// usage limit holds under concurrent checkouts.
+model Promotion {
+  id               String        @id @default(uuid()) @db.Uuid
+  code             String        @unique // stored uppercase
+  description      String?
+  type             PromotionType
+  value            Int
+  minSubtotalCents Int           @default(0)
+  maxRedemptions   Int? // null = unlimited
+  redemptionCount  Int           @default(0)
+  active           Boolean       @default(true)
+  startsAt         DateTime?
+  endsAt           DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  orders           Order[]
+
+  @@index([active, code])
 }

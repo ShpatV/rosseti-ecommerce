@@ -207,7 +207,7 @@ export function OrderDetail({ id }: { id: string }) {
           <dd>{formatPrice(order.subtotalCents)}</dd>
           {order.discountCents > 0 && (
             <>
-              <dt>Discount</dt>
+              <dt>Discount{order.promotionCode ? ` (${order.promotionCode})` : ''}</dt>
               <dd>−{formatPrice(order.discountCents)}</dd>
             </>
           )}

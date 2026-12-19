@@ -183,3 +183,56 @@
   width: 100%;
   margin-block: var(--space-4) var(--space-3);
 }
+
+.promo {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.promoLabel {
+  font-size: var(--text-sm);
+}
+
+.promoRow {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.promoRow input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font: inherit;
+  font-size: max(16px, var(--text-md));
+  text-transform: uppercase;
+}
+
+.promoRow input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.promoRow .btn,
+.promoRow button {
+  padding-inline: var(--space-4);
+}
+
+.promoApplied {
+  margin: 0;
+  color: var(--color-success);
+  font-size: var(--text-sm);
+}
+
+.linkButton {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  cursor: pointer;
+}

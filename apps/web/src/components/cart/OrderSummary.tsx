@@ -21,6 +21,12 @@ export function OrderSummary(props: {
           <dt>{t.bag.subtotal}</dt>
           <dd>{formatPrice(props.subtotalCents)}</dd>
         </div>
+        {!!props.discountCents && (
+          <div>
+            <dt>{t.promo.discount}</dt>
+            <dd>−{formatPrice(props.discountCents)}</dd>
+          </div>
+        )}
         {props.deliveryCents !== undefined && (
           <div>
             <dt>{t.bag.delivery}</dt>
