@@ -124,3 +124,77 @@ describe('BagView', () => {
     );
   });
 });
+
+describe('BagView discount codes', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => vi.unstubAllGlobals());
+
+  const base = {
+    lines: [line()],
+    unavailable: [],
+    subtotalCents: 24900,
+    deliveryCents: 0,
+  };
+
+  it('applies a code, shows the discount and remembers it', async () => {
+    seed(1);
+    const fetch = vi.fn((_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? '{}'));
+      return Promise.resolve(
+        new Response(
+          JSON.stringify(
+            body.code
+              ? {
+                  ...base,
+                  discountCents: 4980,
+                  totalCents: 19920,
+                  promotion: { code: 'WINTER20', type: 'PERCENT', value: 20, description: null },
+                  promotionError: null,
+                }
+              : {
+                  ...base,
+                  discountCents: 0,
+                  totalCents: 24900,
+                  promotion: null,
+                  promotionError: null,
+                },
+          ),
+        ),
+      );
+    });
+    vi.stubGlobal('fetch', fetch);
+    renderBag();
+
+    await userEvent.type(await screen.findByLabelText(/discount code/i), 'winter20');
+    await userEvent.click(screen.getByRole('button', { name: /^apply$/i }));
+
+    expect(await screen.findByText(/WINTER20 applied/i)).toBeInTheDocument();
+    expect(screen.getByText('−49,80 €')).toBeInTheDocument();
+    expect(screen.getByText('199,20 €')).toBeInTheDocument();
+    expect(JSON.parse(String(fetch.mock.calls.at(-1)?.[1]?.body)).code).toBe('WINTER20');
+    expect(localStorage.getItem('rks_promo_v1')).toBe('WINTER20');
+
+    await userEvent.click(screen.getByRole('button', { name: /remove code/i }));
+    await waitFor(() => expect(screen.queryByText(/WINTER20 applied/i)).not.toBeInTheDocument());
+  });
+
+  it('says why a code does not work', async () => {
+    seed(1);
+    vi.stubGlobal(
+      'fetch',
+      respond({
+        ...base,
+        discountCents: 0,
+        totalCents: 24900,
+        promotion: null,
+        promotionError: 'EXPIRED',
+      }),
+    );
+    renderBag();
+
+    await userEvent.type(await screen.findByLabelText(/discount code/i), 'old');
+    await userEvent.click(screen.getByRole('button', { name: /^apply$/i }));
+
+    expect(await screen.findByText(/this code has expired/i)).toBeInTheDocument();
+  });
+});

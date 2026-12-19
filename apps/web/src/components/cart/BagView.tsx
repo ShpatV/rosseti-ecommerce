@@ -9,6 +9,7 @@ import { formatPrice } from '@/lib/money';
 import { useCart } from './CartProvider';
 import { useQuote } from './useQuote';
 import { OrderSummary } from './OrderSummary';
+import { PromoCodeField } from './PromoCodeField';
 import styles from './BagView.module.css';
 
 /** The bag page: edit quantities, see live totals, go to checkout. */
@@ -108,9 +109,11 @@ export function BagView() {
       <aside className={styles.aside}>
         <OrderSummary
           subtotalCents={quote?.subtotalCents ?? cart.subtotalCents}
+          discountCents={quote?.discountCents}
           deliveryCents={quote?.deliveryCents}
           totalCents={quote?.totalCents ?? cart.subtotalCents}
         />
+        <PromoCodeField quote={quote} />
         {!blocked && (
           <Link href={href('/checkout')} className={`btn btn-dark ${styles.cta}`}>
             {t.bag.checkout}

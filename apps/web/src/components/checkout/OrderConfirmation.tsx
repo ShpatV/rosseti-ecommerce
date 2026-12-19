@@ -43,6 +43,7 @@ export function OrderConfirmation() {
       <div style={{ width: '100%', maxWidth: 420 }}>
         <OrderSummary
           subtotalCents={order.subtotalCents}
+          discountCents={order.discountCents}
           deliveryCents={order.deliveryCents}
           totalCents={order.totalCents}
         />

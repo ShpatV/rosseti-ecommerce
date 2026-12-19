@@ -123,6 +123,18 @@ export const en = {
     confirmedCard: 'We will call you to confirm. Pay by card when it arrives.',
     noOrder: 'There is no recent order to show.',
   },
+  promo: {
+    label: 'Discount code',
+    apply: 'Apply',
+    remove: 'Remove code',
+    applied: '{code} applied',
+    discount: 'Discount',
+    NOT_FOUND: 'This code is not valid.',
+    NOT_STARTED: 'This code is not active yet.',
+    EXPIRED: 'This code has expired.',
+    USED_UP: 'This code has been fully used.',
+    MIN_SUBTOTAL: 'Add more to your bag to use this code.',
+  },
   pages: {
     cart: 'Cart',
     cartTitle: 'Your bag',

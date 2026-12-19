@@ -125,6 +125,18 @@ export const sq: Dictionary = {
     confirmedCard: 'Do t’ju telefonojmë për konfirmim. Paguani me kartelë kur t’ju vijë.',
     noOrder: 'Nuk ka porosi të fundit për të shfaqur.',
   },
+  promo: {
+    label: 'Kodi i zbritjes',
+    apply: 'Apliko',
+    remove: 'Hiq kodin',
+    applied: 'Kodi {code} u aplikua',
+    discount: 'Zbritja',
+    NOT_FOUND: 'Ky kod nuk është i vlefshëm.',
+    NOT_STARTED: 'Ky kod ende nuk është aktiv.',
+    EXPIRED: 'Ky kod ka skaduar.',
+    USED_UP: 'Ky kod është përdorur plotësisht.',
+    MIN_SUBTOTAL: 'Shtoni më shumë në shportë për ta përdorur këtë kod.',
+  },
   pages: {
     cart: 'Shporta',
     cartTitle: 'Shporta juaj',

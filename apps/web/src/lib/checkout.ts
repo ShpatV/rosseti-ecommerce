@@ -19,12 +19,23 @@ export interface QuoteLine {
   lowStock: boolean;
 }
 
+export type PromotionErrorReason =
+  'NOT_FOUND' | 'NOT_STARTED' | 'EXPIRED' | 'USED_UP' | 'MIN_SUBTOTAL';
+
 export interface Quote {
   lines: QuoteLine[];
   unavailable: string[];
   subtotalCents: number;
+  discountCents: number;
   deliveryCents: number;
   totalCents: number;
+  promotion: {
+    code: string;
+    type: 'PERCENT' | 'FIXED';
+    value: number;
+    description: string | null;
+  } | null;
+  promotionError: PromotionErrorReason | null;
 }
 
 export interface PlacedOrder {
@@ -52,19 +63,25 @@ export type FieldError = 'required' | 'phone' | 'email';
 const toItems = (cart: Cart) =>
   cart.lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity }));
 
-export const quoteCart = (cart: Cart) =>
+export const quoteCart = (cart: Cart, code?: string | null) =>
   api<Quote>('/v1/cart/quote', {
     method: 'POST',
-    body: JSON.stringify({ items: toItems(cart) }),
+    body: JSON.stringify({ items: toItems(cart), ...(code ? { code } : {}) }),
   });
 
-export function placeOrder(cart: Cart, form: CheckoutFormValues, idempotencyKey: string) {
+export function placeOrder(
+  cart: Cart,
+  form: CheckoutFormValues,
+  idempotencyKey: string,
+  code?: string | null,
+) {
   const email = form.email.trim();
   return api<PlacedOrder>('/v1/orders', {
     method: 'POST',
     body: JSON.stringify({
       idempotencyKey,
       items: toItems(cart),
+      ...(code ? { code } : {}),
       paymentMethod: form.paymentMethod,
       customer: {
         name: form.name.trim(),

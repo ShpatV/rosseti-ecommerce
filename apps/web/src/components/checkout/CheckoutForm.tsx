@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { useCart } from '@/components/cart/CartProvider';
 import { OrderSummary } from '@/components/cart/OrderSummary';
 import { useQuote } from '@/components/cart/useQuote';
+import { PromoCodeField } from '@/components/cart/PromoCodeField';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { format } from '@/i18n/dictionaries';
 import { ApiError } from '@/lib/api';
@@ -18,6 +19,7 @@ import {
   type FieldError,
 } from '@/lib/checkout';
 import { formatPrice } from '@/lib/money';
+import { promoErrorText } from '@/components/cart/PromoCodeField';
 import styles from './CheckoutForm.module.css';
 
 const initial: CheckoutFormValues = {
@@ -38,7 +40,7 @@ type TextField = Exclude<keyof CheckoutFormValues, 'paymentMethod'>;
 export function CheckoutForm() {
   const { t, href } = useI18n();
   const router = useRouter();
-  const { cart, ready, clear } = useCart();
+  const { cart, ready, clear, promoCode } = useCart();
   const { quote } = useQuote();
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<Partial<Record<string, FieldError>>>({});
@@ -84,7 +86,7 @@ export function CheckoutForm() {
     }
     setSubmitting(true);
     try {
-      const order = await placeOrder(cart, values, idempotencyKey.current);
+      const order = await placeOrder(cart, values, idempotencyKey.current, promoCode);
       sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order));
       clear();
       router.push(href('/checkout/confirmation'));
@@ -96,6 +98,8 @@ export function CheckoutForm() {
           message: format(t.checkout.soldOut, { name: line?.name ?? '' }),
           toBag: true,
         });
+      } else if (err instanceof ApiError && err.code === 'PROMOTION_INVALID') {
+        setFailure({ message: promoErrorText(t, String(err.details.reason ?? 'NOT_FOUND')) });
       } else if (err instanceof ApiError && err.status === 429) {
         setFailure({ message: t.checkout.tooMany });
       } else if (err instanceof ApiError) {
@@ -200,6 +204,7 @@ export function CheckoutForm() {
       <aside className={styles.aside}>
         <OrderSummary
           subtotalCents={quote?.subtotalCents ?? cart.subtotalCents}
+          discountCents={quote?.discountCents}
           deliveryCents={quote?.deliveryCents}
           totalCents={quote?.totalCents ?? cart.subtotalCents}
         >
@@ -218,6 +223,7 @@ export function CheckoutForm() {
             ))}
           </ul>
         </OrderSummary>
+        <PromoCodeField quote={quote} />
         {failure && (
           <div role="alert" className={styles.alert}>
             <p>{failure.message}</p>

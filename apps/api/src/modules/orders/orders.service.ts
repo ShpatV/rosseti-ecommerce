@@ -4,6 +4,8 @@ import { InsufficientStockError } from '../../lib/errors.js';
 import { setRlsContext } from '../../db/rls.js';
 import { JOBS, type JobPublisher } from '../../jobs/queue.js';
 import { LOW_STOCK_THRESHOLD } from '../catalog/catalog.schemas.js';
+import type { AppliedPromotion, PromotionsService } from '../promotions/promotions.service.js';
+import type { PromotionErrorReason } from '../promotions/promotions.schemas.js';
 import {
   deliveryFor,
   formatOrderNumber,
@@ -48,8 +50,12 @@ export interface Quote {
   /** Variant ids that no longer exist or are not for sale. */
   unavailable: string[];
   subtotalCents: number;
+  discountCents: number;
   deliveryCents: number;
   totalCents: number;
+  promotion: Omit<AppliedPromotion, 'id' | 'discountCents'> | null;
+  /** Why the code in the request was not applied, if one was sent. */
+  promotionError: PromotionErrorReason | null;
 }
 
 const isUniqueViolation = (err: unknown) =>
@@ -66,6 +72,7 @@ export class OrderService {
     private readonly inventory: InventoryRepository,
     private readonly jobs: JobPublisher,
     private readonly delivery: DeliveryPolicy = NO_DELIVERY_FEE,
+    private readonly promotions?: PromotionsService,
   ) {}
 
   /** Current prices and availability for a browser-held bag. Read-only. */
@@ -115,13 +122,30 @@ export class OrderService {
     const subtotalCents = quoted
       .filter((l) => l.available)
       .reduce((sum, l) => sum + l.unitPriceCents * l.quantity, 0);
-    const deliveryCents = deliveryFor(subtotalCents, this.delivery);
+    let discountCents = 0;
+    let promotion: Quote['promotion'] = null;
+    let promotionError: Quote['promotionError'] = null;
+    if (input.code && this.promotions) {
+      const result = await this.promotions.evaluate(input.code, subtotalCents);
+      if (result.ok) {
+        const { code, description, type, value } = result.promotion;
+        discountCents = result.promotion.discountCents;
+        promotion = { code, description, type, value };
+      } else {
+        promotionError = result.reason;
+      }
+    }
+    // Free-delivery threshold applies to what the shopper actually pays for goods.
+    const deliveryCents = deliveryFor(subtotalCents - discountCents, this.delivery);
     return {
       lines: quoted,
       unavailable,
       subtotalCents,
+      discountCents,
       deliveryCents,
-      totalCents: subtotalCents + deliveryCents,
+      totalCents: subtotalCents - discountCents + deliveryCents,
+      promotion,
+      promotionError,
     };
   }
 
@@ -179,8 +203,12 @@ export class OrderService {
           };
         });
         const subtotalCents = items.reduce((sum, i) => sum + i.unitPriceCents * i.quantity, 0);
-        const discountCents = 0;
-        const deliveryCents = deliveryFor(subtotalCents, this.delivery);
+        const promotion =
+          input.code && this.promotions
+            ? await this.promotions.redeem(tx, input.code, subtotalCents)
+            : null;
+        const discountCents = promotion?.discountCents ?? 0;
+        const deliveryCents = deliveryFor(subtotalCents - discountCents, this.delivery);
         const totalCents = subtotalCents - discountCents + deliveryCents;
         const status = input.paymentMethod === 'COD' ? 'CONFIRMED' : 'PENDING_PAYMENT';
 
@@ -193,6 +221,8 @@ export class OrderService {
             deliveryCents,
             totalCents,
             idempotencyKey: input.idempotencyKey ?? null,
+            promotionId: promotion?.id ?? null,
+            promotionCode: promotion?.code ?? null,
             customerName: input.customer.name,
             customerPhone: input.customer.phone,
             customerEmail: input.customer.email ?? null,
