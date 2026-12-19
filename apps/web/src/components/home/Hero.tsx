@@ -2,6 +2,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import type { Banner } from '@/lib/banners';
 import { Wordmark } from '@/components/brand/Wordmark';
+import type { Locale } from '@/i18n/config';
+import { translator } from '@/i18n/server';
 import styles from './Hero.module.css';
 
 /**
@@ -9,7 +11,8 @@ import styles from './Hero.module.css';
  * landscape crop for desktop, each loaded only where it is shown. The image
  * is the LCP element, so it gets priority and a slightly higher quality.
  */
-export function Hero({ banners }: { banners: Banner[] }) {
+export function Hero({ banners, locale }: { banners: Banner[]; locale?: Locale }) {
+  const { t, href } = translator(locale);
   const b = banners[0];
 
   if (!b?.imageUrl) {
@@ -17,10 +20,10 @@ export function Hero({ banners }: { banners: Banner[] }) {
       <section className={`${styles.hero} ${styles.fallback}`}>
         <div className={styles.content}>
           <Wordmark variant="spaced" className={styles.kicker} />
-          <h1 className={styles.title}>Tailored for the season</h1>
-          <p className={styles.subtitle}>Suits, coats, knitwear and leather shoes</p>
-          <Link href="/shop" className="btn btn-light">
-            Shop the collection
+          <h1 className={styles.title}>{t.home.heroTitle}</h1>
+          <p className={styles.subtitle}>{t.home.heroSubtitle}</p>
+          <Link href={href('/shop')} className="btn btn-light">
+            {t.home.heroCta}
           </Link>
         </div>
       </section>
@@ -56,8 +59,8 @@ export function Hero({ banners }: { banners: Banner[] }) {
         <h1 className={styles.title}>{b.title}</h1>
         {b.subtitle && <p className={styles.subtitle}>{b.subtitle}</p>}
         {b.ctaHref && (
-          <Link href={b.ctaHref} className="btn btn-light">
-            {b.ctaLabel ?? 'Shop now'}
+          <Link href={href(b.ctaHref)} className="btn btn-light">
+            {b.ctaLabel ?? t.home.shopNow}
           </Link>
         )}
       </div>

@@ -1,0 +1,41 @@
+import type { Metadata, Viewport } from 'next';
+import { notFound } from 'next/navigation';
+import { jost } from '../fonts';
+import { I18nProvider } from '@/components/i18n/I18nProvider';
+import { isLocale, locales } from '@/i18n/config';
+import { getDictionary } from '@/i18n/dictionaries';
+import { alternatesFor } from '@/i18n/paths';
+import '@/styles/globals.css';
+
+type Params = Promise<{ locale: string }>;
+
+// Only /en (served at clean URLs) and /sq exist; anything else is a 404.
+export const dynamicParams = false;
+export const generateStaticParams = () => locales.map((locale) => ({ locale }));
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  const t = getDictionary(locale);
+  return {
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
+    title: { default: t.meta.title, template: '%s · Rosseti' },
+    description: t.meta.description,
+    alternates: alternatesFor('/', locale),
+    openGraph: { siteName: 'Rosseti', locale: locale === 'sq' ? 'sq_XK' : 'en_US' },
+  };
+}
+
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#111111' };
+
+export default async function LocaleLayout(props: { children: React.ReactNode; params: Params }) {
+  const { locale } = await props.params;
+  if (!isLocale(locale)) notFound();
+  return (
+    <html lang={locale} className={jost.variable}>
+      <body>
+        <I18nProvider locale={locale}>{props.children}</I18nProvider>
+      </body>
+    </html>
+  );
+}

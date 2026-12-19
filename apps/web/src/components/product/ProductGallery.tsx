@@ -8,13 +8,16 @@ import styles from './ProductGallery.module.css';
 export function ProductGallery({
   images,
   name,
+  label,
 }: {
   images: { url: string; alt: string }[];
   name: string;
+  /** Accessible name for the gallery, already translated. */
+  label?: string;
 }) {
   const list = images.length ? images : [{ url: '/placeholder.svg', alt: name }];
   return (
-    <div className={styles.gallery} aria-label={`${name} images`}>
+    <div className={styles.gallery} aria-label={label ?? `${name} images`}>
       {list.map((img, i) => (
         <div key={img.url} className={styles.slide}>
           <Image

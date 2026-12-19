@@ -54,3 +54,16 @@ How we hit them:
   injected in `buildApp()`.
 - Web: `lib/` holds pure, unit-tested logic (filters, cart, money). Components stay thin.
 - Design tokens only (`styles/tokens.css`). No hard-coded colors or spacing in components.
+
+## Languages (English first, Albanian optional)
+
+- Routes live under `app/[locale]/(storefront)`. The proxy rewrites clean URLs to `/en/...`,
+  redirects `/en/...` back to the clean URL (one address per page) and serves `/sq/...` as is.
+  A shopper who picked Albanian (`rks_locale=sq` cookie) is sent to the `/sq` version.
+- Text comes from `src/i18n/dictionaries/{en,sq}.ts`. Server components take a `locale` prop and
+  use `translator(locale)`; client components use `useI18n()`. Both return `t` and `href()`.
+- Every page sets `alternates: alternatesFor(path, locale)` so Google gets a canonical URL and
+  `hreflang` links for both languages.
+- Product names, descriptions, categories and banners are entered once in the admin and shown
+  as entered. Per-language product content is a later step.
+- The admin has its own root layout and is English only.

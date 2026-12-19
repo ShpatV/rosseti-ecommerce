@@ -1,15 +1,25 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { loginRedirectFor } from '@/lib/proxy-rules';
+import { routeRequest } from '@/lib/proxy-rules';
+import { LOCALE_COOKIE } from '@/i18n/config';
 
 const SESSION_COOKIE = 'rks_session';
 
 /**
- * UX guard only: sends signed-out visitors to the right login page. Real
- * authorization (JWT signature, active staff, role) is enforced by the API.
+ * Language routing and a UX-only login guard. Real authorization (JWT
+ * signature, active staff, role) is enforced by the API.
  */
 export function proxy(req: NextRequest) {
-  const target = loginRedirectFor(req.nextUrl.pathname, req.cookies.has(SESSION_COOKIE));
-  return target ? NextResponse.redirect(new URL(target, req.url)) : NextResponse.next();
+  const route = routeRequest(req.nextUrl.pathname, {
+    hasSession: req.cookies.has(SESSION_COOKIE),
+    localeCookie: req.cookies.get(LOCALE_COOKIE)?.value,
+  });
+  if (route.type === 'next') return NextResponse.next();
+  const url = new URL(route.to, req.url);
+  if (!route.to.includes('?')) url.search = req.nextUrl.search;
+  return route.type === 'redirect' ? NextResponse.redirect(url) : NextResponse.rewrite(url);
 }
 
-export const config = { matcher: ['/admin/:path*', '/account/:path*'] };
+export const config = {
+  // Pages only: skip Next internals, the API proxy and files with an extension.
+  matcher: ['/((?!_next/|api/|.*\\.[\\w]+$).*)'],
+};

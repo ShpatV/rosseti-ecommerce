@@ -4,14 +4,19 @@ import { Pagination } from './Pagination';
 import { ProductGrid } from './ProductGrid';
 import type { ProductList } from '@/lib/catalog';
 import { toSearchParams, type CatalogFilters } from '@/lib/filters';
+import type { Locale } from '@/i18n/config';
+import { plural } from '@/i18n/dictionaries';
+import { translator } from '@/i18n/server';
 import styles from './CatalogView.module.css';
 
 export function CatalogView(props: {
   data: ProductList;
   filters: CatalogFilters;
   basePath: string;
+  locale?: Locale;
 }) {
-  const { data, filters, basePath } = props;
+  const { data, filters, basePath, locale } = props;
+  const { t } = translator(locale);
   const hrefFor = (page: number) => {
     const qs = toSearchParams({ ...filters, page }).toString();
     return qs ? `${basePath}?${qs}` : basePath;
@@ -21,12 +26,17 @@ export function CatalogView(props: {
       <Suspense>
         <FilterPanel facets={data.facets} />
       </Suspense>
-      <section aria-label="Products">
+      <section aria-label={t.catalog.productsLabel}>
         <p className="eyebrow" aria-live="polite">
-          {data.total} {data.total === 1 ? 'product' : 'products'}
+          {plural(data.total, t.catalog.productsOne, t.catalog.productsOther)}
         </p>
-        <ProductGrid products={data.items} />
-        <Pagination page={data.page} totalPages={data.totalPages} hrefFor={hrefFor} />
+        <ProductGrid products={data.items} locale={locale} />
+        <Pagination
+          page={data.page}
+          totalPages={data.totalPages}
+          hrefFor={hrefFor}
+          locale={locale}
+        />
       </section>
     </div>
   );

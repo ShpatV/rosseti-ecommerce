@@ -1,13 +1,16 @@
 import type { ProductSummary } from '@/lib/catalog';
 import { ProductCard } from '@/components/product/ProductCard';
+import type { Locale } from '@/i18n/config';
+import { translator } from '@/i18n/server';
 import styles from './ProductGrid.module.css';
 
-export function ProductGrid({ products }: { products: ProductSummary[] }) {
+export function ProductGrid({ products, locale }: { products: ProductSummary[]; locale?: Locale }) {
+  const { t } = translator(locale);
   if (!products.length) {
     return (
       <div className={styles.empty}>
-        <p>No products match these filters.</p>
-        <p className="eyebrow">Try removing a size or color.</p>
+        <p>{t.catalog.empty}</p>
+        <p className="eyebrow">{t.catalog.emptyHint}</p>
       </div>
     );
   }
@@ -16,6 +19,7 @@ export function ProductGrid({ products }: { products: ProductSummary[] }) {
       {products.map((p, i) => (
         <li key={p.id}>
           <ProductCard
+            locale={locale}
             // The first row is above the fold: load it eagerly for a fast LCP.
             priority={i < 4}
             product={{

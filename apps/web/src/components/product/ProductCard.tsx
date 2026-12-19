@@ -1,6 +1,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { formatPrice } from '@/lib/money';
+import type { Locale } from '@/i18n/config';
+import { translator } from '@/i18n/server';
 import styles from './ProductCard.module.css';
 
 export interface ProductCardData {
@@ -18,13 +20,16 @@ const CARD_SIZES = '(min-width: 1200px) 25vw, (min-width: 768px) 33vw, 50vw';
 export function ProductCard({
   product,
   priority = false,
+  locale,
 }: {
   product: ProductCardData;
   priority?: boolean;
+  locale?: Locale;
 }) {
+  const { t, href } = translator(locale);
   return (
     <article className={styles.card}>
-      <Link href={`/products/${product.slug}`} className={styles.link}>
+      <Link href={href(`/products/${product.slug}`)} className={styles.link}>
         <div className={styles.media}>
           <Image
             src={product.imageUrl}
@@ -46,7 +51,7 @@ export function ProductCard({
               className={`${styles.img} ${styles.hover}`}
             />
           )}
-          {!product.inStock && <span className={styles.badge}>Sold out</span>}
+          {!product.inStock && <span className={styles.badge}>{t.product.soldOut}</span>}
         </div>
         <h3 className={styles.name}>{product.name}</h3>
       </Link>

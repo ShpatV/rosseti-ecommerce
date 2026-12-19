@@ -11,3 +11,6 @@
 - Storefront work follows docs/frontend-standards.md: AVIF/WebP via the image loader (quality 80),
   correct `sizes`, priority only above the fold, performance budgets, URL-driven filters, mobile first.
 - Public catalog data is CDN-cacheable; never expose exact stock (only `available` / `lowStock`).
+- i18n: English at clean URLs, Albanian under `/sq` (src/i18n). Never hard-code storefront text:
+  add the key to `en.ts` and `sq.ts` (a test enforces parity) and build internal links with
+  `href()` from `translator(locale)` / `useI18n()`. Admin stays English-only.

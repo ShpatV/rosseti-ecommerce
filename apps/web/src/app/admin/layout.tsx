@@ -1,0 +1,19 @@
+import type { Metadata, Viewport } from 'next';
+import { jost } from '../fonts';
+import '@/styles/globals.css';
+
+// The back office has its own root layout: English only, never indexed.
+export const metadata: Metadata = {
+  title: { default: 'Rosseti Admin', template: '%s · Rosseti Admin' },
+  robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#111111' };
+
+export default function AdminRootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={jost.variable}>
+      <body>{children}</body>
+    </html>
+  );
+}
