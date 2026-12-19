@@ -1,9 +1,12 @@
+import { LOGO_SOLID, LOGO_SPACED } from './logo-paths';
 import styles from './Wordmark.module.css';
 
 /**
- * The ROSSETI wordmark, set in the brand's geometric typeface instead of a
- * bitmap, so it is pin-sharp at every size and on retina screens.
- * Swap for the official SVG logo when the vector file is available.
+ * The ROSSETI logo as an outlined SVG (Jost Bold, like the original wordmark).
+ * Vector paths, not a font or bitmap: pin-sharp at any size, no layout shift,
+ * and it takes the text colour (currentColor) so it works on dark and light.
+ * Standalone files for print/social live in public/brand/.
+ * Replace logo-paths.ts when the official vector logo arrives.
  */
 export function Wordmark({
   variant = 'solid',
@@ -12,13 +15,16 @@ export function Wordmark({
   variant?: 'solid' | 'spaced';
   className?: string;
 }) {
+  const logo = variant === 'spaced' ? LOGO_SPACED : LOGO_SOLID;
   return (
-    <span
+    <svg
       role="img"
       aria-label="Rosseti"
+      viewBox={logo.viewBox}
       className={`${styles.mark} ${styles[variant]} ${className ?? ''}`}
     >
-      ROSSETI
-    </span>
+      <title>Rosseti</title>
+      <path fill="currentColor" d={logo.d} />
+    </svg>
   );
 }
