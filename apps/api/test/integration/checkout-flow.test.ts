@@ -72,6 +72,7 @@ describe('bag quote and checkout totals', () => {
         totalCents: 2200,
         promotion: null,
         promotionError: null,
+        freeDeliveryFromCents: 5000,
       });
       expect(JSON.stringify(res.body)).not.toMatch(/stockQty/);
     });

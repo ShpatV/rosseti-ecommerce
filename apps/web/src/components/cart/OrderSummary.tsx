@@ -1,6 +1,7 @@
 'use client';
 
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { format } from '@/i18n/dictionaries';
 import { formatPrice } from '@/lib/money';
 import styles from './BagView.module.css';
 
@@ -10,9 +11,16 @@ export function OrderSummary(props: {
   deliveryCents?: number;
   discountCents?: number;
   totalCents: number;
+  /** 0 or missing = no threshold. */
+  freeDeliveryFromCents?: number;
   children?: React.ReactNode;
 }) {
   const { t } = useI18n();
+  // Threshold applies to goods after discount, same as the API.
+  const toFree =
+    props.deliveryCents && props.freeDeliveryFromCents
+      ? props.freeDeliveryFromCents - (props.subtotalCents - (props.discountCents ?? 0))
+      : 0;
   return (
     <section aria-label={t.bag.summary} className={styles.summary}>
       {props.children}
@@ -40,6 +48,11 @@ export function OrderSummary(props: {
           </dd>
         </div>
       </dl>
+      {toFree > 0 && (
+        <p className={styles.hint}>
+          {format(t.bag.freeDeliveryHint, { amount: formatPrice(toFree) })}
+        </p>
+      )}
     </section>
   );
 }

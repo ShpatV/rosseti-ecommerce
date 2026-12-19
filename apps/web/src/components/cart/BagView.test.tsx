@@ -83,6 +83,45 @@ describe('BagView', () => {
     expect(screen.getByRole('link', { name: /checkout/i })).toHaveAttribute('href', '/checkout');
   });
 
+  it('says how much more to add for free delivery', async () => {
+    seed(1);
+    vi.stubGlobal(
+      'fetch',
+      respond({
+        lines: [line()],
+        unavailable: [],
+        subtotalCents: 24900,
+        discountCents: 0,
+        deliveryCents: 200,
+        totalCents: 25100,
+        freeDeliveryFromCents: 30000,
+      }),
+    );
+    renderBag();
+
+    expect(await screen.findByText('Add 51,00 € more for free delivery.')).toBeInTheDocument();
+  });
+
+  it('shows no free-delivery hint once delivery is free', async () => {
+    seed(2);
+    vi.stubGlobal(
+      'fetch',
+      respond({
+        lines: [line({ quantity: 2 })],
+        unavailable: [],
+        subtotalCents: 49800,
+        discountCents: 0,
+        deliveryCents: 0,
+        totalCents: 49800,
+        freeDeliveryFromCents: 30000,
+      }),
+    );
+    renderBag();
+
+    expect(await screen.findByText('Free')).toBeInTheDocument();
+    expect(screen.queryByText(/for free delivery/)).not.toBeInTheDocument();
+  });
+
   it('changes quantity and removes items', async () => {
     seed(1);
     vi.stubGlobal(

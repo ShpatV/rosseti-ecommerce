@@ -37,6 +37,8 @@ export interface Quote {
     description: string | null;
   } | null;
   promotionError: PromotionErrorReason | null;
+  /** 0 = no free-delivery threshold. Optional for older API responses. */
+  freeDeliveryFromCents?: number;
 }
 
 export interface PlacedOrder {

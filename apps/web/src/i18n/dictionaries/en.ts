@@ -87,6 +87,7 @@ export const en = {
     subtotal: 'Subtotal',
     delivery: 'Delivery',
     free: 'Free',
+    freeDeliveryHint: 'Add {amount} more for free delivery.',
     total: 'Total',
     checkout: 'Checkout',
     soldOut: 'Sold out. Remove it to continue.',

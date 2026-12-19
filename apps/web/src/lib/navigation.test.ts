@@ -12,6 +12,7 @@ describe('navigation', () => {
       '/admin/banners',
       '/admin/promotions',
       '/admin/analytics',
+      '/admin/settings',
     ]);
   });
 
