@@ -8,6 +8,9 @@ const API_URL =
   process.env.NEXT_PUBLIC_API_URL ??
   'http://localhost:4000';
 
+/** Absolute URL of an API path, e.g. for a plain download link. */
+export const apiUrl = (path: string) => `${API_URL}${path}`;
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,

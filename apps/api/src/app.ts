@@ -26,6 +26,9 @@ import { adminOrdersRoutes } from './modules/admin/admin-orders.routes.js';
 import { PromotionsRepository } from './modules/promotions/promotions.repository.js';
 import { PromotionsService } from './modules/promotions/promotions.service.js';
 import { adminPromotionRoutes } from './modules/promotions/promotions.routes.js';
+import { ReportsRepository } from './modules/reports/reports.repository.js';
+import { ReportsService } from './modules/reports/reports.service.js';
+import { adminReportRoutes } from './modules/reports/reports.routes.js';
 import { BannersRepository } from './modules/banners/banners.repository.js';
 import { BannersService } from './modules/banners/banners.service.js';
 import { adminBannerRoutes, publicBannerRoutes } from './modules/banners/banners.routes.js';
@@ -105,6 +108,10 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
   await app.register(adminCatalogRoutes(adminCatalog, requireStaff), { prefix: '/v1/admin' });
   await app.register(adminOrdersRoutes(adminOrders, requireStaff), { prefix: '/v1/admin' });
   await app.register(adminPromotionRoutes(promotions, requireStaff), { prefix: '/v1/admin' });
+  await app.register(
+    adminReportRoutes(new ReportsService(prisma, new ReportsRepository()), requireStaff),
+    { prefix: '/v1/admin' },
+  );
   await app.register(publicBannerRoutes(banners), { prefix: '/v1' });
   await app.register(adminBannerRoutes(banners, requireStaff), { prefix: '/v1/admin' });
 
