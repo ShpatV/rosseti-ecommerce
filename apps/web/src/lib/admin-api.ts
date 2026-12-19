@@ -180,6 +180,34 @@ const json = (method: string, body: unknown): RequestInit => ({
 });
 
 /** Browser-side calls to the admin API; the HttpOnly cookie rides along. */
+export interface AdminCustomerSummary {
+  id: string;
+  email: string;
+  name: string;
+  phone: string | null;
+  city: string | null;
+  createdAt: string;
+  lastLoginAt: string | null;
+  hasAccount: boolean;
+  orderCount: number;
+  spentCents: number;
+  lastOrderAt: string | null;
+}
+
+export interface AdminCustomer extends Omit<AdminCustomerSummary, 'lastOrderAt'> {
+  address: string | null;
+  averageOrderCents: number;
+  orders: {
+    id: string;
+    orderNumber: string;
+    status: OrderStatus;
+    paymentMethod: 'COD' | 'CARD_POS';
+    totalCents: number;
+    createdAt: string;
+    itemCount: number;
+  }[];
+}
+
 export const adminApi = {
   login: (email: string, password: string) =>
     api<StaffProfile>('/v1/admin/auth/login', json('POST', { email, password })),
@@ -220,6 +248,11 @@ export const adminApi = {
       `/v1/admin/inventory?${params}`,
       { cache: 'no-store' },
     ),
+
+  listCustomers: (params: URLSearchParams) =>
+    api<Paged<AdminCustomerSummary>>(`/v1/admin/customers?${params}`, { cache: 'no-store' }),
+  getCustomer: (id: string) =>
+    api<AdminCustomer>(`/v1/admin/customers/${id}`, { cache: 'no-store' }),
 
   listPromotions: () => api<AdminPromotion[]>('/v1/admin/promotions', { cache: 'no-store' }),
   createPromotion: (body: unknown) =>
