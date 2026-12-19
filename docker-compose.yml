@@ -1,6 +1,6 @@
-# Local production-like stack: every stateless tier runs 2 replicas behind a
-# load balancer, so any single web/api/worker container can die without
-# downtime. See docs/architecture.md for the production topology.
+# Local production-like stack: web and api run 2 replicas each behind a load
+# balancer, so any single container can die without downtime. Background jobs
+# run inside the api replicas. See docs/architecture.md for the production topology.
 #
 #   docker compose up --build        -> http://localhost:8080
 #   docker compose up -d --scale api=4
@@ -48,7 +48,11 @@ services:
     deploy: { replicas: 2 }
     restart: unless-stopped
 
+  # Optional: background jobs run inside the API by default (no extra cost).
+  # Start this only when job volume needs its own service:
+  #   docker compose --profile worker up   (and set RUN_JOBS_IN_API=false on api)
   worker:
+    profiles: [worker]
     build: { context: ., dockerfile: apps/api/Dockerfile, target: runtime }
     command: ['node', 'dist/worker.js']
     environment: *api-env

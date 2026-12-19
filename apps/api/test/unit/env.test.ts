@@ -14,6 +14,7 @@ describe('loadConfig', () => {
     expect(config.PORT).toBe(4000);
     expect(config.RATE_LIMIT_MAX).toBe(100);
     expect(config.CORS_ORIGINS).toEqual(['http://localhost:3000']);
+    expect(config.RUN_JOBS_IN_API).toBe(true);
   });
 
   it('parses a comma-separated CORS origin list', () => {

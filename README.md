@@ -3,11 +3,11 @@
 Custom, Shopify-free storefront and back office for **Rosseti KS** (Prishtina).
 Secure N-tier, test-driven, no Redis. Architecture: [docs/architecture.md](docs/architecture.md).
 
-| Path       | What                                                                  |
-| ---------- | --------------------------------------------------------------------- |
-| `apps/web` | Next.js 16 storefront + `/admin` back office (App Router, TypeScript) |
-| `apps/api` | Fastify 5 API + background worker, Prisma 7, PostgreSQL 16, pg-boss   |
-| `infra/`   | nginx load balancer config, Postgres role notes                       |
+| Path       | What                                                                             |
+| ---------- | -------------------------------------------------------------------------------- |
+| `apps/web` | Next.js 16 storefront + `/admin` back office (App Router, TypeScript)            |
+| `apps/api` | Fastify 5 API (background jobs run in-process), Prisma 7, PostgreSQL 16, pg-boss |
+| `infra/`   | nginx load balancer config, Postgres role notes                                  |
 
 ## Quick start
 
@@ -23,7 +23,7 @@ pnpm --filter @rosseti/api db:seed     # sample product
 pnpm dev                               # web :3000, api :4000
 ```
 
-Full production-like stack (2× web, 2× api, 2× worker, load balancer):
+Full production-like stack (2× web, 2× api with in-process background jobs, load balancer):
 
 ```bash
 docker compose up --build    # http://localhost:8080

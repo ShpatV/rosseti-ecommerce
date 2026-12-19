@@ -6,14 +6,14 @@ added only where measurements show a need.
 
 ## Tiers
 
-| Tier          | What                                                                                  | Scales by                              | Failure of one instance                                           |
-| ------------- | ------------------------------------------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------- |
-| Edge          | Cloudflare: DNS, TLS, WAF, DDoS, bot management, CDN, R2 images                       | Anycast (global)                       | Absorbed by Cloudflare                                            |
-| Load balancer | Managed cloud LB (multi-zone). Locally: nginx                                         | Managed                                | Managed LB is redundant by design                                 |
-| Presentation  | `apps/web` Next.js (SSR/ISR). No DB access                                            | Replicas (min 2, multi-zone)           | LB health check removes it                                        |
-| API           | `apps/api` Fastify. Stateless, JWT in HttpOnly cookie                                 | Replicas (min 2, autoscale on CPU/RPS) | LB `/ready` check removes it; in-flight requests drain on SIGTERM |
-| Workers       | `apps/api` `dist/worker.js` (same image) — email/SMS/WhatsApp, invoices, courier sync | Replicas (min 2)                       | pg-boss re-delivers the job to another worker                     |
-| Data          | PostgreSQL 16 primary + synchronous standby (other zone) + read replica               | Vertical, read replicas                | Automatic failover to standby; PITR backups                       |
+| Tier            | What                                                                                                                                                                                | Scales by                              | Failure of one instance                                           |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------- |
+| Edge            | Cloudflare: DNS, TLS, WAF, DDoS, bot management, CDN, R2 images                                                                                                                     | Anycast (global)                       | Absorbed by Cloudflare                                            |
+| Load balancer   | Managed cloud LB (multi-zone). Locally: nginx                                                                                                                                       | Managed                                | Managed LB is redundant by design                                 |
+| Presentation    | `apps/web` Next.js (SSR/ISR). No DB access                                                                                                                                          | Replicas (min 2, multi-zone)           | LB health check removes it                                        |
+| API             | `apps/api` Fastify. Stateless, JWT in HttpOnly cookie                                                                                                                               | Replicas (min 2, autoscale on CPU/RPS) | LB `/ready` check removes it; in-flight requests drain on SIGTERM |
+| Background jobs | Run **inside the API replicas** by default (`RUN_JOBS_IN_API=true`), so no extra service to pay for: email/SMS/WhatsApp, invoices, courier sync. Can move to `dist/worker.js` later | With the API                           | pg-boss re-delivers the job to another replica                    |
+| Data            | PostgreSQL 16 primary + synchronous standby (other zone) + read replica                                                                                                             | Vertical, read replicas                | Automatic failover to standby; PITR backups                       |
 
 **No single point of failure:** every stateless tier runs ≥ 2 replicas across
 zones behind a health-checked LB; the database uses managed HA (standby +

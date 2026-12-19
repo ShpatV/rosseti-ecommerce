@@ -2,11 +2,13 @@ import { buildApp } from './app.js';
 import { loadConfig } from './config/env.js';
 import { createPrismaClient } from './db/client.js';
 import { PgBossPublisher, startBoss } from './jobs/queue.js';
+import { registerJobHandlers } from './jobs/handlers.js';
 
 const config = loadConfig();
 const prisma = createPrismaClient(config.DATABASE_URL, { max: config.DATABASE_POOL_MAX });
 const boss = await startBoss(config.DATABASE_URL);
 const app = await buildApp({ config, prisma, jobs: new PgBossPublisher(boss) });
+if (config.RUN_JOBS_IN_API) await registerJobHandlers(boss, prisma, app.log);
 
 // Graceful shutdown: stop taking traffic, finish in-flight requests, close pools.
 // Lets rolling deploys replace replicas with zero dropped requests.

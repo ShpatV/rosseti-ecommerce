@@ -33,6 +33,11 @@ const envSchema = z
     /** e.g. .rosseti-ks.com so the API cookie is visible to the storefront domain. */
     COOKIE_DOMAIN: z.string().optional(),
     CHECKOUT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
+    /** Run background jobs inside the API (default, no extra service). */
+    RUN_JOBS_IN_API: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((v) => v === 'true'),
     TRUST_PROXY: z
       .enum(['true', 'false'])
       .default('false')
