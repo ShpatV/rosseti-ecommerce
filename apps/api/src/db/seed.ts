@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './load-env.js';
 import { createPrismaClient } from './client.js';
 
 /** Local demo data (Rosseti menswear). Idempotent: safe to run repeatedly. */
