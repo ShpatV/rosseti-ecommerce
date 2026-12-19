@@ -1,0 +1,71 @@
+# Rosseti KS — platform architecture
+
+Secure N-tier, stateless, horizontally scaled. **No Redis**: PostgreSQL is the
+only stateful service (data + job queue). Caches are in-process per service and
+added only where measurements show a need.
+
+## Tiers
+
+| Tier          | What                                                                                  | Scales by                              | Failure of one instance                                           |
+| ------------- | ------------------------------------------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------- |
+| Edge          | Cloudflare: DNS, TLS, WAF, DDoS, bot management, CDN, R2 images                       | Anycast (global)                       | Absorbed by Cloudflare                                            |
+| Load balancer | Managed cloud LB (multi-zone). Locally: nginx                                         | Managed                                | Managed LB is redundant by design                                 |
+| Presentation  | `apps/web` Next.js (SSR/ISR). No DB access                                            | Replicas (min 2, multi-zone)           | LB health check removes it                                        |
+| API           | `apps/api` Fastify. Stateless, JWT in HttpOnly cookie                                 | Replicas (min 2, autoscale on CPU/RPS) | LB `/ready` check removes it; in-flight requests drain on SIGTERM |
+| Workers       | `apps/api` `dist/worker.js` (same image) — email/SMS/WhatsApp, invoices, courier sync | Replicas (min 2)                       | pg-boss re-delivers the job to another worker                     |
+| Data          | PostgreSQL 16 primary + synchronous standby (other zone) + read replica               | Vertical, read replicas                | Automatic failover to standby; PITR backups                       |
+
+**No single point of failure:** every stateless tier runs ≥ 2 replicas across
+zones behind a health-checked LB; the database uses managed HA (standby +
+automatic failover); Cloudflare fronts everything. Rolling deploys replace
+replicas one at a time (`/health` liveness, `/ready` readiness, graceful
+shutdown).
+
+## Inside the API (SOLID)
+
+```
+routes (presentation)  -> validate with zod, map HTTP <-> service calls
+services (business)    -> OrderService: checkout rules, one transaction
+repositories (data)    -> InventoryRepository: the only code that touches stock
+```
+
+- Single responsibility per layer; dependencies are injected in `buildApp()`
+  (`prisma`, `JobPublisher`), so tests swap them freely (dependency inversion).
+- `JobPublisher` is an interface: pg-boss today, anything else later.
+
+## Zero-oversell checkout
+
+One transaction: `SET LOCAL app.role` → for each line, sorted by id:
+`UPDATE "ProductVariant" SET stockQty = stockQty - q WHERE id = $1 AND stockQty >= q`
+→ 0 rows = `409 OUT_OF_STOCK` and full rollback → snapshot prices → insert
+order + items → enqueue `order.created` **in the same transaction** (pg-boss
+outbox). A `CHECK (stockQty >= 0)` constraint is the last line of defence.
+Proven by tests that race 50 shoppers for 10 units.
+
+## Security
+
+- Edge: Cloudflare WAF + rate limiting (global). API: per-replica rate limits, stricter on checkout.
+- Helmet headers (HSTS, CSP `default-src 'none'`), CORS allow-list, 100 KB body limit.
+- zod strict schemas: unknown fields rejected (clients cannot send prices or status).
+- JWT in `HttpOnly; Secure; SameSite=Strict` cookie; role checks via `requireRole()`.
+- Errors never leak internals; logs redact cookies and auth headers.
+- PostgreSQL: runtime role `rosseti_app` has DML only (no DDL, no migration table, `NOBYPASSRLS`).
+  Row Level Security on `Customer`, `Order`, `OrderItem`: a customer session sees only its own rows,
+  no context sees nothing. Context is `SET LOCAL`, so it cannot leak across pooled connections.
+- Prisma parameterized queries everywhere.
+
+## Performance
+
+- Indexes for listing (`status, categoryId, createdAt`), price sort, size/color filters,
+  customer order history; trigram GIN index on product name for search
+  (move to Meilisearch past ~10k SKUs).
+- ISR/CDN caching for product pages so drops hit Cloudflare, not the API.
+
+## Environments
+
+| Env        | Where config lives                                   | Notes                                      |
+| ---------- | ---------------------------------------------------- | ------------------------------------------ |
+| local      | `apps/*/.env` from `.env.example`, `docker compose`  |                                            |
+| test       | Testcontainers Postgres (or `TEST_DATABASE_URL`)     | CI runs this on every PR                   |
+| staging    | GitHub Environment `staging` secrets/vars            | Production-like, separate DB               |
+| production | GitHub Environment `production` (required reviewers) | `JWT_SECRET` example value refused at boot |

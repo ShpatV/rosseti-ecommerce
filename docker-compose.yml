@@ -1,0 +1,77 @@
+# Local production-like stack: every stateless tier runs 2 replicas behind a
+# load balancer, so any single web/api/worker container can die without
+# downtime. See docs/architecture.md for the production topology.
+#
+#   docker compose up --build        -> http://localhost:8080
+#   docker compose up -d --scale api=4
+
+name: rosseti
+
+x-api-env: &api-env
+  NODE_ENV: production
+  LOG_LEVEL: info
+  DATABASE_URL: postgresql://rosseti_app:${APP_DB_PASSWORD:-rosseti_app_local}@postgres:5432/rosseti
+  JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-me-0123456789abcdef}
+  CORS_ORIGINS: http://localhost:8080
+  TRUST_PROXY: 'true'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: rosseti
+      POSTGRES_USER: rosseti
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rosseti}
+    ports: ['5432:5432']
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U rosseti -d rosseti']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # One-shot: migrations + pg-boss schema + least-privilege runtime role.
+  migrate:
+    build: { context: ., dockerfile: apps/api/Dockerfile, target: migrate }
+    environment:
+      DATABASE_URL: postgresql://rosseti:${POSTGRES_PASSWORD:-rosseti}@postgres:5432/rosseti
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-rosseti_app_local}
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: 'no'
+
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile, target: runtime }
+    environment: *api-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    deploy: { replicas: 2 }
+    restart: unless-stopped
+
+  worker:
+    build: { context: ., dockerfile: apps/api/Dockerfile, target: runtime }
+    command: ['node', 'dist/worker.js']
+    environment: *api-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    deploy: { replicas: 2 }
+    healthcheck: { disable: true }
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args: { NEXT_PUBLIC_API_URL: 'http://localhost:8080/api' }
+    deploy: { replicas: 2 }
+    restart: unless-stopped
+
+  lb:
+    image: nginx:1.29-alpine
+    volumes: ['./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro']
+    ports: ['8080:8080']
+    depends_on: [api, web]
+    restart: unless-stopped
+
+volumes:
+  pgdata:

@@ -29,7 +29,6 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
     },
     trustProxy: config.TRUST_PROXY,
     bodyLimit: 100 * 1024,
-    disableRequestLogging: config.NODE_ENV === 'test',
   });
 
   registerErrorHandler(app);
