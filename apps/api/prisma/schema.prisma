@@ -1,0 +1,136 @@
+// Rosseti KS apparel domain model.
+// Product 1-* ProductVariant, Order 1-* OrderItem, ProductVariant 1-* OrderItem.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ProductStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT // card POS: waiting for payment confirmation
+  CONFIRMED // COD: confirmed immediately
+  PAID
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  COD
+  CARD_POS
+}
+
+model Category {
+  id        String     @id @default(uuid()) @db.Uuid
+  slug      String     @unique
+  name      String
+  parentId  String?    @db.Uuid
+  sortOrder Int        @default(0)
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children  Category[] @relation("CategoryTree")
+  products  Product[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([parentId])
+}
+
+model Product {
+  id          String           @id @default(uuid()) @db.Uuid
+  slug        String           @unique
+  name        String
+  description String?
+  priceCents  Int // price in euro cents
+  status      ProductStatus    @default(DRAFT)
+  categoryId  String?          @db.Uuid
+  category    Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  variants    ProductVariant[]
+
+  // Storefront listing: active products in a category, newest first.
+  @@index([status, categoryId, createdAt(sort: Desc)])
+  @@index([status, priceCents])
+  // Full-text style search uses a trigram GIN index on name (see migration).
+}
+
+model ProductVariant {
+  id         String      @id @default(uuid()) @db.Uuid
+  productId  String      @db.Uuid
+  sku        String      @unique
+  size       String
+  color      String
+  // Never negative: enforced by a CHECK constraint (see migration) and by the
+  // conditional decrement in InventoryRepository.
+  stockQty   Int         @default(0)
+  priceCents Int? // optional override of Product.priceCents
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+
+  @@unique([productId, size, color])
+  @@index([productId])
+  // Filtering by size / color across the catalog.
+  @@index([size])
+  @@index([color])
+}
+
+// Customer accounts. Protected by Row Level Security (see migration):
+// a customer session can only ever read its own row and its own orders.
+model Customer {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  name         String
+  phone        String?
+  passwordHash String? // null for guest-created records
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  orders       Order[]
+}
+
+model Order {
+  id              String        @id @default(uuid()) @db.Uuid
+  customerId      String?       @db.Uuid // null for guest checkout
+  number          Int           @unique @default(autoincrement()) // shown as RKS-<number>
+  status          OrderStatus
+  paymentMethod   PaymentMethod
+  totalCents      Int
+  customerName    String
+  customerPhone   String
+  customerEmail   String?
+  shippingAddress String
+  shippingCity    String
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  customer        Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  items           OrderItem[]
+
+  @@index([status, createdAt])
+  @@index([customerId, createdAt(sort: Desc)])
+}
+
+model OrderItem {
+  id             String         @id @default(uuid()) @db.Uuid
+  orderId        String         @db.Uuid
+  variantId      String         @db.Uuid
+  quantity       Int
+  unitPriceCents Int // price snapshot at checkout time
+  order          Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant        ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([variantId])
+}

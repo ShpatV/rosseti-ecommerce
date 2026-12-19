@@ -1,0 +1,26 @@
+import { buildApp } from './app.js';
+import { loadConfig } from './config/env.js';
+import { createPrismaClient } from './db/client.js';
+import { PgBossPublisher, startBoss } from './jobs/queue.js';
+
+const config = loadConfig();
+const prisma = createPrismaClient(config.DATABASE_URL, { max: config.DATABASE_POOL_MAX });
+const boss = await startBoss(config.DATABASE_URL);
+const app = await buildApp({ config, prisma, jobs: new PgBossPublisher(boss) });
+
+// Graceful shutdown: stop taking traffic, finish in-flight requests, close pools.
+// Lets rolling deploys replace replicas with zero dropped requests.
+let shuttingDown = false;
+async function shutdown(signal: string) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  app.log.info({ signal }, 'shutting down');
+  await app.close();
+  await boss.stop({ graceful: true });
+  await prisma.$disconnect();
+  process.exit(0);
+}
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
+process.on('SIGINT', () => void shutdown('SIGINT'));
+
+await app.listen({ host: config.HOST, port: config.PORT });

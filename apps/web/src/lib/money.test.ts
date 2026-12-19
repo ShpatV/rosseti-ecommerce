@@ -1,0 +1,11 @@
+import { formatPrice } from './money';
+
+describe('formatPrice', () => {
+  it('formats euro cents for Kosovo shoppers', () => {
+    expect(formatPrice(2490)).toBe('24,90 €');
+  });
+
+  it('formats whole euros without losing the cents', () => {
+    expect(formatPrice(5000)).toBe('50,00 €');
+  });
+});

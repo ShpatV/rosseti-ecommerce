@@ -1,0 +1,50 @@
+/*
+ * Rosseti design tokens. Every colour, size and spacing value in the UI comes
+ * from here, so the brand can be tuned in one place.
+ * Direction: minimal fashion editorial, black/off-white with a warm neutral
+ * accent, big product imagery, uppercase tracked labels. Mobile first (most
+ * traffic arrives from Instagram).
+ */
+:root {
+  /* Colour */
+  --color-ink: #111111;
+  --color-ink-muted: #5c5a57;
+  --color-paper: #fafaf8;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f0eee9;
+  --color-accent: #b89b72; /* warm sand; swap for the final brand accent */
+  --color-border: #e4e1da;
+  --color-danger: #b42318;
+  --color-success: #1f7a4d;
+  --color-focus: #2457ff;
+
+  /* Type */
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Inter', system-ui, sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+  --text-2xl: clamp(2rem, 6vw, 3.5rem);
+  --tracking-wide: 0.08em;
+
+  /* Space (4px grid) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* Layout */
+  --container: 1280px;
+  --header-height: 56px;
+  --radius: 2px;
+
+  /* Motion */
+  --motion-fast: 120ms ease-out;
+  --motion-slow: 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
