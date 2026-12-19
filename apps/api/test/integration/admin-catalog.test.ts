@@ -240,6 +240,22 @@ describe('admin catalog management', () => {
       expect(tree.body[0].children[0].slug).toBe('dresses');
     });
 
+    it('lists all categories with ids for the editor', async () => {
+      const women = await staff.post('/v1/admin/categories').send({ slug: 'women', name: 'Women' });
+      await staff
+        .post('/v1/admin/categories')
+        .send({ slug: 'dresses', name: 'Dresses', parentId: women.body.id, sortOrder: 1 });
+
+      const res = await staff.get('/v1/admin/categories');
+
+      expect(
+        res.body.map((c: { slug: string; parentId: string | null }) => [c.slug, c.parentId]),
+      ).toEqual([
+        ['women', null],
+        ['dresses', women.body.id],
+      ]);
+    });
+
     it('renames and reorders a category', async () => {
       const { body } = await staff.post('/v1/admin/categories').send({ slug: 'men', name: 'Men' });
 

@@ -178,6 +178,10 @@ export class AdminCatalogService {
     });
   }
 
+  listCategories() {
+    return this.repo.listCategories();
+  }
+
   createCategory(
     actor: Actor,
     input: { slug: string; name: string; parentId?: string | null; sortOrder: number },

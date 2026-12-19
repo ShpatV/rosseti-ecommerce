@@ -71,6 +71,8 @@ export const adminCatalogRoutes =
       return catalog.adjustStock(req.staff!, idParams.parse(req.params).id, delta, reason);
     });
 
+    app.get('/categories', anyStaff, async () => catalog.listCategories());
+
     app.post('/categories', anyStaff, async (req, reply) => {
       const c = await catalog.createCategory(req.staff!, categoryInput.parse(req.body));
       return reply.code(201).send(c);
