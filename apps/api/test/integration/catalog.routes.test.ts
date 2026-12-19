@@ -50,7 +50,9 @@ describe('catalog API', () => {
   beforeEach(async () => {
     await resetDatabase(admin);
     order = 0;
-    tops = await admin.category.create({ data: { slug: 'tops', name: 'Tops', sortOrder: 1 } });
+    tops = await admin.category.create({
+      data: { slug: 'tops', name: 'Tops', sortOrder: 1, imageUrl: 'https://cdn.example/tops.jpg' },
+    });
     tees = await admin.category.create({
       data: { slug: 'tees', name: 'T-shirts', parentId: tops.id },
     });
@@ -121,6 +123,7 @@ describe('catalog API', () => {
         name: 'Basic Tee',
         priceCents: 1500,
         imageUrl: 'https://cdn.example/basic-1.webp',
+        hoverImageUrl: 'https://cdn.example/basic-2.webp',
         inStock: true,
         sizes: ['S', 'M'],
         colors: ['Black', 'White'],
@@ -129,6 +132,7 @@ describe('catalog API', () => {
       const dress = res.body.items.find((i: { slug: string }) => i.slug === 'linen-dress');
       expect(dress.inStock).toBe(false);
       expect(dress.imageUrl).toBeNull();
+      expect(dress.hoverImageUrl).toBeNull();
     });
 
     it('never exposes exact stock quantities publicly', async () => {
@@ -271,9 +275,10 @@ describe('catalog API', () => {
         {
           slug: 'tops',
           name: 'Tops',
-          children: [{ slug: 'tees', name: 'T-shirts', children: [] }],
+          imageUrl: 'https://cdn.example/tops.jpg',
+          children: [{ slug: 'tees', name: 'T-shirts', imageUrl: null, children: [] }],
         },
-        { slug: 'dresses', name: 'Dresses', children: [] },
+        { slug: 'dresses', name: 'Dresses', imageUrl: null, children: [] },
       ]);
     });
   });
