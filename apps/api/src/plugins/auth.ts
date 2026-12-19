@@ -28,7 +28,7 @@ declare module 'fastify' {
   }
   interface FastifyReply {
     /** Resolves to void, not the reply: a reply is thenable and awaiting it would hang. */
-    setAuthCookie: (claims: SessionClaims) => Promise<void>;
+    setAuthCookie: (claims: SessionClaims, opts?: { maxAgeSeconds?: number }) => Promise<void>;
     clearAuthCookie: () => FastifyReply;
   }
 }
@@ -61,17 +61,31 @@ export const authPlugin = fp<{ config: AppConfig }>(async (app, { config }) => {
     if (!roles.includes(req.user.role)) throw new ForbiddenError();
   });
 
-  app.decorateReply('setAuthCookie', async function (this: FastifyReply, claims: SessionClaims) {
-    const token = await this.jwtSign({ sub: claims.sub, role: claims.role });
-    this.setCookie(AUTH_COOKIE, token, {
-      httpOnly: true,
-      secure,
-      sameSite: 'strict',
-      path: '/',
-    });
-  });
+  const domain = config.COOKIE_DOMAIN;
+
+  app.decorateReply(
+    'setAuthCookie',
+    async function (
+      this: FastifyReply,
+      claims: SessionClaims,
+      opts: { maxAgeSeconds?: number } = {},
+    ) {
+      const token = await this.jwtSign(
+        { sub: claims.sub, role: claims.role },
+        opts.maxAgeSeconds ? { expiresIn: opts.maxAgeSeconds } : {},
+      );
+      this.setCookie(AUTH_COOKIE, token, {
+        httpOnly: true,
+        secure,
+        sameSite: 'strict',
+        path: '/',
+        ...(domain ? { domain } : {}),
+        ...(opts.maxAgeSeconds ? { maxAge: opts.maxAgeSeconds } : {}),
+      });
+    },
+  );
 
   app.decorateReply('clearAuthCookie', function (this: FastifyReply) {
-    return this.clearCookie(AUTH_COOKIE, { path: '/' });
+    return this.clearCookie(AUTH_COOKIE, { path: '/', ...(domain ? { domain } : {}) });
   });
 });

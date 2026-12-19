@@ -1,0 +1,232 @@
+import type { PrismaClient } from '../../db/client.js';
+import { BadRequestError, NotFoundError } from '../../lib/errors.js';
+import type { AuditRepository } from '../audit/audit.repository.js';
+import type { InventoryRepository } from '../inventory/inventory.repository.js';
+import type { AdminCatalogRepository, AdminProductRow } from './admin-catalog.repository.js';
+import type {
+  CreateProductInput,
+  ListAdminProductsQuery,
+  UpdateProductInput,
+} from './admin-catalog.schemas.js';
+
+export interface Actor {
+  id: string;
+}
+
+const present = (p: AdminProductRow) => ({
+  ...p,
+  totalStock: p.variants.reduce((sum, v) => sum + v.stockQty, 0),
+});
+
+/**
+ * Back-office catalog rules. Every write runs in a transaction together with
+ * its audit entry, so the log can never miss a change.
+ */
+export class AdminCatalogService {
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly repo: AdminCatalogRepository,
+    private readonly inventory: InventoryRepository,
+    private readonly audit: AuditRepository,
+  ) {}
+
+  async listProducts(q: ListAdminProductsQuery) {
+    const { rows, total } = await this.repo.listProducts(
+      {
+        ...(q.status ? { status: q.status } : {}),
+        ...(q.q
+          ? {
+              OR: [
+                { name: { contains: q.q, mode: 'insensitive' } },
+                { slug: { contains: q.q, mode: 'insensitive' } },
+                { variants: { some: { sku: { contains: q.q, mode: 'insensitive' } } } },
+              ],
+            }
+          : {}),
+      },
+      q.page,
+      q.pageSize,
+    );
+    return {
+      items: rows.map(present),
+      page: q.page,
+      pageSize: q.pageSize,
+      total,
+      totalPages: Math.ceil(total / q.pageSize),
+    };
+  }
+
+  async getProduct(id: string) {
+    const p = await this.repo.findProduct(this.prisma, id);
+    if (!p) throw new NotFoundError('Product not found');
+    return present(p);
+  }
+
+  createProduct(actor: Actor, input: CreateProductInput) {
+    return this.prisma.$transaction(async (tx) => {
+      const p = await this.repo.createProduct(tx, {
+        slug: input.slug,
+        name: input.name,
+        description: input.description ?? null,
+        priceCents: input.priceCents,
+        status: input.status,
+        ...(input.categoryId ? { category: { connect: { id: input.categoryId } } } : {}),
+        variants: { create: input.variants },
+        images: { create: input.images.map((img, position) => ({ ...img, position })) },
+      });
+      await this.audit.record(tx, {
+        actorId: actor.id,
+        action: 'product.create',
+        entity: 'Product',
+        entityId: p.id,
+        data: { slug: p.slug, status: p.status },
+      });
+      return present(p);
+    });
+  }
+
+  updateProduct(actor: Actor, id: string, input: UpdateProductInput) {
+    const { images, categoryId, ...fields } = input;
+    return this.prisma.$transaction(async (tx) => {
+      const p = await this.repo.updateProduct(
+        tx,
+        id,
+        {
+          ...fields,
+          ...(categoryId === undefined
+            ? {}
+            : categoryId === null
+              ? { category: { disconnect: true } }
+              : { category: { connect: { id: categoryId } } }),
+        },
+        images,
+      );
+      await this.audit.record(tx, {
+        actorId: actor.id,
+        action: 'product.update',
+        entity: 'Product',
+        entityId: id,
+        data: { fields: Object.keys(input) },
+      });
+      return present(p);
+    });
+  }
+
+  /** Products are archived, never deleted: past orders keep pointing at them. */
+  archiveProduct(actor: Actor, id: string) {
+    return this.prisma.$transaction(async (tx) => {
+      await this.repo.updateProduct(tx, id, { status: 'ARCHIVED' });
+      await this.audit.record(tx, {
+        actorId: actor.id,
+        action: 'product.archive',
+        entity: 'Product',
+        entityId: id,
+      });
+    });
+  }
+
+  addVariant(
+    actor: Actor,
+    productId: string,
+    input: { sku: string; size: string; color: string; stockQty: number; priceCents?: number },
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const exists = await tx.product.count({ where: { id: productId } });
+      if (!exists) throw new NotFoundError('Product not found');
+      const v = await this.repo.createVariant(tx, { ...input, productId });
+      await this.audit.record(tx, {
+        actorId: actor.id,
+        action: 'variant.create',
+        entity: 'ProductVariant',
+        entityId: v.id,
+        data: { productId, sku: v.sku, stockQty: v.stockQty },
+      });
+      return v;
+    });
+  }
+
+  updateVariant(
+    actor: Actor,
+    id: string,
+    input: { sku?: string; size?: string; color?: string; priceCents?: number | null },
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const v = await this.repo.updateVariant(tx, id, input);
+      await this.audit.record(tx, {
+        actorId: actor.id,
+        action: 'variant.update',
+        entity: 'ProductVariant',
+        entityId: id,
+        data: { fields: Object.keys(input) },
+      });
+      return v;
+    });
+  }
+
+  adjustStock(actor: Actor, variantId: string, delta: number, reason: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const stockQty = await this.inventory.adjust(tx, variantId, delta);
+      await this.audit.record(tx, {
+        actorId: actor.id,
+        action: 'stock.adjust',
+        entity: 'ProductVariant',
+        entityId: variantId,
+        data: { delta, reason, stockQty },
+      });
+      const v = await this.repo.findVariant(tx, variantId);
+      return v!;
+    });
+  }
+
+  createCategory(
+    actor: Actor,
+    input: { slug: string; name: string; parentId?: string | null; sortOrder: number },
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const c = await this.repo.createCategory(tx, { ...input, parentId: input.parentId ?? null });
+      await this.audit.record(tx, {
+        actorId: actor.id,
+        action: 'category.create',
+        entity: 'Category',
+        entityId: c.id,
+        data: { slug: c.slug },
+      });
+      return c;
+    });
+  }
+
+  updateCategory(
+    actor: Actor,
+    id: string,
+    input: { slug?: string; name?: string; parentId?: string | null; sortOrder?: number },
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      if (input.parentId) {
+        const chain = await this.repo.ancestorIds(tx, input.parentId);
+        if (chain.includes(id)) throw new BadRequestError('A category cannot be inside itself');
+      }
+      const c = await this.repo.updateCategory(tx, id, input);
+      await this.audit.record(tx, {
+        actorId: actor.id,
+        action: 'category.update',
+        entity: 'Category',
+        entityId: id,
+        data: { fields: Object.keys(input) },
+      });
+      return c;
+    });
+  }
+
+  deleteCategory(actor: Actor, id: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const c = await this.repo.deleteCategory(tx, id);
+      await this.audit.record(tx, {
+        actorId: actor.id,
+        action: 'category.delete',
+        entity: 'Category',
+        entityId: id,
+        data: { slug: c.slug },
+      });
+    });
+  }
+}

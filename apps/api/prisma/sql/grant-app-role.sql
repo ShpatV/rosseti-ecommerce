@@ -16,3 +16,6 @@ GRANT USAGE ON SCHEMA pgboss TO rosseti_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA pgboss TO rosseti_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA pgboss TO rosseti_app;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA pgboss TO rosseti_app;
+
+-- Audit log is append-only for the application.
+REVOKE UPDATE, DELETE, TRUNCATE ON TABLE "AuditLog" FROM rosseti_app;

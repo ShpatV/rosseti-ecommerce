@@ -17,6 +17,22 @@ export const securityPlugin = fp<{ config: AppConfig }>(async (app, { config }) 
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   });
 
+  // CSRF hardening: browsers can only send cross-site requests without a
+  // preflight as form or text/plain bodies. Requiring JSON for every request
+  // with a body (plus SameSite=Strict cookies) closes that door.
+  app.addHook('onRequest', async (req, reply) => {
+    const hasBody =
+      Number(req.headers['content-length'] ?? 0) > 0 ||
+      req.headers['transfer-encoding'] !== undefined;
+    if (!hasBody || req.method === 'GET' || req.method === 'HEAD') return;
+    const type = (req.headers['content-type'] ?? '').split(';')[0]?.trim().toLowerCase();
+    if (type !== 'application/json') {
+      return reply
+        .code(415)
+        .send({ code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Request body must be application/json' });
+    }
+  });
+
   // In-memory per instance (no Redis). Cloudflare WAF rate limiting is the
   // global first line of defense; this protects each API replica.
   await app.register(rateLimit, {

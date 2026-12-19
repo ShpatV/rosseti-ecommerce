@@ -1,5 +1,5 @@
 import type { TransactionClient } from '../../db/client.js';
-import { InsufficientStockError } from '../../lib/errors.js';
+import { InsufficientStockError, NotFoundError } from '../../lib/errors.js';
 
 export interface StockLine {
   variantId: string;
@@ -29,5 +29,27 @@ export class InventoryRepository {
       });
       if (count === 0) throw new InsufficientStockError(line.variantId);
     }
+  }
+
+  /**
+   * Manual stock change (restock, damage, recount). Same guarantee as reserve:
+   * one conditional UPDATE, so it can race with checkouts and never go below 0.
+   * Returns the new quantity.
+   */
+  async adjust(tx: TransactionClient, variantId: string, delta: number): Promise<number> {
+    const { count } = await tx.productVariant.updateMany({
+      where: { id: variantId, ...(delta < 0 ? { stockQty: { gte: -delta } } : {}) },
+      data: { stockQty: { increment: delta } },
+    });
+    if (count === 0) {
+      const exists = await tx.productVariant.count({ where: { id: variantId } });
+      if (!exists) throw new NotFoundError('Variant not found');
+      throw new InsufficientStockError(variantId);
+    }
+    const { stockQty } = await tx.productVariant.findUniqueOrThrow({
+      where: { id: variantId },
+      select: { stockQty: true },
+    });
+    return stockQty;
   }
 }

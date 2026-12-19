@@ -27,6 +27,11 @@ const envSchema = z
       ),
     RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
     RATE_LIMIT_WINDOW: z.string().default('1 minute'),
+    LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
+    /** Staff sessions last a working day; customers use JWT_EXPIRES_IN. */
+    STAFF_SESSION_HOURS: z.coerce.number().int().positive().max(24).default(8),
+    /** e.g. .rosseti-ks.com so the API cookie is visible to the storefront domain. */
+    COOKIE_DOMAIN: z.string().optional(),
     CHECKOUT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
     TRUST_PROXY: z
       .enum(['true', 'false'])

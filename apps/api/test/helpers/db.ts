@@ -15,7 +15,7 @@ export function createAdminPrisma(): PrismaClient {
 /** Pass the admin client: the runtime role is not allowed to TRUNCATE. */
 export async function resetDatabase(prisma: PrismaClient): Promise<void> {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE "OrderItem", "Order", "Customer", "ProductVariant", "ProductImage", "Product", "Category" RESTART IDENTITY CASCADE',
+    'TRUNCATE TABLE "OrderItem", "Order", "Customer", "ProductVariant", "ProductImage", "Product", "Category", "StaffUser", "AuditLog" RESTART IDENTITY CASCADE',
   );
   await prisma.$executeRawUnsafe('ALTER SEQUENCE "Order_number_seq" RESTART WITH 10001');
 }
@@ -45,4 +45,20 @@ export async function createProductWithVariant(
     },
   });
   return { product, variant };
+}
+
+export async function createStaff(
+  prisma: PrismaClient,
+  opts: { email: string; password: string; role?: 'ADMIN' | 'STAFF'; active?: boolean },
+) {
+  const { hashPassword } = await import('../../src/modules/auth/password.js');
+  return prisma.staffUser.create({
+    data: {
+      email: opts.email,
+      name: opts.email.split('@')[0] ?? 'staff',
+      passwordHash: await hashPassword(opts.password),
+      role: opts.role ?? 'STAFF',
+      active: opts.active ?? true,
+    },
+  });
 }

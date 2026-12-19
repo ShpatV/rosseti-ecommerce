@@ -15,6 +15,16 @@ export function registerErrorHandler(app: FastifyInstance): void {
         issues: err.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
       });
     }
+    // Prisma: unique constraint -> 409, record to update not found -> 404.
+    const prismaCode = (err as { code?: unknown }).code;
+    if (err.name === 'PrismaClientKnownRequestError' && prismaCode === 'P2002') {
+      return reply
+        .code(409)
+        .send({ code: 'CONFLICT', message: 'A record with this value already exists' });
+    }
+    if (err.name === 'PrismaClientKnownRequestError' && prismaCode === 'P2025') {
+      return reply.code(404).send({ code: 'NOT_FOUND', message: 'Not found' });
+    }
     const fe = err as FastifyError;
     if (fe.statusCode === 429) return reply.code(429).send(err);
     if (fe.statusCode && fe.statusCode >= 400 && fe.statusCode < 500) {
