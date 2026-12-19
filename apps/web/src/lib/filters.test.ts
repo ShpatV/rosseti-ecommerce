@@ -1,4 +1,4 @@
-import { parseCatalogFilters, toSearchParams } from './filters';
+import { parseCatalogFilters, toggleValue, toSearchParams } from './filters';
 
 describe('parseCatalogFilters', () => {
   it('reads sizes, colors, price range, sort and search from the URL', () => {
@@ -13,8 +13,19 @@ describe('parseCatalogFilters', () => {
       maxPriceCents: 5000,
       sort: 'price-asc',
       q: 'tee',
+      inStock: false,
       page: 1,
     });
+  });
+
+  it('reads the in-stock toggle', () => {
+    expect(parseCatalogFilters(new URLSearchParams('inStock=true')).inStock).toBe(true);
+  });
+
+  it('toggles a value and resets to page 1', () => {
+    const f = parseCatalogFilters(new URLSearchParams('size=M&page=3'));
+    expect(toggleValue(f, 'sizes', 'L')).toMatchObject({ sizes: ['M', 'L'], page: 1 });
+    expect(toggleValue(f, 'sizes', 'M')).toMatchObject({ sizes: [], page: 1 });
   });
 
   it('falls back to safe defaults for junk input', () => {
@@ -30,7 +41,7 @@ describe('parseCatalogFilters', () => {
   });
 
   it('round-trips through toSearchParams', () => {
-    const qs = 'size=S&color=white&sort=price-desc&page=2';
+    const qs = 'size=S&color=white&inStock=true&sort=price-desc&page=2';
     expect(toSearchParams(parseCatalogFilters(new URLSearchParams(qs))).toString()).toBe(qs);
   });
 });

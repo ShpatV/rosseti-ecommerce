@@ -1,0 +1,56 @@
+# Storefront standards: images, performance, UX patterns
+
+Every storefront and admin PR follows these. Reviewers check them.
+
+## Images: small files, sharp pictures
+
+- Originals go to Cloudflare R2 at full quality (long edge ≥ 2000 px, sRGB). Never upload pre-compressed images.
+- Delivery goes through `next/image` with the custom loader (`src/lib/image-loader.ts`): Cloudflare
+  resizes at the edge, picks **AVIF or WebP** per browser, strips metadata and caches every size.
+- Quality is **80** by default (visually lossless for apparel photography), **85** for the product hero,
+  and 90 for zoom. Don't go below 75.
+- Always pass `sizes` that match the layout, so phones never download desktop images.
+- Mark only the above-the-fold image `priority` (product hero, first grid row). Everything else lazy-loads.
+- Fixed aspect-ratio boxes (3:4 for products) so nothing shifts while images load (CLS 0).
+- Every image has meaningful `alt` text.
+
+## Performance budgets (mobile, 4G)
+
+| Metric                     | Budget              |
+| -------------------------- | ------------------- |
+| LCP                        | < 2.0 s             |
+| CLS                        | < 0.05              |
+| INP                        | < 200 ms            |
+| JS per route (gzip)        | < 150 KB            |
+| API p95 (cached / dynamic) | < 100 ms / < 250 ms |
+
+How we hit them:
+
+- Server Components by default. `'use client'` only for interactive leaves (filters, variant picker, cart).
+- Catalog API responses carry `s-maxage=60, stale-while-revalidate=300`, so Cloudflare serves drops.
+  Next.js fetches use `revalidate: 60`. Stock is re-checked at checkout, so caching can't oversell.
+- Every list query is paginated (max 60) and backed by an index. Run `EXPLAIN` on new queries.
+- No layout-shifting skeletons: loading states mirror the real layout.
+
+## E-commerce UX patterns
+
+- **Mobile first** (most traffic comes from Instagram): 2-column grid on phones, 44 px minimum tap targets,
+  and filters behind a "Filter & sort" button on mobile but in a sidebar on desktop.
+- **URL-driven filters**: every filter and sort lives in the query string, so views are shareable,
+  back-button safe and cacheable.
+- **Faceted filtering** with counts. Selecting a filter resets to page 1.
+- **Variant picker**: color then size. Sold-out sizes stay visible but crossed out and disabled.
+  Show a "only a few left" hint and never the exact stock.
+- **Clear availability**: "Sold out" badges on cards, and an add-to-bag button that says what's missing ("Select a size").
+- **Persistent bag** in the browser, re-validated and re-priced by the API at checkout.
+- **SEO**: canonical URLs, Open Graph images, and `Product` JSON-LD with price and availability.
+- **Accessibility**: skip link, landmarks, labelled controls, visible focus, `aria-live` for results and cart updates,
+  and `prefers-reduced-motion` respected.
+- **Money**: integer cents, formatted `1.234,56 €` by `formatPrice` (deterministic on server and client).
+
+## Code patterns
+
+- API: routes (validate with zod) → services (business rules) → repositories (Prisma). Dependencies are
+  injected in `buildApp()`.
+- Web: `lib/` holds pure, unit-tested logic (filters, cart, money). Components stay thin.
+- Design tokens only (`styles/tokens.css`). No hard-coded colors or spacing in components.

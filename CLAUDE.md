@@ -8,3 +8,6 @@
 - Money is integer euro cents. Validate all input with zod `strictObject`.
 - Schema changes: `pnpm --filter @rosseti/api exec prisma migrate dev --create-only`, review SQL,
   then re-run `db:provision` so `rosseti_app` grants cover new tables.
+- Storefront work follows docs/frontend-standards.md: AVIF/WebP via the image loader (quality 80),
+  correct `sizes`, priority only above the fold, performance budgets, URL-driven filters, mobile first.
+- Public catalog data is CDN-cacheable; never expose exact stock (only `available` / `lowStock`).

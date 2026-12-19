@@ -23,7 +23,23 @@ const securityHeaders = [
   },
 ];
 
+const imageHosts = (process.env.IMAGE_REMOTE_HOSTS ?? '')
+  .split(',')
+  .map((h) => h.trim())
+  .filter(Boolean);
+
 const nextConfig: NextConfig = {
+  images: {
+    // See src/lib/image-loader.ts: Cloudflare resizing in prod, Next optimizer locally.
+    loader: 'custom',
+    loaderFile: './src/lib/image-loader.ts',
+    formats: ['image/avif', 'image/webp'],
+    qualities: [80, 85, 90],
+    deviceSizes: [360, 480, 640, 750, 828, 1080, 1280, 1600, 1920],
+    imageSizes: [64, 128, 256],
+    minimumCacheTTL: 60 * 60 * 24 * 30,
+    remotePatterns: imageHosts.map((hostname) => ({ protocol: 'https' as const, hostname })),
+  },
   output: 'standalone',
   poweredByHeader: false,
   reactStrictMode: true,

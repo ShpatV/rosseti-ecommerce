@@ -2,7 +2,11 @@
  * Thin client for the Fastify API. The browser never talks to the database:
  * every call goes through the API tier, with the HttpOnly session cookie.
  */
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+// On the server, prefer the private in-cluster address (never leaves the network).
+const API_URL =
+  (typeof window === 'undefined' ? process.env.INTERNAL_API_URL : undefined) ??
+  process.env.NEXT_PUBLIC_API_URL ??
+  'http://localhost:4000';
 
 export class ApiError extends Error {
   constructor(
@@ -18,7 +22,11 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
     credentials: 'include',
-    headers: { 'content-type': 'application/json', ...init.headers },
+    headers: {
+      accept: 'application/json',
+      ...(init.body ? { 'content-type': 'application/json' } : {}),
+      ...init.headers,
+    },
   });
   const body = res.status === 204 ? undefined : await res.json().catch(() => undefined);
   if (!res.ok) {

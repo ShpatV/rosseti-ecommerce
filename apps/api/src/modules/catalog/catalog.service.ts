@@ -44,7 +44,9 @@ export class CatalogService {
       this.repo.facetSource(scope, q.inStock === true),
     ]);
 
-    const sizeFacet = facet(facetSource.variants.map((v) => ({ productId: v.productId, value: v.size })));
+    const sizeFacet = facet(
+      facetSource.variants.map((v) => ({ productId: v.productId, value: v.size })),
+    );
     const sizeOrder = sortSizes(sizeFacet.map((f) => f.value));
 
     return {
@@ -65,9 +67,9 @@ export class CatalogService {
       totalPages: Math.ceil(total / q.pageSize),
       facets: {
         sizes: sizeFacet.sort((a, b) => sizeOrder.indexOf(a.value) - sizeOrder.indexOf(b.value)),
-        colors: facet(facetSource.variants.map((v) => ({ productId: v.productId, value: v.color }))).sort(
-          (a, b) => a.value.localeCompare(b.value),
-        ),
+        colors: facet(
+          facetSource.variants.map((v) => ({ productId: v.productId, value: v.color })),
+        ).sort((a, b) => a.value.localeCompare(b.value)),
         priceCents: {
           min: facetSource.price._min.priceCents,
           max: facetSource.price._max.priceCents,
@@ -110,7 +112,9 @@ export class CatalogService {
 
   async categoryTree(): Promise<CategoryNode[]> {
     const rows = await this.repo.listCategories();
-    const nodes = new Map(rows.map((r) => [r.id, { slug: r.slug, name: r.name, children: [] as CategoryNode[] }]));
+    const nodes = new Map(
+      rows.map((r) => [r.id, { slug: r.slug, name: r.name, children: [] as CategoryNode[] }]),
+    );
     const roots: CategoryNode[] = [];
     for (const r of rows) {
       const node = nodes.get(r.id)!;

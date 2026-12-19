@@ -23,6 +23,7 @@ export type CartAction =
   | { type: 'add'; item: CartItem; quantity: number }
   | { type: 'setQuantity'; variantId: string; quantity: number }
   | { type: 'remove'; variantId: string }
+  | { type: 'replace'; cart: Cart }
   | { type: 'clear' };
 
 export const emptyCart: Cart = { lines: [], subtotalCents: 0 };
@@ -60,6 +61,12 @@ export function cartReducer(cart: Cart, action: CartAction): Cart {
       );
     case 'remove':
       return withTotals(cart.lines.filter((l) => l.variantId !== action.variantId));
+    case 'replace':
+      // Re-validate: stored data may be stale or tampered with.
+      return action.cart.lines.reduce(
+        (c, l) => cartReducer(c, { type: 'add', item: l, quantity: l.quantity }),
+        emptyCart,
+      );
     case 'clear':
       return emptyCart;
   }

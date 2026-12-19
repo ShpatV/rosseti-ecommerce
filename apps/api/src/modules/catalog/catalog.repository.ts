@@ -104,7 +104,14 @@ export class CatalogRepository {
         category: { select: { slug: true, name: true } },
         images: { select: { url: true, alt: true }, orderBy: { position: 'asc' } },
         variants: {
-          select: { id: true, sku: true, size: true, color: true, priceCents: true, stockQty: true },
+          select: {
+            id: true,
+            sku: true,
+            size: true,
+            color: true,
+            priceCents: true,
+            stockQty: true,
+          },
         },
       },
     });

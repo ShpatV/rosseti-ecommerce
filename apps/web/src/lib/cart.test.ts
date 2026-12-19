@@ -36,4 +36,13 @@ describe('cartReducer', () => {
 
     expect(cart.subtotalCents).toBe(4980);
   });
+
+  it('replaces the whole cart (hydration is idempotent)', () => {
+    const stored = cartReducer(emptyCart, { type: 'add', item, quantity: 2 });
+    let cart = cartReducer(emptyCart, { type: 'replace', cart: stored });
+    cart = cartReducer(cart, { type: 'replace', cart: stored });
+
+    expect(cart.lines[0]?.quantity).toBe(2);
+    expect(cart.subtotalCents).toBe(4980);
+  });
 });
