@@ -19,6 +19,11 @@ x-api-env: &api-env
   # Product photos on a volume shared by the api replicas. For production set
   # MEDIA_STORAGE=s3 with the R2 bucket (see apps/api/.env.example).
   MEDIA_DIR: /app/media
+  # Order emails go to the local Mailpit inbox (http://localhost:8025).
+  # Production: any SMTP provider, e.g. smtp://user:pass@smtp.example.com:587
+  SMTP_URL: ${SMTP_URL:-smtp://mailpit:1025}
+  SHOP_URL: ${SHOP_URL:-http://localhost:8080}
+  SHOP_NOTIFY_EMAIL: ${SHOP_NOTIFY_EMAIL:-orders@rosseti-ks.com}
 
 services:
   postgres:
@@ -76,6 +81,12 @@ services:
     environment:
       INTERNAL_API_URL: http://api:4000
     deploy: { replicas: 2 }
+    restart: unless-stopped
+
+  # Local test inbox for order emails: http://localhost:8025 (nothing is really sent).
+  mailpit:
+    image: axllent/mailpit:v1.35
+    ports: ['8025:8025']
     restart: unless-stopped
 
   lb:

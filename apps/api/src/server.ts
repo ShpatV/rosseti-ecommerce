@@ -3,7 +3,7 @@ import { loadConfig } from './config/env.js';
 import { createPrismaClient } from './db/client.js';
 import { bypassesRls } from './db/rls.js';
 import { PgBossPublisher, startBoss } from './jobs/queue.js';
-import { registerJobHandlers } from './jobs/handlers.js';
+import { createNotificationService, registerJobHandlers } from './jobs/handlers.js';
 
 const config = loadConfig();
 const prisma = createPrismaClient(config.DATABASE_URL, { max: config.DATABASE_POOL_MAX });
@@ -14,7 +14,8 @@ if (await bypassesRls(prisma)) {
     'DATABASE_URL connects with a role that bypasses Row Level Security. Use rosseti_app outside local setup.',
   );
 }
-if (config.RUN_JOBS_IN_API) await registerJobHandlers(boss, prisma, app.log);
+if (config.RUN_JOBS_IN_API)
+  await registerJobHandlers(boss, createNotificationService(config, prisma, app.log), app.log);
 
 // Graceful shutdown: stop taking traffic, finish in-flight requests, close pools.
 // Lets rolling deploys replace replicas with zero dropped requests.

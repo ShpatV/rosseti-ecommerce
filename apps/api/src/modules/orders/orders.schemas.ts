@@ -27,6 +27,8 @@ export const checkoutBodySchema = z.strictObject({
   /** Discount code as typed by the shopper. */
   code: z.string().trim().min(1).max(40).optional(),
   paymentMethod: z.enum(['COD', 'CARD_POS']),
+  /** Storefront language, so emails reach the shopper in it. */
+  locale: z.enum(['en', 'sq']).optional(),
   customer: z.strictObject({
     name: trimmed(120),
     phone: z

@@ -1,3 +1,4 @@
+import type { Locale } from '@/i18n/config';
 import { api } from './api';
 import { cartReducer, emptyCart, type Cart } from './cart';
 
@@ -74,6 +75,7 @@ export function placeOrder(
   form: CheckoutFormValues,
   idempotencyKey: string,
   code?: string | null,
+  locale: Locale = 'en',
 ) {
   const email = form.email.trim();
   return api<PlacedOrder>('/v1/orders', {
@@ -83,6 +85,7 @@ export function placeOrder(
       items: toItems(cart),
       ...(code ? { code } : {}),
       paymentMethod: form.paymentMethod,
+      locale,
       customer: {
         name: form.name.trim(),
         phone: form.phone.trim(),
