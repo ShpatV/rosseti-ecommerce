@@ -57,6 +57,76 @@ export interface AdminCategory {
   imageUrl: string | null;
 }
 
+export type OrderStatus =
+  'PENDING_PAYMENT' | 'CONFIRMED' | 'PAID' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
+
+export interface AdminOrderSummary {
+  id: string;
+  orderNumber: string;
+  status: OrderStatus;
+  paymentMethod: 'COD' | 'CARD_POS';
+  totalCents: number;
+  customerName: string;
+  customerPhone: string;
+  shippingCity: string;
+  itemCount: number;
+  createdAt: string;
+}
+
+export interface AdminOrder {
+  id: string;
+  orderNumber: string;
+  status: OrderStatus;
+  paymentMethod: 'COD' | 'CARD_POS';
+  subtotalCents: number;
+  discountCents: number;
+  deliveryCents: number;
+  totalCents: number;
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string | null;
+  shippingAddress: string;
+  shippingCity: string;
+  createdAt: string;
+  updatedAt: string;
+  items: {
+    id: string;
+    variantId: string;
+    productName: string;
+    sku: string;
+    size: string;
+    color: string;
+    quantity: number;
+    unitPriceCents: number;
+  }[];
+  nextStatuses: OrderStatus[];
+  history: {
+    from: OrderStatus | null;
+    to: OrderStatus | null;
+    note: string | null;
+    actor: string | null;
+    at: string;
+  }[];
+}
+
+export interface InventoryRow {
+  id: string;
+  sku: string;
+  size: string;
+  color: string;
+  stockQty: number;
+  productId: string;
+  productName: string;
+  productStatus: ProductStatus;
+}
+
+export interface Paged<T> {
+  items: T[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
 const json = (method: string, body: unknown): RequestInit => ({
   method,
   body: JSON.stringify(body),
@@ -85,6 +155,23 @@ export const adminApi = {
     api<AdminVariant>(
       `/v1/admin/variants/${variantId}/stock-adjustments`,
       json('POST', { delta, reason }),
+    ),
+
+  listOrders: (params: URLSearchParams) =>
+    api<Paged<AdminOrderSummary> & { counts: Record<OrderStatus, number> }>(
+      `/v1/admin/orders?${params}`,
+      { cache: 'no-store' },
+    ),
+  getOrder: (id: string) => api<AdminOrder>(`/v1/admin/orders/${id}`, { cache: 'no-store' }),
+  changeOrderStatus: (id: string, status: OrderStatus, note?: string) =>
+    api<AdminOrder>(
+      `/v1/admin/orders/${id}/status`,
+      json('POST', note ? { status, note } : { status }),
+    ),
+  listInventory: (params: URLSearchParams) =>
+    api<Paged<InventoryRow> & { counts: { all: number; low: number; out: number } }>(
+      `/v1/admin/inventory?${params}`,
+      { cache: 'no-store' },
     ),
 
   listCategories: () => api<AdminCategory[]>('/v1/admin/categories', { cache: 'no-store' }),

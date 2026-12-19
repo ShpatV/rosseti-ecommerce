@@ -31,6 +31,17 @@ export class InventoryRepository {
     }
   }
 
+  /** Puts reserved stock back (cancelled order). Same lock order as reserve. */
+  async release(tx: TransactionClient, lines: StockLine[]): Promise<void> {
+    const ordered = [...lines].sort((a, b) => (a.variantId < b.variantId ? -1 : 1));
+    for (const line of ordered) {
+      await tx.productVariant.updateMany({
+        where: { id: line.variantId },
+        data: { stockQty: { increment: line.quantity } },
+      });
+    }
+  }
+
   /**
    * Manual stock change (restock, damage, recount). Same guarantee as reserve:
    * one conditional UPDATE, so it can race with checkouts and never go below 0.

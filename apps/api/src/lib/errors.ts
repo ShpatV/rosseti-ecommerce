@@ -51,6 +51,11 @@ export class AccountLockedError extends AppError {
   }
 }
 
+export class InvalidTransitionError extends AppError {
+  readonly statusCode = 409;
+  readonly code = 'INVALID_TRANSITION';
+}
+
 export class BadRequestError extends AppError {
   readonly statusCode = 400;
   readonly code = 'BAD_REQUEST';
