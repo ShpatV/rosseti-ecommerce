@@ -16,6 +16,9 @@ x-api-env: &api-env
   TRUST_PROXY: 'true'
   DELIVERY_FEE_CENTS: ${DELIVERY_FEE_CENTS:-0}
   FREE_DELIVERY_FROM_CENTS: ${FREE_DELIVERY_FROM_CENTS:-0}
+  # Product photos on a volume shared by the api replicas. For production set
+  # MEDIA_STORAGE=s3 with the R2 bucket (see apps/api/.env.example).
+  MEDIA_DIR: /app/media
 
 services:
   postgres:
@@ -45,6 +48,7 @@ services:
   api:
     build: { context: ., dockerfile: apps/api/Dockerfile, target: runtime }
     environment: *api-env
+    volumes: [media:/app/media]
     depends_on:
       migrate: { condition: service_completed_successfully }
     deploy: { replicas: 2 }
@@ -83,3 +87,4 @@ services:
 
 volumes:
   pgdata:
+  media:

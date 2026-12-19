@@ -25,10 +25,12 @@
     "staff:create:prod": "node dist/db/create-staff-cli.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1194.0",
     "@fastify/cookie": "^11.1.6",
     "@fastify/cors": "^11.4.3",
     "@fastify/helmet": "^13.2.1",
     "@fastify/jwt": "^10.2.9",
+    "@fastify/multipart": "^10.1.10",
     "@fastify/rate-limit": "^11.3.0",
     "@fastify/sensible": "^6.0.8",
     "@node-rs/argon2": "^2.2.2",
@@ -39,6 +41,7 @@
     "pg": "^8.23.1",
     "pg-boss": "^12.43.0",
     "pino": "^10.4.0",
+    "sharp": "^0.35.6",
     "zod": "^4.6.7"
   },
   "devDependencies": {

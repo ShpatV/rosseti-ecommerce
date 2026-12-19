@@ -3,6 +3,15 @@ import helmet from '@fastify/helmet';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
 import type { AppConfig } from '../config/env.js';
+/** Custom header required for multipart uploads (forces a CORS preflight cross-site). */
+export const UPLOAD_HEADER = 'x-rks-upload';
+
+declare module 'fastify' {
+  interface FastifyContextConfig {
+    /** Route accepts multipart/form-data (with the upload header). */
+    multipart?: boolean;
+  }
+}
 
 export const securityPlugin = fp<{ config: AppConfig }>(async (app, { config }) => {
   // API only serves JSON, so the strictest CSP is fine.
@@ -26,7 +35,13 @@ export const securityPlugin = fp<{ config: AppConfig }>(async (app, { config }) 
       req.headers['transfer-encoding'] !== undefined;
     if (!hasBody || req.method === 'GET' || req.method === 'HEAD') return;
     const type = (req.headers['content-type'] ?? '').split(';')[0]?.trim().toLowerCase();
-    if (type !== 'application/json') {
+    // File uploads: only on routes that opt in, and only with a custom header,
+    // which a cross-site form cannot send without a CORS preflight.
+    const uploadOk =
+      type === 'multipart/form-data' &&
+      req.routeOptions.config?.multipart === true &&
+      req.headers[UPLOAD_HEADER] === '1';
+    if (type !== 'application/json' && !uploadOk) {
       return reply
         .code(415)
         .send({ code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Request body must be application/json' });
