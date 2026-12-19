@@ -123,27 +123,30 @@ model Customer {
 }
 
 model Order {
-  id              String        @id @default(uuid()) @db.Uuid
-  customerId      String?       @db.Uuid // null for guest checkout
-  number          Int           @unique @default(autoincrement()) // shown as RKS-<number>
+  id              String         @id @default(uuid()) @db.Uuid
+  customerId      String?        @db.Uuid // null for guest checkout
+  number          Int            @unique @default(autoincrement()) // shown as RKS-<number>
   status          OrderStatus
   paymentMethod   PaymentMethod
   subtotalCents   Int // sum of line totals
-  discountCents   Int           @default(0)
-  deliveryCents   Int           @default(0)
+  discountCents   Int            @default(0)
+  deliveryCents   Int            @default(0)
   totalCents      Int // subtotal - discount + delivery
-  idempotencyKey  String?       @unique @db.Uuid // client retry key: one order per submit
-  promotionId     String?       @db.Uuid
+  idempotencyKey  String?        @unique @db.Uuid // client retry key: one order per submit
+  promotionId     String?        @db.Uuid
   promotionCode   String? // code as applied, kept even if the promotion is deleted
   customerName    String
   customerPhone   String
   customerEmail   String?
   shippingAddress String
   shippingCity    String
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-  customer        Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
-  promotion       Promotion?    @relation(fields: [promotionId], references: [id], onDelete: SetNull)
+  /// Language the shopper checked out in ("en" | "sq"); emails use it.
+  locale          String         @default("en") @db.VarChar(5)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  notifications   Notification[]
+  customer        Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  promotion       Promotion?     @relation(fields: [promotionId], references: [id], onDelete: SetNull)
   items           OrderItem[]
 
   @@index([status, createdAt])
@@ -253,4 +256,23 @@ model Promotion {
   orders           Order[]
 
   @@index([active, code])
+}
+
+enum NotificationKind {
+  ORDER_CONFIRMATION
+  SHOP_NEW_ORDER
+  ORDER_SHIPPED
+  ORDER_DELIVERED
+  ORDER_CANCELLED
+}
+
+/// One row per email sent for an order event, so a retried job never sends twice.
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  orderId   String           @db.Uuid
+  kind      NotificationKind
+  createdAt DateTime         @default(now())
+  order     Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, kind])
 }

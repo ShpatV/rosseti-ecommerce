@@ -116,6 +116,7 @@ describe('CheckoutForm', () => {
     const body = JSON.parse(String((init as RequestInit).body));
     expect(body).toMatchObject({
       paymentMethod: 'COD',
+      locale: 'en',
       items: [{ variantId: quote.lines[0]!.variantId, quantity: 2 }],
       customer: { name: 'Arta Krasniqi', phone: '+383 44 123 456', city: 'Prishtinë' },
     });

@@ -39,7 +39,7 @@ type TextField = Exclude<keyof CheckoutFormValues, 'paymentMethod'>;
  * attempt, so a retry after a dropped connection cannot create a second order.
  */
 export function CheckoutForm() {
-  const { t, href } = useI18n();
+  const { t, href, locale } = useI18n();
   const router = useRouter();
   const { cart, ready, clear, promoCode } = useCart();
   const { quote } = useQuote();
@@ -118,7 +118,7 @@ export function CheckoutForm() {
     }
     setSubmitting(true);
     try {
-      const order = await placeOrder(cart, values, idempotencyKey.current, promoCode);
+      const order = await placeOrder(cart, values, idempotencyKey.current, promoCode, locale);
       sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order));
       clear();
       router.push(href('/checkout/confirmation'));

@@ -2,7 +2,7 @@ import pino from 'pino';
 import { loadConfig } from './config/env.js';
 import { createPrismaClient } from './db/client.js';
 import { startBoss } from './jobs/queue.js';
-import { registerJobHandlers } from './jobs/handlers.js';
+import { createNotificationService, registerJobHandlers } from './jobs/handlers.js';
 
 /**
  * Optional standalone worker. Not needed by default: the API runs the same
@@ -13,7 +13,7 @@ const config = loadConfig();
 const log = pino({ level: config.LOG_LEVEL });
 const prisma = createPrismaClient(config.DATABASE_URL, { max: 5 });
 const boss = await startBoss(config.DATABASE_URL);
-await registerJobHandlers(boss, prisma, log);
+await registerJobHandlers(boss, createNotificationService(config, prisma, log), log);
 log.info('worker started');
 
 async function shutdown() {

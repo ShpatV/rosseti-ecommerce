@@ -60,6 +60,13 @@ const envSchema = z
     S3_BUCKET: z.string().optional(),
     S3_ACCESS_KEY_ID: z.string().optional(),
     S3_SECRET_ACCESS_KEY: z.string().optional(),
+    /** Order emails. Unset: emails are only logged (no contents). Locally: Mailpit. */
+    SMTP_URL: z.string().url().optional(),
+    MAIL_FROM: z.string().default('Rosseti <orders@rosseti-ks.com>'),
+    /** Where new-order alerts go (unset = no alert). */
+    SHOP_NOTIFY_EMAIL: z.email().optional(),
+    /** Public storefront URL, for links in emails. */
+    SHOP_URL: z.string().url().default('http://localhost:3000'),
     TRUST_PROXY: z
       .enum(['true', 'false'])
       .default('false')

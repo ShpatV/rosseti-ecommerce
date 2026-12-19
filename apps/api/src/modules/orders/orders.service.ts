@@ -230,6 +230,7 @@ export class OrderService {
             customerName: input.customer.name,
             customerPhone: input.customer.phone,
             customerEmail: input.customer.email ?? null,
+            locale: input.locale ?? 'en',
             shippingAddress: input.customer.address,
             shippingCity: input.customer.city,
             items: { create: items },
