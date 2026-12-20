@@ -106,4 +106,20 @@ export async function registerJobHandlers(
   });
   // Upsert: every process registers the same schedule; pg-boss runs it once.
   await boss.schedule(JOBS.stockDigest, STOCK_DIGEST_CRON, null, { tz: SHOP_TIME_ZONE });
+
+  await boss.work<{ customerId: string }>(JOBS.customerWelcome, async ([job]) => {
+    if (!job) return;
+    await notifications.welcome(job.data.customerId);
+    log.info({ customerId: job.data.customerId }, 'customer.welcome processed');
+  });
+
+  await boss.work<{ customerId: string; token: string }>(
+    JOBS.customerPasswordReset,
+    async ([job]) => {
+      if (!job) return;
+      await notifications.passwordReset(job.data.customerId, job.data.token);
+      // Never log the token.
+      log.info({ customerId: job.data.customerId }, 'customer.password-reset processed');
+    },
+  );
 }

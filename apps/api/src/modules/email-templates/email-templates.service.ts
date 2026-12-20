@@ -8,6 +8,7 @@ import {
   PLACEHOLDERS,
   defaultTexts,
   renderOrderEmail,
+  renderAccountEmail,
   renderRewardEmail,
   type CustomerEmailKind,
   type EmailOrder,
@@ -127,6 +128,12 @@ export class EmailTemplatesService implements EmailCustomizations {
     override: Partial<RenderOptions> = {},
   ): Promise<RenderedEmail> {
     const opts = { ...(await this.resolve(kind, locale)), ...override };
+    if (kind === 'WELCOME' || kind === 'PASSWORD_RESET') {
+      return renderAccountEmail(kind, { customerName: 'Arta Krasniqi', locale }, this.shopUrl, {
+        ...opts,
+        resetToken: 'sample',
+      });
+    }
     if (kind === 'LOYALTY_REWARD') {
       return renderRewardEmail(
         {

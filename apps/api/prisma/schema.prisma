@@ -117,9 +117,27 @@ model Customer {
   failedLogins Int       @default(0)
   lockedUntil  DateTime?
   lastLoginAt  DateTime?
+  /// Storefront language at sign-up ('en' | 'sq'), used for account emails.
+  locale       String    @default("en")
+  /// Set when the welcome email is claimed, so a retried job never sends twice.
+  welcomedAt   DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   orders       Order[]
+  resetTokens  PasswordResetToken[]
+}
+
+/// One-hour, single-use password reset link. Only the SHA-256 of the token is stored.
+model PasswordResetToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  customerId String    @db.Uuid
+  customer   Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([customerId])
 }
 
 model Order {

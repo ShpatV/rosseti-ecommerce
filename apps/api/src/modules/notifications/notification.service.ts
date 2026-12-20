@@ -6,6 +6,7 @@ import { AlertsRepository } from '../alerts/alerts.repository.js';
 import { LOW_STOCK_THRESHOLD } from '../catalog/catalog.schemas.js';
 import type { AlertSettings } from '../settings/settings.schemas.js';
 import {
+  renderAccountEmail,
   renderOrderEmail,
   renderStockDigest,
   renderRewardEmail,
@@ -84,6 +85,66 @@ export class NotificationService {
     if (!this.opts.emails) return;
     const m = await this.opts.emails.renderSample(kind, locale);
     await this.mailer.send({ to, ...m, subject: `[Test] ${m.subject}` });
+  }
+
+  /** Welcome email after sign-up. Claimed via welcomedAt, so it goes out once. */
+  async welcome(customerId: string): Promise<void> {
+    const c = await this.system(async (tx) => {
+      const claimed = await tx.customer.updateMany({
+        where: { id: customerId, welcomedAt: null },
+        data: { welcomedAt: new Date() },
+      });
+      if (claimed.count === 0) return null;
+      return tx.customer.findUnique({
+        where: { id: customerId },
+        select: { email: true, name: true, locale: true },
+      });
+    });
+    if (!c) return;
+    const locale: Locale = c.locale === 'sq' ? 'sq' : 'en';
+    const { enabled, ...custom } = await this.custom('WELCOME', locale);
+    if (!enabled) return; // switched off in the email builder
+    try {
+      await this.mailer.send({
+        to: c.email,
+        ...renderAccountEmail(
+          'WELCOME',
+          { customerName: c.name, locale },
+          this.opts.shopUrl,
+          custom,
+        ),
+      });
+    } catch (err) {
+      await this.system((tx) =>
+        tx.customer.update({ where: { id: customerId }, data: { welcomedAt: null } }),
+      );
+      throw err;
+    }
+  }
+
+  /**
+   * Password reset link. Always sent (it cannot be switched off); a retry may
+   * send it twice, which is harmless because the token is single-use.
+   */
+  async passwordReset(customerId: string, token: string): Promise<void> {
+    const c = await this.system((tx) =>
+      tx.customer.findUnique({
+        where: { id: customerId },
+        select: { email: true, name: true, locale: true },
+      }),
+    );
+    if (!c) return;
+    const locale: Locale = c.locale === 'sq' ? 'sq' : 'en';
+    const { texts, look, shop } = await this.custom('PASSWORD_RESET', locale);
+    await this.mailer.send({
+      to: c.email,
+      ...renderAccountEmail('PASSWORD_RESET', { customerName: c.name, locale }, this.opts.shopUrl, {
+        texts,
+        look,
+        shop,
+        resetToken: token,
+      }),
+    });
   }
 
   async orderCreated(orderId: string): Promise<void> {

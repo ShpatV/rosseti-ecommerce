@@ -1,7 +1,13 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { idParams } from '../admin/admin-catalog.schemas.js';
 import type { CustomersService } from './customers.service.js';
-import { loginSchema, registerSchema, updateProfileSchema } from './customers.schemas.js';
+import {
+  forgotPasswordSchema,
+  loginSchema,
+  registerSchema,
+  resetPasswordSchema,
+  updateProfileSchema,
+} from './customers.schemas.js';
 
 export const customerRoutes =
   (
@@ -28,6 +34,19 @@ export const customerRoutes =
     app.post('/auth/login', limited, async (req, reply) => {
       const { email, password } = loginSchema.parse(req.body);
       const profile = await customers.login(email, password);
+      reply.setCustomerCookie(profile.id, maxAge);
+      return profile;
+    });
+
+    // Same answer whether or not the email has an account.
+    app.post('/auth/password/forgot', limited, async (req, reply) => {
+      await customers.forgotPassword(forgotPasswordSchema.parse(req.body).email);
+      return reply.code(202).send({ ok: true });
+    });
+
+    app.post('/auth/password/reset', limited, async (req, reply) => {
+      const { token, password } = resetPasswordSchema.parse(req.body);
+      const profile = await customers.resetPassword(token, password);
       reply.setCustomerCookie(profile.id, maxAge);
       return profile;
     });

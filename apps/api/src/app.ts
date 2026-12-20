@@ -198,7 +198,7 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
     { prefix: '/v1/admin' },
   );
   await app.register(
-    customerRoutes(new CustomersService(prisma, new CustomersRepository()), {
+    customerRoutes(new CustomersService(prisma, new CustomersRepository(), jobs), {
       loginRateLimitMax: config.LOGIN_RATE_LIMIT_MAX,
       sessionDays: config.CUSTOMER_SESSION_DAYS,
     }),

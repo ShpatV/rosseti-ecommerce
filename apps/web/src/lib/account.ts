@@ -51,8 +51,16 @@ const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.strin
 export const accountApi = {
   login: (email: string, password: string) =>
     api<CustomerProfile>('/v1/auth/login', post({ email, password })),
-  register: (body: { name: string; email: string; password: string; phone?: string }) =>
-    api<CustomerProfile>('/v1/auth/register', post(body)),
+  register: (body: {
+    name: string;
+    email: string;
+    password: string;
+    phone?: string;
+    locale?: 'en' | 'sq';
+  }) => api<CustomerProfile>('/v1/auth/register', post(body)),
+  forgotPassword: (email: string) => api<{ ok: true }>('/v1/auth/password/forgot', post({ email })),
+  resetPassword: (token: string, password: string) =>
+    api<CustomerProfile>('/v1/auth/password/reset', post({ token, password })),
   logout: () => api<void>('/v1/auth/logout', post({})),
   /** Who is signed in, without a 401 for guests. */
   session: () =>

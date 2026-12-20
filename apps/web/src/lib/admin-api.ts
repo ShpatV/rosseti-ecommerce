@@ -251,7 +251,13 @@ export interface CreatedReward {
 }
 
 export type CustomerEmailKind =
-  'ORDER_CONFIRMATION' | 'ORDER_SHIPPED' | 'ORDER_DELIVERED' | 'ORDER_CANCELLED' | 'LOYALTY_REWARD';
+  | 'ORDER_CONFIRMATION'
+  | 'ORDER_SHIPPED'
+  | 'ORDER_DELIVERED'
+  | 'ORDER_CANCELLED'
+  | 'LOYALTY_REWARD'
+  | 'WELCOME'
+  | 'PASSWORD_RESET';
 export type EmailDesign = 'classic' | 'minimal' | 'bold';
 
 export interface EmailLook {

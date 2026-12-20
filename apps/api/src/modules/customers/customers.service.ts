@@ -1,12 +1,21 @@
+import { createHash, randomBytes } from 'node:crypto';
 import type { PrismaClient, TransactionClient } from '../../db/client.js';
+import { JOBS, type JobPublisher } from '../../jobs/queue.js';
 import { setRlsContext } from '../../db/rls.js';
-import { AccountLockedError, NotFoundError, UnauthorizedError } from '../../lib/errors.js';
+import {
+  AccountLockedError,
+  InvalidResetLinkError,
+  NotFoundError,
+  UnauthorizedError,
+} from '../../lib/errors.js';
 import { dummyHash, hashPassword, verifyPassword } from '../auth/password.js';
 import { formatOrderNumber } from '../orders/orders.schemas.js';
 import type { CustomersRepository } from './customers.repository.js';
 import type { RegisterInput, UpdateProfileInput } from './customers.schemas.js';
 
 const INVALID = 'Invalid email or password';
+export const RESET_LINK_MINUTES = 60;
+const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 
 /**
  * Shopper accounts. Sign-up and sign-in run as the trusted system role;
@@ -16,6 +25,7 @@ export class CustomersService {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly repo: CustomersRepository,
+    private readonly jobs: JobPublisher,
   ) {}
 
   private asSystem<T>(fn: (tx: TransactionClient) => Promise<T>) {
@@ -34,7 +44,44 @@ export class CustomersService {
 
   async register(input: RegisterInput) {
     const hash = await hashPassword(input.password);
-    return this.asSystem((tx) => this.repo.create(tx, input, hash));
+    return this.asSystem(async (tx) => {
+      const profile = await this.repo.create(tx, input, hash);
+      await this.jobs.publish(tx, JOBS.customerWelcome, { customerId: profile.id });
+      return profile;
+    });
+  }
+
+  /**
+   * Emails a one-hour reset link if the address has an account. The caller
+   * answers the same either way, so the form cannot be used to find accounts.
+   * The raw token only travels in the job (to the email); the table keeps its hash.
+   */
+  async forgotPassword(email: string): Promise<void> {
+    await this.asSystem(async (tx) => {
+      const user = await this.repo.findByEmail(tx, email);
+      if (!user) return;
+      const token = randomBytes(32).toString('base64url');
+      await this.repo.createResetToken(
+        tx,
+        user.id,
+        sha256(token),
+        new Date(Date.now() + RESET_LINK_MINUTES * 60_000),
+      );
+      await this.jobs.publish(tx, JOBS.customerPasswordReset, { customerId: user.id, token });
+    });
+  }
+
+  /** Sets a new password from a reset link and returns the profile to sign in. */
+  async resetPassword(token: string, password: string) {
+    const hash = await hashPassword(password);
+    const id = await this.asSystem(async (tx) => {
+      const customerId = await this.repo.consumeResetToken(tx, sha256(token));
+      if (!customerId) return null;
+      await this.repo.setPassword(tx, customerId, hash);
+      return customerId;
+    });
+    if (!id) throw new InvalidResetLinkError();
+    return this.profile(id);
   }
 
   async login(email: string, password: string) {

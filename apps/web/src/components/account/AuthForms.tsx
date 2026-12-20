@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
@@ -12,7 +13,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Sign in or create an account, then go back where the shopper was heading. */
 export function AuthForms() {
-  const { t, href } = useI18n();
+  const { t, href, locale } = useI18n();
   const router = useRouter();
   const next = useSearchParams().get('next');
   const [mode, setMode] = useState<Mode>('signin');
@@ -49,6 +50,7 @@ export function AuthForms() {
           name: values.name.trim(),
           email: values.email.trim(),
           password: values.password,
+          locale,
         });
       }
       router.push(safeNext(next, href('/account')));
@@ -138,6 +140,11 @@ export function AuthForms() {
             maxLength: 200,
           },
           mode === 'register' ? t.account.passwordHint : undefined,
+        )}
+        {mode === 'signin' && (
+          <Link href={href('/forgot-password')} className={styles.forgot}>
+            {t.account.forgotLink}
+          </Link>
         )}
         {failure && (
           <p role="alert" className={styles.alert}>
