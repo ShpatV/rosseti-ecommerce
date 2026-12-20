@@ -13,6 +13,9 @@ import { EmailTemplatesService } from './modules/email-templates/email-templates
 import { adminInvoiceRoutes, customerInvoiceRoutes } from './modules/invoices/invoice.routes.js';
 import { InvoiceService } from './modules/invoices/invoice.service.js';
 import { LoyaltyRepository } from './modules/loyalty/loyalty.repository.js';
+import { AlertsRepository } from './modules/alerts/alerts.repository.js';
+import { adminAlertRoutes } from './modules/alerts/alerts.routes.js';
+import { AlertsService } from './modules/alerts/alerts.service.js';
 import { adminLoyaltyRoutes } from './modules/loyalty/loyalty.routes.js';
 import { LoyaltyService } from './modules/loyalty/loyalty.service.js';
 import { SettingsRepository } from './modules/settings/settings.repository.js';
@@ -151,6 +154,13 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
         jobs,
         emailTemplates,
       ),
+      requireStaff,
+    ),
+    { prefix: '/v1/admin' },
+  );
+  await app.register(
+    adminAlertRoutes(
+      new AlertsService(prisma, new AlertsRepository(), new LoyaltyRepository(), settings),
       requireStaff,
     ),
     { prefix: '/v1/admin' },

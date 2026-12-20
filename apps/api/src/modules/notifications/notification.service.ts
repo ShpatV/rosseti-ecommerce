@@ -2,8 +2,12 @@ import type { Prisma, PrismaClient } from '../../db/client.js';
 import { setRlsContext } from '../../db/rls.js';
 import { formatOrderNumber } from '../orders/orders.schemas.js';
 import type { Mailer } from './mailer.js';
+import { AlertsRepository } from '../alerts/alerts.repository.js';
+import { LOW_STOCK_THRESHOLD } from '../catalog/catalog.schemas.js';
+import type { AlertSettings } from '../settings/settings.schemas.js';
 import {
   renderOrderEmail,
+  renderStockDigest,
   renderRewardEmail,
   type CustomerEmailKind,
   type EmailKind,
@@ -15,6 +19,12 @@ import type {
   EmailCustomizations,
   ResolvedEmail,
 } from '../email-templates/email-templates.service.js';
+
+/** Where shop alert settings come from (the settings service in the app). */
+export interface AlertSource {
+  alertSettings(): Promise<AlertSettings>;
+  lowStockThreshold(): Promise<number>;
+}
 
 const STATUS_EMAIL: Partial<Record<string, EmailKind>> = {
   SHIPPED: 'ORDER_SHIPPED',
@@ -31,8 +41,38 @@ export class NotificationService {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly mailer: Mailer,
-    private readonly opts: { shopUrl: string; shopEmail?: string; emails?: EmailCustomizations },
+    private readonly opts: {
+      shopUrl: string;
+      shopEmail?: string;
+      emails?: EmailCustomizations;
+      alerts?: AlertSource;
+    },
   ) {}
+
+  /** Who gets shop alerts (admin setting, else SHOP_NOTIFY_EMAIL) and which are on. */
+  private async alertPolicy() {
+    const a = await this.opts.alerts?.alertSettings();
+    return {
+      to: a?.notifyEmail || this.opts.shopEmail || null,
+      newOrderEmail: a?.newOrderEmail ?? true,
+      stockDigest: a?.stockDigest ?? true,
+    };
+  }
+
+  /** Morning email listing sold-out and low sizes; nothing is sent when stock is fine. */
+  async stockDigest(): Promise<void> {
+    const policy = await this.alertPolicy();
+    if (!policy.to || !policy.stockDigest) return;
+    const lowStockAt = (await this.opts.alerts?.lowStockThreshold()) ?? LOW_STOCK_THRESHOLD;
+    const stock = await this.system((tx) => new AlertsRepository().stock(tx, lowStockAt, 30));
+    if (stock.low + stock.out === 0) return;
+    // Fixed English text, in the shop's email look.
+    const { look, shop } = await this.custom('ORDER_CONFIRMATION', 'en');
+    await this.mailer.send({
+      to: policy.to,
+      ...renderStockDigest(stock, this.opts.shopUrl, { look, shop }),
+    });
+  }
 
   /** Admin wording, look and on/off for one email; built-ins when none is wired. */
   private async custom(kind: CustomerEmailKind, locale: Locale): Promise<ResolvedEmail> {
@@ -50,7 +90,8 @@ export class NotificationService {
     const order = await this.load(orderId);
     if (!order) return;
     if (order.email) await this.deliver('ORDER_CONFIRMATION', order.email, order.data);
-    if (this.opts.shopEmail) await this.deliver('SHOP_NEW_ORDER', this.opts.shopEmail, order.data);
+    const shop = await this.alertPolicy();
+    if (shop.to && shop.newOrderEmail) await this.deliver('SHOP_NEW_ORDER', shop.to, order.data);
   }
 
   async statusChanged(orderId: string, to: string): Promise<void> {

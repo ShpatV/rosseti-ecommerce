@@ -77,3 +77,18 @@ export const shopProfileSchema = z.strictObject({
   facebook: httpUrl,
 });
 export type ShopProfileInput = z.infer<typeof shopProfileSchema>;
+
+/** Shop alert emails. No recipient = the address in SHOP_NOTIFY_EMAIL. */
+export const alertSettingsSchema = z.strictObject({
+  notifyEmail: z.email().max(254).nullable().default(null),
+  /** "New order RKS-…" email to the shop on every order. */
+  newOrderEmail: z.boolean().default(true),
+  /** Morning email listing sold-out and low sizes (only when there are any). */
+  stockDigest: z.boolean().default(true),
+});
+export type AlertSettings = z.infer<typeof alertSettingsSchema>;
+export const DEFAULT_ALERT_SETTINGS: AlertSettings = {
+  notifyEmail: null,
+  newOrderEmail: true,
+  stockDigest: true,
+};

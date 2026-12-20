@@ -5,6 +5,7 @@ import type { PrismaClient } from '../db/client.js';
 import { LogMailer, SmtpMailer } from '../modules/notifications/mailer.js';
 import { NotificationService } from '../modules/notifications/notification.service.js';
 import { JOBS } from './queue.js';
+import { SHOP_TIME_ZONE } from '../modules/reports/reports.schemas.js';
 import { AuditRepository } from '../modules/audit/audit.repository.js';
 import { EmailTemplatesRepository } from '../modules/email-templates/email-templates.repository.js';
 import { EmailTemplatesService } from '../modules/email-templates/email-templates.service.js';
@@ -50,8 +51,12 @@ export function createNotificationService(
     shopUrl: config.SHOP_URL,
     shopEmail: config.SHOP_NOTIFY_EMAIL,
     emails,
+    alerts: settings,
   });
 }
+
+/** The morning stock email: 08:00 shop time, every day. */
+export const STOCK_DIGEST_CRON = '0 8 * * *';
 
 /**
  * Background job handlers. They run inside the API process by default
@@ -94,4 +99,11 @@ export async function registerJobHandlers(
       log.info({ kind: job.data.kind, locale: job.data.locale }, 'email.test processed');
     },
   );
+
+  await boss.work(JOBS.stockDigest, async () => {
+    await notifications.stockDigest();
+    log.info('stock.digest processed');
+  });
+  // Upsert: every process registers the same schedule; pg-boss runs it once.
+  await boss.schedule(JOBS.stockDigest, STOCK_DIGEST_CRON, null, { tz: SHOP_TIME_ZONE });
 }

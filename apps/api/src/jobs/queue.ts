@@ -6,6 +6,7 @@ export const JOBS = {
   orderStatusChanged: 'order.status-changed',
   loyaltyReward: 'loyalty.reward',
   emailTest: 'email.test',
+  stockDigest: 'stock.digest',
 } as const;
 
 export type JobName = (typeof JOBS)[keyof typeof JOBS];

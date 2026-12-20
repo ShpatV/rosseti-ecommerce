@@ -1,7 +1,11 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { RequireStaff } from '../auth/guards.js';
 import type { SettingsService } from './settings.service.js';
-import { shopProfileSchema, updateSettingsSchema } from './settings.schemas.js';
+import {
+  alertSettingsSchema,
+  shopProfileSchema,
+  updateSettingsSchema,
+} from './settings.schemas.js';
 
 export const publicSettingsRoutes =
   (settings: SettingsService): FastifyPluginAsync =>
@@ -55,5 +59,14 @@ export const adminSettingsRoutes =
 
     app.put('/settings/shop', { preHandler: requireStaff('ADMIN') }, async (req) =>
       settings.saveShop(req.staff!, shopProfileSchema.parse(req.body)),
+    );
+
+    // Who gets shop alert emails, and which ones.
+    app.get('/settings/alerts', { preHandler: requireStaff('ADMIN') }, async () =>
+      settings.alertSettings(),
+    );
+
+    app.put('/settings/alerts', { preHandler: requireStaff('ADMIN') }, async (req) =>
+      settings.saveAlertSettings(req.staff!, alertSettingsSchema.parse(req.body)),
     );
   };
