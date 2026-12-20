@@ -137,7 +137,9 @@ model Customer {
   email        String    @unique // stored lower-case
   name         String
   phone        String?
-  passwordHash String? // argon2id; null for guest-created records
+  passwordHash String? // argon2id; null for guest-created records and Google-only accounts
+  /// Google account id ("sub"), set on the first Google sign-in. Stays the same if the Gmail address changes.
+  googleSub    String?   @unique
   address      String? // default delivery address, prefills checkout
   city         String?
   failedLogins Int       @default(0)

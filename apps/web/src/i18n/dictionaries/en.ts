@@ -197,6 +197,9 @@ export const en = {
     NOT_ELIGIBLE: 'This personal code works only with the phone number it was sent to.',
   },
   account: {
+    continueWithGoogle: 'Continue with Google',
+    orEmail: 'or with email',
+    googleFailed: 'Google sign-in did not work. Please try again or use your email.',
     forgotLink: 'Forgot password?',
     forgotTitle: 'Reset your password',
     forgotIntro:

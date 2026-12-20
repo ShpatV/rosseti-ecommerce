@@ -56,6 +56,28 @@ export class CustomersRepository {
     }
   }
 
+  findByGoogleSub(tx: TransactionClient, googleSub: string) {
+    return tx.customer.findUnique({ where: { googleSub } });
+  }
+
+  linkGoogle(tx: TransactionClient, id: string, googleSub: string) {
+    return tx.customer.update({
+      where: { id },
+      data: { googleSub, failedLogins: 0, lockedUntil: null, lastLoginAt: new Date() },
+    });
+  }
+
+  /** A shopper who signed up with Google: no password until they set one by reset link. */
+  createFromGoogle(
+    tx: TransactionClient,
+    input: { email: string; name: string; googleSub: string; locale: string },
+  ) {
+    return tx.customer.create({
+      data: { ...input, passwordHash: null, lastLoginAt: new Date() },
+      select: profileSelect,
+    });
+  }
+
   recordSuccess(tx: TransactionClient, id: string) {
     return tx.customer.update({
       where: { id },

@@ -350,3 +350,24 @@ select:hover:not(:disabled) {
 #main {
   min-height: calc(100svh - var(--header-height));
 }
+
+/* Browser autofill paints saved emails/passwords pale blue. Keep the field's own
+   colours instead (a huge inset shadow is the only way to cover Chrome's fill). */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--color-ink);
+  caret-color: var(--color-ink);
+  box-shadow: 0 0 0 1000px var(--color-surface) inset;
+  transition: background-color 9999s ease-out 0s;
+}
+input:autofill {
+  box-shadow: 0 0 0 1000px var(--color-surface) inset;
+}
+
+::placeholder {
+  color: var(--color-ink-muted);
+  opacity: 0.7;
+}

@@ -112,4 +112,25 @@ describe('AuthForms', () => {
     const [, init] = fetchMock.mock.calls[0]!;
     expect(JSON.parse(String(init!.body)).locale).toBe('en');
   });
+
+  it('offers Google when it is set up, returning to the wanted page', () => {
+    search = new URLSearchParams('next=/account/orders');
+    render(<AuthForms google />);
+    const link = screen.getByRole('link', { name: /continue with google/i });
+    const url = new URL(link.getAttribute('href')!);
+    expect(url.pathname).toBe('/v1/auth/google/start');
+    expect(url.searchParams.get('next')).toBe('/account/orders');
+    expect(url.searchParams.get('locale')).toBe('en');
+  });
+
+  it('hides Google when it is not set up', () => {
+    render(<AuthForms />);
+    expect(screen.queryByRole('link', { name: /google/i })).not.toBeInTheDocument();
+  });
+
+  it('says so when Google sign-in did not work', () => {
+    search = new URLSearchParams('error=google');
+    render(<AuthForms google />);
+    expect(screen.getByRole('alert')).toHaveTextContent(/google sign-in did not work/i);
+  });
 });

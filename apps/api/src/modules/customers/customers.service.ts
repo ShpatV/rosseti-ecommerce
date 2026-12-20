@@ -11,6 +11,7 @@ import {
 import { dummyHash, hashPassword, verifyPassword } from '../auth/password.js';
 import { formatOrderNumber } from '../orders/orders.schemas.js';
 import type { CustomersRepository } from './customers.repository.js';
+import type { GoogleProfile } from './google.js';
 import type { RegisterInput, UpdateProfileInput } from './customers.schemas.js';
 
 const INVALID = 'Invalid email or password';
@@ -97,6 +98,37 @@ export class CustomersService {
     }
     await this.asSystem((tx) => this.repo.recordSuccess(tx, user.id));
     return this.profile(user.id);
+  }
+
+  /**
+   * Signs in with a Google account Google has verified. Found by Google id
+   * first; otherwise the account with the same (verified) email is linked, so
+   * earlier orders stay with the shopper; otherwise a new account is created.
+   */
+  async signInWithGoogle(profile: GoogleProfile, locale: string) {
+    if (!profile.emailVerified) throw new UnauthorizedError('Google email is not verified');
+    const email = profile.email.trim().toLowerCase();
+    const id = await this.asSystem(async (tx) => {
+      const known = await this.repo.findByGoogleSub(tx, profile.sub);
+      if (known) {
+        await this.repo.recordSuccess(tx, known.id);
+        return known.id;
+      }
+      const byEmail = await this.repo.findByEmail(tx, email);
+      if (byEmail) {
+        await this.repo.linkGoogle(tx, byEmail.id, profile.sub);
+        return byEmail.id;
+      }
+      const created = await this.repo.createFromGoogle(tx, {
+        email,
+        name: profile.name.trim().slice(0, 120) || email,
+        googleSub: profile.sub,
+        locale,
+      });
+      await this.jobs.publish(tx, JOBS.customerWelcome, { customerId: created.id });
+      return created.id;
+    });
+    return this.profile(id);
   }
 
   /** Current session version, or null if the account no longer exists. */
