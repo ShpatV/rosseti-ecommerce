@@ -5,6 +5,7 @@ import type { JobPublisher } from '../../jobs/queue.js';
 import { JOBS } from '../../jobs/queue.js';
 import type { StaffActor } from '../admin/admin-orders.service.js';
 import type { AuditRepository } from '../audit/audit.repository.js';
+import type { EmailCustomizations } from '../email-templates/email-templates.service.js';
 import { rewardMessage } from '../notifications/templates.js';
 import type { SettingsService } from '../settings/settings.service.js';
 import type { LoyaltyRepository } from './loyalty.repository.js';
@@ -27,6 +28,7 @@ export class LoyaltyService {
     private readonly settings: SettingsService,
     private readonly audit: AuditRepository,
     private readonly jobs: JobPublisher,
+    private readonly emails?: EmailCustomizations,
   ) {}
 
   private asStaff<T>(actor: StaffActor, fn: (tx: TransactionClient) => Promise<T>) {
@@ -66,7 +68,11 @@ export class LoyaltyService {
     }
   }
 
-  private tryCreate(actor: StaffActor, input: CreateRewardInput) {
+  private async tryCreate(actor: StaffActor, input: CreateRewardInput) {
+    const custom = {
+      en: await this.emails?.resolve('LOYALTY_REWARD', 'en'),
+      sq: await this.emails?.resolve('LOYALTY_REWARD', 'sq'),
+    };
     return this.asStaff(actor, async (tx) => {
       const last = await this.repo.latestOrder(tx, input.phoneKey);
       if (!last) throw new NotFoundError('No orders for this phone number');
@@ -98,14 +104,18 @@ export class LoyaltyService {
         customerName: last.customerName,
         email,
         emailQueued: !!emailTo,
-        message: rewardMessage({
-          code: promotion.code,
-          type: input.type,
-          value: input.value,
-          endsAt: promotion.endsAt,
-          customerName: last.customerName,
-          locale,
-        }),
+        message: rewardMessage(
+          {
+            code: promotion.code,
+            type: input.type,
+            value: input.value,
+            endsAt: promotion.endsAt,
+            customerName: last.customerName,
+            locale,
+          },
+          custom[locale]?.texts,
+          custom[locale]?.shop,
+        ),
       };
     });
   }

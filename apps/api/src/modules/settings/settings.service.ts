@@ -3,7 +3,18 @@ import type { AuditRepository } from '../audit/audit.repository.js';
 import type { Actor } from '../admin/admin-catalog.service.js';
 import type { DeliveryPolicy } from '../orders/orders.schemas.js';
 import type { SettingsRepository } from './settings.repository.js';
-import type { Settings, StoreSettings, UpdateSettingsInput } from './settings.schemas.js';
+import {
+  shopProfileSchema,
+  type Settings,
+  type ShopProfileInput,
+  type StoreSettings,
+  type UpdateSettingsInput,
+} from './settings.schemas.js';
+import {
+  DEFAULT_EMAIL_LOOK,
+  emailLookSchema,
+  type EmailLookSettings,
+} from '../email-templates/email-templates.schemas.js';
 
 /**
  * Shop settings edited in the admin. Read fresh on every quote and checkout
@@ -44,6 +55,48 @@ export class SettingsService {
         },
       });
       return saved;
+    });
+  }
+
+  /** null until an admin fills in the shop details. */
+  async shop(): Promise<ShopProfileInput | null> {
+    const raw = await this.repo.findSection(this.prisma, 'shopProfile');
+    const parsed = shopProfileSchema.safeParse(raw);
+    return parsed.success ? parsed.data : null;
+  }
+
+  async emailLook(): Promise<EmailLookSettings> {
+    const raw = await this.repo.findSection(this.prisma, 'emailLook');
+    const parsed = emailLookSchema.safeParse(raw);
+    return parsed.success ? parsed.data : DEFAULT_EMAIL_LOOK;
+  }
+
+  saveShop(actor: Actor, input: ShopProfileInput) {
+    return this.saveSection(actor, 'shopProfile', input, 'settings.shop');
+  }
+
+  saveEmailLook(actor: Actor, input: EmailLookSettings) {
+    return this.saveSection(actor, 'emailLook', input, 'email.look');
+  }
+
+  private saveSection<T extends object>(
+    actor: Actor,
+    field: 'shopProfile' | 'emailLook',
+    value: T,
+    action: string,
+  ): Promise<T> {
+    return this.prisma.$transaction(async (tx) => {
+      const current = (await this.repo.findForUpdate(tx)) ?? this.defaults;
+      const clean = JSON.parse(JSON.stringify(value));
+      await this.repo.saveSection(tx, field, clean, current);
+      await this.audit.record(tx, {
+        actorId: actor.id,
+        action,
+        entity: 'StoreSettings',
+        entityId: '1',
+        data: clean,
+      });
+      return value;
     });
   }
 }

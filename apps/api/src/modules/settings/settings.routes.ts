@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { RequireStaff } from '../auth/guards.js';
 import type { SettingsService } from './settings.service.js';
-import { updateSettingsSchema } from './settings.schemas.js';
+import { shopProfileSchema, updateSettingsSchema } from './settings.schemas.js';
 
 export const publicSettingsRoutes =
   (settings: SettingsService): FastifyPluginAsync =>
@@ -10,6 +10,12 @@ export const publicSettingsRoutes =
     app.get('/settings/delivery', async (_req, reply) => {
       reply.header('cache-control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
       return settings.delivery();
+    });
+
+    // Contact details for the footer and contact page.
+    app.get('/settings/shop', async (_req, reply) => {
+      reply.header('cache-control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+      return (await settings.shop()) ?? { name: 'Rosseti' };
     });
   };
 
@@ -27,5 +33,13 @@ export const adminSettingsRoutes =
     // Prices are money: only admins change them.
     app.put('/settings', { preHandler: requireStaff('ADMIN') }, async (req) =>
       settings.update(req.staff!, updateSettingsSchema.parse(req.body)),
+    );
+
+    app.get('/settings/shop', { preHandler: requireStaff('ADMIN', 'STAFF') }, async () =>
+      settings.shop(),
+    );
+
+    app.put('/settings/shop', { preHandler: requireStaff('ADMIN') }, async (req) =>
+      settings.saveShop(req.staff!, shopProfileSchema.parse(req.body)),
     );
   };

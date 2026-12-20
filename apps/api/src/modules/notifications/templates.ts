@@ -7,6 +7,59 @@
 export type Locale = 'en' | 'sq';
 export type EmailKind =
   'ORDER_CONFIRMATION' | 'SHOP_NEW_ORDER' | 'ORDER_SHIPPED' | 'ORDER_DELIVERED' | 'ORDER_CANCELLED';
+type OrderCustomerKind = Exclude<EmailKind, 'SHOP_NEW_ORDER'>;
+/** Emails the admin can reword (the shop's own alert stays fixed, in English). */
+export const CUSTOMER_EMAIL_KINDS = [
+  'ORDER_CONFIRMATION',
+  'ORDER_SHIPPED',
+  'ORDER_DELIVERED',
+  'ORDER_CANCELLED',
+  'LOYALTY_REWARD',
+] as const;
+export type CustomerEmailKind = (typeof CUSTOMER_EMAIL_KINDS)[number];
+
+/** Admin-editable words of one email. Plain text with {placeholders}; never HTML. */
+export interface EmailTexts {
+  subject: string;
+  body: string;
+}
+
+export const EMAIL_DESIGNS = ['classic', 'minimal', 'bold'] as const;
+export type EmailDesign = (typeof EMAIL_DESIGNS)[number];
+
+export interface EmailLook {
+  design: EmailDesign;
+  /** #rrggbb, used for buttons (and the header in "bold"). */
+  accentColor: string;
+  /** Extra line above the footer, e.g. "Free alterations in store." */
+  footerNote?: string | null;
+}
+
+export interface ShopProfile {
+  name: string;
+  address?: string | null;
+  city?: string | null;
+  phone?: string | null;
+  email?: string | null;
+}
+
+export interface RenderOptions {
+  texts?: EmailTexts;
+  look?: EmailLook;
+  shop?: ShopProfile;
+}
+
+const ORDER_PLACEHOLDERS = ['name', 'order', 'total', 'shop'] as const;
+/** What each email may use; the admin editor lists these and the API rejects others. */
+export const PLACEHOLDERS: Record<CustomerEmailKind, readonly string[]> = {
+  ORDER_CONFIRMATION: ORDER_PLACEHOLDERS,
+  ORDER_SHIPPED: ORDER_PLACEHOLDERS,
+  ORDER_DELIVERED: ORDER_PLACEHOLDERS,
+  ORDER_CANCELLED: ORDER_PLACEHOLDERS,
+  LOYALTY_REWARD: ['name', 'offer', 'code', 'until', 'shop'],
+};
+
+export const DEFAULT_LOOK: EmailLook = { design: 'classic', accentColor: '#141414' };
 
 export interface EmailOrder {
   id: string;
@@ -55,23 +108,58 @@ const escapeHtml = (s: string) =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
   );
 
+const DEFAULT_TEXTS: Record<Locale, Record<CustomerEmailKind, EmailTexts>> = {
+  en: {
+    ORDER_CONFIRMATION: {
+      subject: 'Order {order} confirmed',
+      body: 'Thank you, {name}. We have your order and will call you to confirm delivery.',
+    },
+    ORDER_SHIPPED: {
+      subject: 'Order {order} is on its way',
+      body: 'Good news, {name}: your order has left the shop. The courier will call before delivery.',
+    },
+    ORDER_DELIVERED: {
+      subject: 'Order {order} delivered',
+      body: 'Your order has been delivered. We hope you enjoy it, {name}.',
+    },
+    ORDER_CANCELLED: {
+      subject: 'Order {order} cancelled',
+      body: 'Your order has been cancelled, {name}. If this is unexpected, reply to this email or call us.',
+    },
+    LOYALTY_REWARD: {
+      subject: 'A thank-you from {shop}: {offer}',
+      body: 'Thank you for shopping with {shop}, {name}. Here is {offer} on your next order with code {code}{until}. Use it at checkout with this phone number.',
+    },
+  },
+  sq: {
+    ORDER_CONFIRMATION: {
+      subject: 'Porosia {order} u konfirmua',
+      body: 'Faleminderit, {name}. E morëm porosinë tuaj dhe do t’ju telefonojmë për të konfirmuar dërgesën.',
+    },
+    ORDER_SHIPPED: {
+      subject: 'Porosia {order} është në rrugë',
+      body: 'Lajm i mirë, {name}: porosia juaj u nis. Korrieri do t’ju telefonojë para dorëzimit.',
+    },
+    ORDER_DELIVERED: {
+      subject: 'Porosia {order} u dorëzua',
+      body: 'Porosia juaj u dorëzua. Shpresojmë t’ju pëlqejë, {name}.',
+    },
+    ORDER_CANCELLED: {
+      subject: 'Porosia {order} u anulua',
+      body: 'Porosia juaj u anulua, {name}. Nëse nuk e prisnit, përgjigjuni këtij emaili ose na telefononi.',
+    },
+    LOYALTY_REWARD: {
+      subject: 'Një falënderim nga {shop}: {offer}',
+      body: 'Faleminderit që blini te {shop}, {name}. Për porosinë e radhës keni {offer} me kodin {code}{until}. Përdoreni në pagesë me këtë numër telefoni.',
+    },
+  },
+};
+
+export const defaultTexts = (kind: CustomerEmailKind, locale: Locale): EmailTexts =>
+  DEFAULT_TEXTS[locale][kind];
+
 const COPY = {
   en: {
-    subject: {
-      ORDER_CONFIRMATION: 'Order {n} confirmed',
-      ORDER_SHIPPED: 'Order {n} is on its way',
-      ORDER_DELIVERED: 'Order {n} delivered',
-      ORDER_CANCELLED: 'Order {n} cancelled',
-    },
-    lead: {
-      ORDER_CONFIRMATION:
-        'Thank you, {name}. We have your order and will call you to confirm delivery.',
-      ORDER_SHIPPED:
-        'Good news, {name}: your order has left the shop. The courier will call before delivery.',
-      ORDER_DELIVERED: 'Your order has been delivered. We hope you enjoy it, {name}.',
-      ORDER_CANCELLED:
-        'Your order has been cancelled, {name}. If this is unexpected, reply to this email or call us.',
-    },
     subtotal: 'Subtotal',
     discount: 'Discount',
     delivery: 'Delivery',
@@ -81,23 +169,11 @@ const COPY = {
     deliverTo: 'Delivering to',
     view: 'View your order',
     footer: 'Rosseti · Albi Mall, Kati III · Prishtina, Kosovo',
+    shopCta: 'Shop now',
+    until: ', valid until {date}',
+    off: '{v} off',
   },
   sq: {
-    subject: {
-      ORDER_CONFIRMATION: 'Porosia {n} u konfirmua',
-      ORDER_SHIPPED: 'Porosia {n} është në rrugë',
-      ORDER_DELIVERED: 'Porosia {n} u dorëzua',
-      ORDER_CANCELLED: 'Porosia {n} u anulua',
-    },
-    lead: {
-      ORDER_CONFIRMATION:
-        'Faleminderit, {name}. E morëm porosinë tuaj dhe do t’ju telefonojmë për të konfirmuar dërgesën.',
-      ORDER_SHIPPED:
-        'Lajm i mirë, {name}: porosia juaj u nis. Korrieri do t’ju telefonojë para dorëzimit.',
-      ORDER_DELIVERED: 'Porosia juaj u dorëzua. Shpresojmë t’ju pëlqejë, {name}.',
-      ORDER_CANCELLED:
-        'Porosia juaj u anulua, {name}. Nëse nuk e prisnit, përgjigjuni këtij emaili ose na telefononi.',
-    },
     subtotal: 'Nëntotali',
     discount: 'Zbritja',
     delivery: 'Dërgesa',
@@ -107,6 +183,9 @@ const COPY = {
     deliverTo: 'Dërgohet te',
     view: 'Shikoni porosinë',
     footer: 'Rosseti · Albi Mall, Kati III · Prishtinë, Kosovë',
+    shopCta: 'Blini tani',
+    until: ', i vlefshëm deri më {date}',
+    off: '{v} zbritje',
   },
 } as const;
 
@@ -130,14 +209,48 @@ function lines(o: EmailOrder, c: (typeof COPY)[Locale]) {
   return { rows, totals, total: [c.total, formatEuros(o.totalCents)] as const };
 }
 
-function layout(lang: Locale, title: string, body: string, footer: string) {
-  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(title)}</title></head>
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+function footerLine(lang: Locale, shop?: ShopProfile) {
+  if (!shop) return COPY[lang].footer;
+  const place = [shop.address, shop.city].filter(Boolean).join(', ');
+  return [shop.name, place, shop.phone, shop.email].filter(Boolean).join(' · ');
+}
+
+/** Paragraphs of admin text: escaped, line breaks kept. */
+const paragraph = (text: string) =>
+  `<p style="margin:0;font-size:15px;line-height:1.5">${escapeHtml(text).replace(/\r?\n/g, '<br>')}</p>`;
+
+function layout(lang: Locale, title: string, body: string, opts: RenderOptions = {}) {
+  const look = opts.look ?? DEFAULT_LOOK;
+  const accent = HEX.test(look.accentColor) ? look.accentColor : DEFAULT_LOOK.accentColor;
+  const brand = escapeHtml(opts.shop?.name?.toUpperCase() || 'ROSSETI');
+  const note = look.footerNote
+    ? `<p style="margin:0 0 8px;font-size:13px;color:#55514a">${escapeHtml(look.footerNote)}</p>`
+    : '';
+  const footer = `${note}${escapeHtml(footerLine(lang, opts.shop))}`;
+  const head = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(title)}</title></head>`;
+  if (look.design === 'minimal') {
+    return `${head}
+<body style="margin:0;background:#ffffff;font-family:Helvetica,Arial,sans-serif;color:#141414">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
+<tr><td style="padding:8px 0 16px;border-bottom:2px solid ${accent};font-size:15px;letter-spacing:4px;font-weight:600">${brand}</td></tr>
+<tr><td style="padding:24px 0">${body}</td></tr>
+<tr><td style="padding:16px 0;font-size:12px;color:#77736b">${footer}</td></tr>
+</table></td></tr></table></body></html>`;
+  }
+  const header =
+    look.design === 'bold'
+      ? `<tr><td align="center" style="padding:28px 32px;background:${accent};color:#ffffff;font-size:22px;letter-spacing:6px;font-weight:600">${brand}</td></tr>`
+      : `<tr><td style="padding:28px 32px;border-bottom:1px solid #e6e2da;font-size:22px;letter-spacing:6px;font-weight:600">${brand}</td></tr>`;
+  return `${head}
 <body style="margin:0;background:#f4f2ee;font-family:Helvetica,Arial,sans-serif;color:#141414">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f2ee"><tr><td align="center" style="padding:32px 16px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff">
-<tr><td style="padding:28px 32px;border-bottom:1px solid #e6e2da;font-size:22px;letter-spacing:6px;font-weight:600">ROSSETI</td></tr>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff${look.design === 'classic' ? `;border-top:3px solid ${accent}` : ''}">
+${header}
 <tr><td style="padding:28px 32px">${body}</td></tr>
-<tr><td style="padding:20px 32px;border-top:1px solid #e6e2da;font-size:12px;color:#77736b">${escapeHtml(footer)}</td></tr>
+<tr><td style="padding:20px 32px;border-top:1px solid #e6e2da;font-size:12px;color:#77736b">${footer}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -176,11 +289,25 @@ function orderText(o: EmailOrder, c: (typeof COPY)[Locale]) {
   ].join('\n');
 }
 
-const button = (href: string, label: string) =>
-  `<p style="margin:24px 0 0"><a href="${escapeHtml(href)}" style="display:inline-block;padding:12px 20px;background:#141414;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:1px;text-transform:uppercase">${escapeHtml(label)}</a></p>`;
+const accentOf = (opts: RenderOptions) => {
+  const a = opts.look?.accentColor;
+  return a && HEX.test(a) ? a : DEFAULT_LOOK.accentColor;
+};
 
-export function renderOrderEmail(kind: EmailKind, o: EmailOrder, shopUrl: string): RenderedEmail {
+const button = (href: string, label: string, accent: string) =>
+  `<p style="margin:24px 0 0"><a href="${escapeHtml(href)}" style="display:inline-block;padding:12px 20px;background:${accent};color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:1px;text-transform:uppercase">${escapeHtml(label)}</a></p>`;
+
+const heading = (text: string) =>
+  `<h1 style="margin:0 0 12px;font-size:20px;font-weight:500">${escapeHtml(text)}</h1>`;
+
+export function renderOrderEmail(
+  kind: EmailKind,
+  o: EmailOrder,
+  shopUrl: string,
+  opts: RenderOptions = {},
+): RenderedEmail {
   const base = shopUrl.replace(/\/$/, '');
+  const accent = accentOf(opts);
   if (kind === 'SHOP_NEW_ORDER') {
     const c = COPY.en;
     const subject = `New order ${o.orderNumber} · ${formatEuros(o.totalCents)}`;
@@ -189,25 +316,32 @@ export function renderOrderEmail(kind: EmailKind, o: EmailOrder, shopUrl: string
     const html = layout(
       'en',
       subject,
-      `<h1 style="margin:0 0 8px;font-size:20px;font-weight:500">${escapeHtml(subject)}</h1>
-<p style="margin:0;font-size:14px">${escapeHtml(who)}</p>${orderTable(o, c)}${button(link, 'Open in admin')}`,
-      c.footer,
+      `${heading(subject)}
+<p style="margin:0;font-size:14px">${escapeHtml(who)}</p>${orderTable(o, c)}${button(link, 'Open in admin', accent)}`,
+      opts,
     );
     return { subject, html, text: `${subject}\n${who}\n\n${orderText(o, c)}\n\n${link}` };
   }
 
   const c = COPY[o.locale];
-  const subject = fill(c.subject[kind], { n: o.orderNumber });
-  const lead = fill(c.lead[kind], { name: o.customerName });
+  const texts = opts.texts ?? defaultTexts(kind as OrderCustomerKind, o.locale);
+  const vars = {
+    name: o.customerName,
+    order: o.orderNumber,
+    total: formatEuros(o.totalCents),
+    shop: opts.shop?.name || 'Rosseti',
+  };
+  const subject = fill(texts.subject, vars);
+  const lead = fill(texts.body, vars);
   const link = o.hasAccount
     ? `${base}${o.locale === 'sq' ? '/sq' : ''}/account/orders/${o.id}`
     : undefined;
   const html = layout(
     o.locale,
     subject,
-    `<h1 style="margin:0 0 12px;font-size:20px;font-weight:500">${escapeHtml(subject)}</h1>
-<p style="margin:0;font-size:15px;line-height:1.5">${escapeHtml(lead)}</p>${orderTable(o, c)}${link ? button(link, c.view) : ''}`,
-    c.footer,
+    `${heading(subject)}
+${paragraph(lead)}${orderTable(o, c)}${link ? button(link, c.view, accent) : ''}`,
+    opts,
   );
   const text = [
     subject,
@@ -217,7 +351,8 @@ export function renderOrderEmail(kind: EmailKind, o: EmailOrder, shopUrl: string
     orderText(o, c),
     ...(link ? ['', `${c.view}: ${link}`] : []),
     '',
-    c.footer,
+    ...(opts.look?.footerNote ? [opts.look.footerNote] : []),
+    footerLine(o.locale, opts.shop),
   ].join('\n');
   return { subject, html, text };
 }
@@ -231,27 +366,8 @@ export interface RewardDetails {
   locale: Locale;
 }
 
-const REWARD_COPY = {
-  en: {
-    subject: 'A thank-you from Rosseti: {offer}',
-    message:
-      'Thank you for shopping with Rosseti, {name}. Here is {offer} on your next order with code {code}{until}. Use it at checkout with this phone number.',
-    until: ', valid until {date}',
-    off: '{v} off',
-    cta: 'Shop now',
-  },
-  sq: {
-    subject: 'Një falënderim nga Rosseti: {offer}',
-    message:
-      'Faleminderit që blini te Rosseti, {name}. Për porosinë e radhës keni {offer} me kodin {code}{until}. Përdoreni në pagesë me këtë numër telefoni.',
-    until: ', i vlefshëm deri më {date}',
-    off: '{v} zbritje',
-    cta: 'Blini tani',
-  },
-} as const;
-
 const rewardOffer = (r: RewardDetails) =>
-  fill(REWARD_COPY[r.locale].off, {
+  fill(COPY[r.locale].off, {
     v: r.type === 'PERCENT' ? `${r.value}%` : formatEuros(r.value),
   });
 
@@ -267,33 +383,46 @@ const shortDate = (d: Date) => {
   return `${get('day')}.${get('month')}.${get('year')}`;
 };
 
+const rewardVars = (r: RewardDetails, shop?: ShopProfile) => ({
+  name: r.customerName,
+  offer: rewardOffer(r),
+  code: r.code,
+  until: r.endsAt ? fill(COPY[r.locale].until, { date: shortDate(r.endsAt) }) : '',
+  shop: shop?.name || 'Rosseti',
+});
+
 /** Short text for SMS / Viber / WhatsApp, and the body of the reward email. */
-export function rewardMessage(r: RewardDetails): string {
-  const c = REWARD_COPY[r.locale];
-  return fill(c.message, {
-    name: r.customerName,
-    offer: rewardOffer(r),
-    code: r.code,
-    until: r.endsAt ? fill(c.until, { date: shortDate(r.endsAt) }) : '',
-  });
+export function rewardMessage(r: RewardDetails, texts?: EmailTexts, shop?: ShopProfile): string {
+  return fill((texts ?? defaultTexts('LOYALTY_REWARD', r.locale)).body, rewardVars(r, shop));
 }
 
-export function renderRewardEmail(r: RewardDetails, shopUrl: string): RenderedEmail {
-  const c = REWARD_COPY[r.locale];
-  const subject = fill(c.subject, { offer: rewardOffer(r) });
-  const body = rewardMessage(r);
+export function renderRewardEmail(
+  r: RewardDetails,
+  shopUrl: string,
+  opts: RenderOptions = {},
+): RenderedEmail {
+  const c = COPY[r.locale];
+  const texts = opts.texts ?? defaultTexts('LOYALTY_REWARD', r.locale);
+  const subject = fill(texts.subject, rewardVars(r, opts.shop));
+  const body = rewardMessage(r, texts, opts.shop);
   const link = `${shopUrl.replace(/\/$/, '')}${r.locale === 'sq' ? '/sq' : ''}/shop`;
   const html = layout(
     r.locale,
     subject,
-    `<h1 style="margin:0 0 12px;font-size:20px;font-weight:500">${escapeHtml(subject)}</h1>
-<p style="margin:0;font-size:15px;line-height:1.5">${escapeHtml(body)}</p>
-<p style="margin:20px 0 0;padding:14px;border:1px dashed #141414;text-align:center;font-size:20px;letter-spacing:3px;font-weight:600">${escapeHtml(r.code)}</p>${button(link, c.cta)}`,
-    COPY[r.locale].footer,
+    `${heading(subject)}
+${paragraph(body)}
+<p style="margin:20px 0 0;padding:14px;border:1px dashed #141414;text-align:center;font-size:20px;letter-spacing:3px;font-weight:600">${escapeHtml(r.code)}</p>${button(link, c.shopCta, accentOf(opts))}`,
+    opts,
   );
-  return {
+  const text = [
     subject,
-    html,
-    text: [subject, '', body, '', `${c.cta}: ${link}`, '', COPY[r.locale].footer].join('\n'),
-  };
+    '',
+    body,
+    '',
+    `${c.shopCta}: ${link}`,
+    '',
+    ...(opts.look?.footerNote ? [opts.look.footerNote] : []),
+    footerLine(r.locale, opts.shop),
+  ].join('\n');
+  return { subject, html, text };
 }
