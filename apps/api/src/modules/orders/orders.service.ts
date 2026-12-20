@@ -1,7 +1,7 @@
 import { phoneKey } from '../loyalty/loyalty.schemas.js';
 import type { PrismaClient } from '../../db/client.js';
 import type { InventoryRepository } from '../inventory/inventory.repository.js';
-import { InsufficientStockError } from '../../lib/errors.js';
+import { InsufficientStockError, PaymentMethodUnavailableError } from '../../lib/errors.js';
 import { setRlsContext } from '../../db/rls.js';
 import { JOBS, type JobPublisher } from '../../jobs/queue.js';
 import { LOW_STOCK_THRESHOLD } from '../catalog/catalog.schemas.js';
@@ -79,6 +79,10 @@ export class OrderService {
     private readonly promotions?: PromotionsService,
   ) {}
 
+  private lowStockThreshold() {
+    return this.delivery.lowStockThreshold?.() ?? Promise.resolve(LOW_STOCK_THRESHOLD);
+  }
+
   /** Current prices and availability for a browser-held bag. Read-only. */
   async quote(input: QuoteBody): Promise<Quote> {
     const lines = mergeLines(input.items);
@@ -102,6 +106,7 @@ export class OrderService {
     });
     const byId = new Map(variants.map((v) => [v.id, v]));
 
+    const lowStockAt = await this.lowStockThreshold();
     const quoted: QuoteLine[] = [];
     const unavailable: string[] = [];
     for (const l of lines) {
@@ -120,7 +125,7 @@ export class OrderService {
         quantity: l.quantity,
         unitPriceCents: v.priceCents ?? v.product.priceCents,
         available: v.stockQty > 0,
-        lowStock: v.stockQty > 0 && v.stockQty <= LOW_STOCK_THRESHOLD,
+        lowStock: v.stockQty > 0 && v.stockQty <= lowStockAt,
       });
     }
     const subtotalCents = quoted
@@ -181,7 +186,14 @@ export class OrderService {
   private async place(input: CheckoutInput, customerId?: string): Promise<CheckoutResult> {
     const lines = mergeLines(input.items);
     // Read before the transaction so checkout never holds two pool connections.
-    const delivery = await this.delivery.delivery();
+    const [delivery, methods] = await Promise.all([
+      this.delivery.delivery(),
+      this.delivery.paymentMethods?.(),
+    ]);
+    // Before any stock is reserved.
+    if (methods && !methods.includes(input.paymentMethod)) {
+      throw new PaymentMethodUnavailableError();
+    }
 
     return this.prisma.$transaction(
       async (tx) => {

@@ -278,6 +278,9 @@ export interface StoreSettings {
   /** 0 = no free-delivery threshold. */
   freeDeliveryFromCents: number;
   loyaltyMinOrders: number;
+  lowStockThreshold: number;
+  codEnabled: boolean;
+  cardOnDeliveryEnabled: boolean;
   /** null while the server's defaults are in use. */
   updatedAt: string | null;
 }
@@ -444,7 +447,12 @@ export const adminApi = {
 
   getSettings: () => api<StoreSettings>('/v1/admin/settings', { cache: 'no-store' }),
   saveSettings: (
-    body: Partial<Pick<StoreSettings, 'loyaltyMinOrders'>> &
+    body: Partial<
+      Pick<
+        StoreSettings,
+        'loyaltyMinOrders' | 'lowStockThreshold' | 'codEnabled' | 'cardOnDeliveryEnabled'
+      >
+    > &
       Pick<StoreSettings, 'deliveryFeeCents' | 'freeDeliveryFromCents'>,
   ) => api<StoreSettings>('/v1/admin/settings', json('PUT', body)),
 

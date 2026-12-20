@@ -6,6 +6,9 @@ const select = {
   deliveryFeeCents: true,
   freeDeliveryFromCents: true,
   loyaltyMinOrders: true,
+  lowStockThreshold: true,
+  codEnabled: true,
+  cardOnDeliveryEnabled: true,
   updatedAt: true,
 } as const;
 
@@ -17,7 +20,8 @@ export class SettingsRepository {
   /** Locks the row (if any) so concurrent saves audit a correct "before". */
   async findForUpdate(tx: TransactionClient) {
     const rows = await tx.$queryRaw<Settings[]>`
-      SELECT "deliveryFeeCents", "freeDeliveryFromCents", "loyaltyMinOrders" FROM "StoreSettings" WHERE id = ${SINGLETON} FOR UPDATE`;
+      SELECT "deliveryFeeCents", "freeDeliveryFromCents", "loyaltyMinOrders",
+             "lowStockThreshold", "codEnabled", "cardOnDeliveryEnabled" FROM "StoreSettings" WHERE id = ${SINGLETON} FOR UPDATE`;
     return rows[0] ?? null;
   }
 

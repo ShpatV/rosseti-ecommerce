@@ -18,7 +18,7 @@ import { LoyaltyService } from './modules/loyalty/loyalty.service.js';
 import { SettingsRepository } from './modules/settings/settings.repository.js';
 import { adminSettingsRoutes, publicSettingsRoutes } from './modules/settings/settings.routes.js';
 import { SettingsService } from './modules/settings/settings.service.js';
-import { DEFAULT_LOYALTY_MIN_ORDERS } from './modules/settings/settings.schemas.js';
+import { settingsDefaults } from './modules/settings/settings.schemas.js';
 import { OrderService } from './modules/orders/orders.service.js';
 import { InventoryRepository } from './modules/inventory/inventory.repository.js';
 import { catalogRoutes } from './modules/catalog/catalog.routes.js';
@@ -87,11 +87,12 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
     new AuditRepository(),
   );
   // Env delivery values are only defaults until an admin saves settings.
-  const settings = new SettingsService(prisma, new SettingsRepository(), new AuditRepository(), {
-    deliveryFeeCents: config.DELIVERY_FEE_CENTS,
-    freeDeliveryFromCents: config.FREE_DELIVERY_FROM_CENTS,
-    loyaltyMinOrders: DEFAULT_LOYALTY_MIN_ORDERS,
-  });
+  const settings = new SettingsService(
+    prisma,
+    new SettingsRepository(),
+    new AuditRepository(),
+    settingsDefaults(config),
+  );
   const orders = new OrderService(prisma, inventory, jobs, settings, promotions);
   const emailTemplates = new EmailTemplatesService(
     prisma,
@@ -101,7 +102,7 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
     jobs,
     config.SHOP_URL,
   );
-  const catalog = new CatalogService(new CatalogRepository(prisma));
+  const catalog = new CatalogService(new CatalogRepository(prisma), settings);
   const auth = new AuthService(new StaffRepository(prisma));
   const requireStaff = makeRequireStaff(app, auth);
   const adminCatalog = new AdminCatalogService(
@@ -117,6 +118,7 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
     new AuditRepository(),
     jobs,
     promotions,
+    settings,
   );
   const banners = new BannersService(prisma, new BannersRepository(prisma), new AuditRepository());
 
@@ -182,7 +184,7 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
   if (storage instanceof LocalMediaStorage) await app.register(localMediaRoutes(storage));
   await app.register(adminPromotionRoutes(promotions, requireStaff), { prefix: '/v1/admin' });
   await app.register(
-    adminReportRoutes(new ReportsService(prisma, new ReportsRepository()), requireStaff),
+    adminReportRoutes(new ReportsService(prisma, new ReportsRepository(), settings), requireStaff),
     { prefix: '/v1/admin' },
   );
   await app.register(

@@ -4,6 +4,14 @@ export const PRODUCT_SORTS = ['newest', 'price-asc', 'price-desc'] as const;
 export const MAX_PAGE_SIZE = 60;
 export const LOW_STOCK_THRESHOLD = 3;
 
+/** Where the current low-stock level comes from (admin settings in the app). */
+export interface StockPolicy {
+  lowStockThreshold(): Promise<number>;
+}
+
+export const lowStockOf = (policy?: StockPolicy) =>
+  policy?.lowStockThreshold() ?? Promise.resolve(LOW_STOCK_THRESHOLD);
+
 const stringList = z.preprocess(
   (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]),
   z.array(z.string().trim().min(1).max(30)).max(20),

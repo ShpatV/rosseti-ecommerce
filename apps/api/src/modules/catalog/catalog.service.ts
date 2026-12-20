@@ -1,6 +1,11 @@
 import { NotFoundError } from '../../lib/errors.js';
 import type { CatalogRepository } from './catalog.repository.js';
-import { LOW_STOCK_THRESHOLD, sortSizes, type ListProductsQuery } from './catalog.schemas.js';
+import {
+  lowStockOf,
+  sortSizes,
+  type ListProductsQuery,
+  type StockPolicy,
+} from './catalog.schemas.js';
 
 export interface Facet {
   value: string;
@@ -31,7 +36,10 @@ function facet(rows: { productId: string; value: string }[]): Facet[] {
  * (only available / lowStock), sizes in shopper order.
  */
 export class CatalogService {
-  constructor(private readonly repo: CatalogRepository) {}
+  constructor(
+    private readonly repo: CatalogRepository,
+    private readonly stock?: StockPolicy,
+  ) {}
 
   async listProducts(q: ListProductsQuery) {
     let categoryIds: string[] | undefined;
@@ -85,6 +93,7 @@ export class CatalogService {
     const p = await this.repo.findActiveBySlug(slug);
     if (!p) throw new NotFoundError('Product not found');
 
+    const lowStockAt = await lowStockOf(this.stock);
     const sizeOrder = sortSizes(unique(p.variants.map((v) => v.size)));
     const variants = [...p.variants]
       .sort(
@@ -98,7 +107,7 @@ export class CatalogService {
         color: v.color,
         priceCents: v.priceCents ?? p.priceCents,
         available: v.stockQty > 0,
-        lowStock: v.stockQty > 0 && v.stockQty <= LOW_STOCK_THRESHOLD,
+        lowStock: v.stockQty > 0 && v.stockQty <= lowStockAt,
       }));
 
     return {

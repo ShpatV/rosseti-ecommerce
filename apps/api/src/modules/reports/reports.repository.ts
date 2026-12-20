@@ -133,7 +133,7 @@ export class ReportsRepository {
       LIMIT 50000`;
   }
 
-  async operations(tx: TransactionClient) {
+  async operations(tx: TransactionClient, lowStockAt = LOW_STOCK_THRESHOLD) {
     const [orders] = await tx.$queryRaw<{ toShip: bigint; shipped: bigint; today: bigint }[]>`
       SELECT
         COUNT(*) FILTER (WHERE o."status" IN ('PENDING_PAYMENT', 'CONFIRMED', 'PAID')) AS "toShip",
@@ -144,7 +144,7 @@ export class ReportsRepository {
       FROM "Order" o`;
     const [stock] = await tx.$queryRaw<{ low: bigint; out: bigint }[]>`
       SELECT
-        COUNT(*) FILTER (WHERE v."stockQty" BETWEEN 1 AND ${LOW_STOCK_THRESHOLD}) AS low,
+        COUNT(*) FILTER (WHERE v."stockQty" BETWEEN 1 AND ${lowStockAt}) AS low,
         COUNT(*) FILTER (WHERE v."stockQty" = 0) AS out
       FROM "ProductVariant" v JOIN "Product" p ON p."id" = v."productId"
       WHERE p."status" <> 'ARCHIVED'`;

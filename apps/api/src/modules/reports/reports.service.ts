@@ -1,3 +1,4 @@
+import { lowStockOf, type StockPolicy } from '../catalog/catalog.schemas.js';
 import type { PrismaClient, TransactionClient } from '../../db/client.js';
 import { setRlsContext } from '../../db/rls.js';
 import { formatOrderNumber } from '../orders/orders.schemas.js';
@@ -24,6 +25,7 @@ export class ReportsService {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly repo: ReportsRepository,
+    private readonly stock?: StockPolicy,
   ) {}
 
   private read<T>(actor: StaffActor, fn: (tx: TransactionClient) => Promise<T>) {
@@ -85,6 +87,8 @@ export class ReportsService {
   }
 
   operations(actor: StaffActor) {
-    return this.read(actor, (tx) => this.repo.operations(tx));
+    return lowStockOf(this.stock).then((lowStockAt) =>
+      this.read(actor, (tx) => this.repo.operations(tx, lowStockAt)),
+    );
   }
 }

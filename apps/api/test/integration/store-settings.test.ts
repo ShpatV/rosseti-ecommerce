@@ -129,4 +129,78 @@ describe('store settings (delivery fee)', () => {
       expect(res.status, JSON.stringify(body)).toBe(400);
     }
   });
+
+  describe('checkout and stock options', () => {
+    const checkout = (variantId: string, paymentMethod: string) =>
+      request(app.server)
+        .post('/v1/orders')
+        .send({
+          items: [{ variantId, quantity: 1 }],
+          paymentMethod,
+          customer: {
+            name: 'Arta K',
+            phone: '+38344123456',
+            address: 'Rr. A 1',
+            city: 'Prishtina',
+          },
+        });
+    const save = (extra: object) =>
+      boss
+        .put('/v1/admin/settings')
+        .send({ deliveryFeeCents: 200, freeDeliveryFromCents: 5000, ...extra });
+
+    it('offers both payment methods by default, publicly', async () => {
+      const res = await request(app.server).get('/v1/settings/checkout');
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        feeCents: 200,
+        freeFromCents: 5000,
+        paymentMethods: ['COD', 'CARD_POS'],
+      });
+      expect(res.headers['cache-control']).toContain('s-maxage=60');
+    });
+
+    it('lets the admin switch card on delivery off, and checkout then refuses it', async () => {
+      const { variant } = await createProductWithVariant(prisma, { stockQty: 5, priceCents: 3000 });
+      expect((await save({ cardOnDeliveryEnabled: false })).status).toBe(200);
+
+      expect((await request(app.server).get('/v1/settings/checkout')).body.paymentMethods).toEqual([
+        'COD',
+      ]);
+      const refused = await checkout(variant.id, 'CARD_POS');
+      expect(refused.status).toBe(422);
+      expect(refused.body.code).toBe('PAYMENT_METHOD_UNAVAILABLE');
+      expect((await checkout(variant.id, 'COD')).status).toBe(201);
+      // Refused before any stock was reserved.
+      expect(
+        (await admin.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stockQty,
+      ).toBe(4);
+    });
+
+    it('never allows switching every payment method off', async () => {
+      const res = await save({ codEnabled: false, cardOnDeliveryEnabled: false });
+      expect(res.status).toBe(400);
+    });
+
+    it('uses the low-stock level from settings for shoppers and the inventory list', async () => {
+      const { product, variant } = await createProductWithVariant(prisma, {
+        stockQty: 5,
+        priceCents: 3000,
+      });
+      const lowOnPage = async () =>
+        (await request(app.server).get(`/v1/products/${product.slug}`)).body.variants[0].lowStock;
+      expect(await lowOnPage()).toBe(false);
+
+      await save({ lowStockThreshold: 5 });
+
+      expect(await lowOnPage()).toBe(true);
+      const quote = await request(app.server)
+        .post('/v1/cart/quote')
+        .send({ items: [{ variantId: variant.id, quantity: 1 }] });
+      expect(quote.body.lines[0].lowStock).toBe(true);
+      const inv = await clerk.get('/v1/admin/inventory?filter=low');
+      expect(inv.body.items.map((r: { id: string }) => r.id)).toContain(variant.id);
+      expect((await save({ lowStockThreshold: 0 })).status).toBe(400);
+    });
+  });
 });

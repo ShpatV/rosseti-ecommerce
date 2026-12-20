@@ -6,6 +6,7 @@ import { CartProvider } from '@/components/cart/CartProvider';
 import { isLocale } from '@/i18n/config';
 import { getCategoriesSafe } from '@/lib/catalog';
 import { getBanners } from '@/lib/banners';
+import { getShopProfileSafe } from '@/lib/shop';
 
 export default async function StorefrontLayout(props: {
   children: React.ReactNode;
@@ -13,16 +14,17 @@ export default async function StorefrontLayout(props: {
 }) {
   const { locale } = await props.params;
   if (!isLocale(locale)) notFound();
-  const [categories, announcements] = await Promise.all([
+  const [categories, announcements, shop] = await Promise.all([
     getCategoriesSafe(),
     getBanners('ANNOUNCEMENT'),
+    getShopProfileSafe(),
   ]);
   return (
     <CartProvider>
       <AnnouncementBar banners={announcements} locale={locale} />
       <SiteHeader categories={categories} locale={locale} />
       <main id="main">{props.children}</main>
-      <SiteFooter categories={categories} locale={locale} />
+      <SiteFooter categories={categories} locale={locale} shop={shop} />
     </CartProvider>
   );
 }

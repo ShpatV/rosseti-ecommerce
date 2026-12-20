@@ -4,6 +4,7 @@ import { InvalidTransitionError, NotFoundError } from '../../lib/errors.js';
 import { JOBS, type JobPublisher } from '../../jobs/queue.js';
 import type { AuditRepository } from '../audit/audit.repository.js';
 import type { InventoryRepository } from '../inventory/inventory.repository.js';
+import { lowStockOf, type StockPolicy } from '../catalog/catalog.schemas.js';
 import type { PromotionsService } from '../promotions/promotions.service.js';
 import { formatOrderNumber } from '../orders/orders.schemas.js';
 import type { AdminOrdersRepository } from './admin-orders.repository.js';
@@ -34,6 +35,7 @@ export class AdminOrdersService {
     private readonly audit: AuditRepository,
     private readonly jobs: JobPublisher,
     private readonly promotions?: PromotionsService,
+    private readonly stock?: StockPolicy,
   ) {}
 
   private asStaff<T>(actor: StaffActor, fn: (tx: TransactionClient) => Promise<T>) {
@@ -103,7 +105,7 @@ export class AdminOrdersService {
   }
 
   async listInventory(q: ListInventoryQuery) {
-    const { rows, total, counts } = await this.repo.listInventory(q);
+    const { rows, total, counts } = await this.repo.listInventory(q, await lowStockOf(this.stock));
     return {
       items: rows.map(({ product, ...v }) => ({
         ...v,

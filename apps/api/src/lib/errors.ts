@@ -78,3 +78,12 @@ export class ConflictError extends AppError {
   readonly statusCode = 409;
   readonly code = 'CONFLICT';
 }
+
+export class PaymentMethodUnavailableError extends AppError {
+  readonly statusCode = 422;
+  readonly code = 'PAYMENT_METHOD_UNAVAILABLE';
+
+  constructor() {
+    super('This payment method is not available right now');
+  }
+}

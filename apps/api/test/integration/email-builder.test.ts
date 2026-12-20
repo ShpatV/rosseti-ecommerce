@@ -17,6 +17,7 @@ import { EmailTemplatesRepository } from '../../src/modules/email-templates/emai
 import { EmailTemplatesService } from '../../src/modules/email-templates/email-templates.service.js';
 import { SettingsRepository } from '../../src/modules/settings/settings.repository.js';
 import { SettingsService } from '../../src/modules/settings/settings.service.js';
+import { settingsDefaults } from '../../src/modules/settings/settings.schemas.js';
 import { AuditRepository } from '../../src/modules/audit/audit.repository.js';
 
 const prisma = createTestPrisma();
@@ -70,11 +71,12 @@ describe('email builder', () => {
     boss = await loginAs(app, 'boss@rosseti-ks.com', PASSWORD);
     clerk = await loginAs(app, 'shop@rosseti-ks.com', PASSWORD);
     mailer = new FakeMailer();
-    const settings = new SettingsService(prisma, new SettingsRepository(), new AuditRepository(), {
-      deliveryFeeCents: 0,
-      freeDeliveryFromCents: 0,
-      loyaltyMinOrders: 3,
-    });
+    const settings = new SettingsService(
+      prisma,
+      new SettingsRepository(),
+      new AuditRepository(),
+      settingsDefaults({ DELIVERY_FEE_CENTS: 0, FREE_DELIVERY_FROM_CENTS: 0 }),
+    );
     const templates = new EmailTemplatesService(
       prisma,
       new EmailTemplatesRepository(),
@@ -259,6 +261,9 @@ describe('email builder', () => {
   });
 
   it('shows the shop profile publicly for the storefront footer', async () => {
+    expect((await request(app.server).get('/v1/settings/shop')).body).toEqual(
+      expect.objectContaining({ instagram: 'https://www.instagram.com/rosseti.ks/' }),
+    );
     await boss.put('/v1/admin/settings/shop').send({ name: 'Rosseti', phone: '+383 49 000 000' });
     const res = await request(app.server).get('/v1/settings/shop');
     expect(res.status).toBe(200);

@@ -13,6 +13,9 @@ export function StoreSettingsForm() {
   const [fee, setFee] = useState<string>();
   const [freeFrom, setFreeFrom] = useState('');
   const [loyaltyMin, setLoyaltyMin] = useState('3');
+  const [lowStock, setLowStock] = useState('3');
+  const [cod, setCod] = useState(true);
+  const [card, setCard] = useState(true);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState(false);
@@ -25,6 +28,9 @@ export function StoreSettingsForm() {
         setFee(centsToInput(s.deliveryFeeCents));
         setFreeFrom(s.freeDeliveryFromCents ? centsToInput(s.freeDeliveryFromCents) : '');
         setLoyaltyMin(String(s.loyaltyMinOrders));
+        setLowStock(String(s.lowStockThreshold));
+        setCod(s.codEnabled);
+        setCard(s.cardOnDeliveryEnabled);
         setUpdatedAt(s.updatedAt);
       })
       .catch(() => setError('Could not load settings.'));
@@ -49,12 +55,24 @@ export function StoreSettingsForm() {
       setError('Enter the number of orders for a loyalty reward, from 1 to 100.');
       return;
     }
+    const lowStockThreshold = Number(lowStock);
+    if (!Number.isInteger(lowStockThreshold) || lowStockThreshold < 1 || lowStockThreshold > 50) {
+      setError('Enter the low-stock level as a number of units, from 1 to 50.');
+      return;
+    }
+    if (!cod && !card) {
+      setError('Keep at least one payment method switched on.');
+      return;
+    }
     setSaving(true);
     try {
       const s = await adminApi.saveSettings({
         deliveryFeeCents,
         freeDeliveryFromCents,
         loyaltyMinOrders,
+        lowStockThreshold,
+        codEnabled: cod,
+        cardOnDeliveryEnabled: card,
       });
       setUpdatedAt(s.updatedAt);
       setSaved(true);
@@ -116,6 +134,33 @@ export function StoreSettingsForm() {
         </label>
       </div>
       {summary && <p className={styles.muted}>{summary}</p>}
+      <h2>Payment</h2>
+      <div className={styles.grid2}>
+        <label className={styles.checkbox}>
+          <input type="checkbox" checked={cod} onChange={(e) => setCod(e.target.checked)} />
+          <span>Cash on delivery</span>
+        </label>
+        <label className={styles.checkbox}>
+          <input type="checkbox" checked={card} onChange={(e) => setCard(e.target.checked)} />
+          <span>Card on delivery</span>
+        </label>
+      </div>
+      <h2>Stock</h2>
+      <div className={styles.grid2}>
+        <div className={styles.field}>
+          <label htmlFor="low-stock">Low-stock level (units)</label>
+          <input
+            id="low-stock"
+            value={lowStock}
+            inputMode="numeric"
+            onChange={(e) => setLowStock(e.target.value)}
+          />
+          <small className={styles.muted}>
+            At or below this, shoppers see &quot;only a few left&quot; and the size shows under
+            Inventory &gt; Low.
+          </small>
+        </div>
+      </div>
       <h2>Loyalty</h2>
       <div className={styles.grid2}>
         <label className={styles.field}>
@@ -137,7 +182,7 @@ export function StoreSettingsForm() {
         </button>
         {saved && (
           <p role="status" className={styles.muted}>
-            Saved. The shop uses the new prices now.
+            Saved. Changes apply to the shop right away.
           </p>
         )}
         {error && (

@@ -10,7 +10,7 @@ import { EmailTemplatesRepository } from '../modules/email-templates/email-templ
 import { EmailTemplatesService } from '../modules/email-templates/email-templates.service.js';
 import type { CustomerEmailKind, Locale } from '../modules/notifications/templates.js';
 import { SettingsRepository } from '../modules/settings/settings.repository.js';
-import { DEFAULT_LOYALTY_MIN_ORDERS } from '../modules/settings/settings.schemas.js';
+import { settingsDefaults } from '../modules/settings/settings.schemas.js';
 import { SettingsService } from '../modules/settings/settings.service.js';
 
 type Log = Pick<Logger, 'info' | 'error'>;
@@ -31,11 +31,12 @@ export function createNotificationService(
   const mailer = config.SMTP_URL
     ? new SmtpMailer(config.SMTP_URL, config.MAIL_FROM)
     : new LogMailer(log);
-  const settings = new SettingsService(prisma, new SettingsRepository(), new AuditRepository(), {
-    deliveryFeeCents: config.DELIVERY_FEE_CENTS,
-    freeDeliveryFromCents: config.FREE_DELIVERY_FROM_CENTS,
-    loyaltyMinOrders: DEFAULT_LOYALTY_MIN_ORDERS,
-  });
+  const settings = new SettingsService(
+    prisma,
+    new SettingsRepository(),
+    new AuditRepository(),
+    settingsDefaults(config),
+  );
   // Read side only: workers render with the admin's wording, they never queue tests.
   const emails = new EmailTemplatesService(
     prisma,
