@@ -38,6 +38,17 @@ export interface AlertSettings {
   stockDigest: boolean;
 }
 
+export interface TeamMember {
+  id: string;
+  email: string;
+  name: string;
+  role: 'ADMIN' | 'STAFF';
+  active: boolean;
+  lastLoginAt: string | null;
+  locked: boolean;
+  createdAt: string;
+}
+
 export interface StaffProfile {
   id: string;
   email: string;
@@ -503,6 +514,22 @@ export const adminApi = {
   }) => api<{ subject: string; html: string }>('/v1/admin/emails/preview', json('POST', body)),
   sendTestEmail: (kind: CustomerEmailKind, locale: 'en' | 'sq') =>
     api<{ to: string }>('/v1/admin/emails/test', json('POST', { kind, locale })),
+  listTeam: () => api<TeamMember[]>('/v1/admin/staff', { cache: 'no-store' }),
+  addTeamMember: (body: {
+    name: string;
+    email: string;
+    role: 'ADMIN' | 'STAFF';
+    password: string;
+  }) => api<TeamMember>('/v1/admin/staff', json('POST', body)),
+  updateTeamMember: (
+    id: string,
+    body: Partial<{ name: string; role: 'ADMIN' | 'STAFF'; active: boolean }>,
+  ) => api<TeamMember>(`/v1/admin/staff/${id}`, json('PATCH', body)),
+  setTeamPassword: (id: string, password: string) =>
+    api<void>(`/v1/admin/staff/${id}/password`, json('POST', { password })),
+  changeOwnPassword: (currentPassword: string, newPassword: string) =>
+    api<void>('/v1/admin/auth/password', json('POST', { currentPassword, newPassword })),
+
   alerts: () => api<AlertFeed>('/v1/admin/alerts', { cache: 'no-store' }),
   markAlertsSeen: () => api<{ seenAt: string }>('/v1/admin/alerts/seen', json('POST', {})),
   getAlertSettings: () => api<AlertSettings>('/v1/admin/settings/alerts', { cache: 'no-store' }),

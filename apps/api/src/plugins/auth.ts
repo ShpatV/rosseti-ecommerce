@@ -14,6 +14,8 @@ export type Role = 'ADMIN' | 'STAFF' | 'CUSTOMER';
 export interface SessionClaims {
   sub: string;
   role: Role;
+  /** Staff session version; a password change bumps it and ends older sessions. */
+  sv?: number;
 }
 
 declare module '@fastify/jwt' {
@@ -81,7 +83,11 @@ export const authPlugin = fp<{ config: AppConfig }>(async (app, { config }) => {
       opts: { maxAgeSeconds?: number } = {},
     ) {
       const token = await this.jwtSign(
-        { sub: claims.sub, role: claims.role },
+        {
+          sub: claims.sub,
+          role: claims.role,
+          ...(claims.sv !== undefined ? { sv: claims.sv } : {}),
+        },
         opts.maxAgeSeconds ? { expiresIn: opts.maxAgeSeconds } : {},
       );
       this.setCookie(AUTH_COOKIE, token, {

@@ -9,12 +9,16 @@ export interface StaffProfile {
   role: 'ADMIN' | 'STAFF';
 }
 
+export interface StaffSession extends StaffProfile {
+  sessionVersion: number;
+}
+
 const INVALID = 'Invalid email or password';
 
 export class AuthService {
   constructor(private readonly staff: StaffRepository) {}
 
-  async login(email: string, password: string): Promise<StaffProfile> {
+  async login(email: string, password: string): Promise<StaffSession> {
     const user = await this.staff.findByEmail(email.trim().toLowerCase());
 
     if (!user) {
@@ -31,13 +35,22 @@ export class AuthService {
     if (!user.active) throw new UnauthorizedError(INVALID);
 
     await this.staff.recordSuccess(user.id);
-    return { id: user.id, email: user.email, name: user.name, role: user.role };
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      sessionVersion: user.sessionVersion,
+    };
   }
 
-  /** The database, not the token, decides if a session is still valid. */
-  async currentStaff(id: string): Promise<StaffProfile> {
+  /**
+   * The database, not the token, decides if a session is still valid: the
+   * person must be active and the session must not predate a password change.
+   */
+  async currentStaff(id: string, sessionVersion = 0): Promise<StaffProfile> {
     const user = await this.staff.findActiveById(id);
-    if (!user) throw new UnauthorizedError();
-    return user;
+    if (!user || user.sessionVersion !== sessionVersion) throw new UnauthorizedError();
+    return { id: user.id, email: user.email, name: user.name, role: user.role };
   }
 }
