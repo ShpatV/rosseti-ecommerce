@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { safeUrl } from '../../lib/validation.js';
+import { editVersion, hasChanges, safeUrl } from '../../lib/validation.js';
 
 const slug = z
   .string()
@@ -51,8 +51,9 @@ export const updateProductSchema = z
     status: z.enum(['DRAFT', 'ACTIVE', 'ARCHIVED']).optional(),
     categoryId: z.uuid().nullable().optional(),
     images: z.array(imageInput).max(30).optional(),
+    version: editVersion,
   })
-  .refine((v) => Object.keys(v).length > 0, 'Nothing to update');
+  .refine(hasChanges, 'Nothing to update');
 
 export const updateVariantSchema = z
   .strictObject({
@@ -60,8 +61,9 @@ export const updateVariantSchema = z
     size: text(30).optional(),
     color: text(40).optional(),
     priceCents: cents.nullable().optional(),
+    version: editVersion,
   })
-  .refine((v) => Object.keys(v).length > 0, 'Nothing to update');
+  .refine(hasChanges, 'Nothing to update');
 
 export const stockAdjustmentSchema = z.strictObject({
   delta: z
@@ -95,8 +97,9 @@ export const updateCategorySchema = z
     parentId: z.uuid().nullable().optional(),
     sortOrder: z.number().int().min(0).max(10_000).optional(),
     imageUrl: safeUrl.nullable().optional(),
+    version: editVersion,
   })
-  .refine((v) => Object.keys(v).length > 0, 'Nothing to update');
+  .refine(hasChanges, 'Nothing to update');
 
 export const idParams = z.strictObject({ id: z.uuid() });
 

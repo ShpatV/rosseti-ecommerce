@@ -27,14 +27,22 @@ export const customerRoutes =
 
     app.post('/auth/register', limited, async (req, reply) => {
       const profile = await customers.register(registerSchema.parse(req.body));
-      reply.setCustomerCookie(profile.id, maxAge);
+      reply.setCustomerCookie(
+        profile.id,
+        maxAge,
+        (await customers.sessionVersion(profile.id)) ?? 0,
+      );
       return reply.code(201).send(profile);
     });
 
     app.post('/auth/login', limited, async (req, reply) => {
       const { email, password } = loginSchema.parse(req.body);
       const profile = await customers.login(email, password);
-      reply.setCustomerCookie(profile.id, maxAge);
+      reply.setCustomerCookie(
+        profile.id,
+        maxAge,
+        (await customers.sessionVersion(profile.id)) ?? 0,
+      );
       return profile;
     });
 
@@ -47,7 +55,11 @@ export const customerRoutes =
     app.post('/auth/password/reset', limited, async (req, reply) => {
       const { token, password } = resetPasswordSchema.parse(req.body);
       const profile = await customers.resetPassword(token, password);
-      reply.setCustomerCookie(profile.id, maxAge);
+      reply.setCustomerCookie(
+        profile.id,
+        maxAge,
+        (await customers.sessionVersion(profile.id)) ?? 0,
+      );
       return profile;
     });
 

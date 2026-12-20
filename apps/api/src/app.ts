@@ -69,6 +69,18 @@ import { PagesRepository } from './modules/pages/pages.repository.js';
 import { PagesService } from './modules/pages/pages.service.js';
 import { adminPageRoutes, publicPageRoutes } from './modules/pages/pages.routes.js';
 
+export interface RouteEntry {
+  method: string;
+  url: string;
+}
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    /** Every route registered on the app (method + URL pattern). */
+    routeTable: readonly RouteEntry[];
+  }
+}
+
 export interface AppDeps {
   config: AppConfig;
   prisma: PrismaClient;
@@ -90,9 +102,22 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
     bodyLimit: 100 * 1024,
   });
 
+  // Route table: lets tests check every endpoint (access control, coverage).
+  const routeTable: RouteEntry[] = [];
+  app.decorate('routeTable', routeTable);
+  app.addHook('onRoute', (r) => {
+    for (const method of [r.method].flat()) {
+      if (method !== 'HEAD' && method !== 'OPTIONS') routeTable.push({ method, url: r.url });
+    }
+  });
+
   registerErrorHandler(app);
   await app.register(securityPlugin, { config });
-  await app.register(authPlugin, { config });
+  await app.register(authPlugin, {
+    config,
+    // Resolved per request, after the composition root below has built it.
+    customerSessionVersion: (id) => customers.sessionVersion(id),
+  });
 
   // Composition root: wire repositories -> services -> routes.
   const inventory = new InventoryRepository();
@@ -143,6 +168,7 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
   );
   const banners = new BannersService(prisma, new BannersRepository(prisma), new AuditRepository());
   const pages = new PagesService(prisma, new PagesRepository(prisma), new AuditRepository());
+  const customers = new CustomersService(prisma, new CustomersRepository(), jobs);
 
   await app.register(healthRoutes(prisma));
   await app.register(catalogRoutes(catalog), { prefix: '/v1' });
@@ -232,7 +258,7 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
     { prefix: '/v1/admin' },
   );
   await app.register(
-    customerRoutes(new CustomersService(prisma, new CustomersRepository(), jobs), {
+    customerRoutes(customers, {
       loginRateLimitMax: config.LOGIN_RATE_LIMIT_MAX,
       sessionDays: config.CUSTOMER_SESSION_DAYS,
     }),

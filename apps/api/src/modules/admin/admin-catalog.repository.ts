@@ -10,13 +10,22 @@ const productSelect = {
   status: true,
   createdAt: true,
   updatedAt: true,
+  version: true,
   category: { select: { id: true, slug: true, name: true } },
   images: {
     select: { id: true, url: true, alt: true, position: true },
     orderBy: { position: 'asc' },
   },
   variants: {
-    select: { id: true, sku: true, size: true, color: true, stockQty: true, priceCents: true },
+    select: {
+      id: true,
+      sku: true,
+      size: true,
+      color: true,
+      stockQty: true,
+      priceCents: true,
+      version: true,
+    },
     orderBy: [{ color: 'asc' }, { createdAt: 'asc' }],
   },
 } satisfies Prisma.ProductSelect;
@@ -67,7 +76,15 @@ export class AdminCatalogRepository {
   createVariant(tx: TransactionClient, data: Prisma.ProductVariantUncheckedCreateInput) {
     return tx.productVariant.create({
       data,
-      select: { id: true, sku: true, size: true, color: true, stockQty: true, priceCents: true },
+      select: {
+        id: true,
+        sku: true,
+        size: true,
+        color: true,
+        stockQty: true,
+        priceCents: true,
+        version: true,
+      },
     });
   }
 
@@ -75,21 +92,45 @@ export class AdminCatalogRepository {
     return tx.productVariant.update({
       where: { id },
       data,
-      select: { id: true, sku: true, size: true, color: true, stockQty: true, priceCents: true },
+      select: {
+        id: true,
+        sku: true,
+        size: true,
+        color: true,
+        stockQty: true,
+        priceCents: true,
+        version: true,
+      },
     });
   }
 
   findVariant(db: TransactionClient | PrismaClient, id: string) {
     return db.productVariant.findUnique({
       where: { id },
-      select: { id: true, sku: true, size: true, color: true, stockQty: true, priceCents: true },
+      select: {
+        id: true,
+        sku: true,
+        size: true,
+        color: true,
+        stockQty: true,
+        priceCents: true,
+        version: true,
+      },
     });
   }
 
   listCategories() {
     return this.prisma.category.findMany({
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-      select: { id: true, slug: true, name: true, parentId: true, sortOrder: true, imageUrl: true },
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        parentId: true,
+        sortOrder: true,
+        imageUrl: true,
+        version: true,
+      },
     });
   }
 

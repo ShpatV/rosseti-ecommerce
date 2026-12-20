@@ -134,10 +134,21 @@ export class CustomersRepository {
     return rows[0]?.customerId ?? null;
   }
 
+  async sessionVersion(tx: TransactionClient, id: string) {
+    const row = await tx.customer.findUnique({ where: { id }, select: { sessionVersion: true } });
+    return row?.sessionVersion ?? null;
+  }
+
   async setPassword(tx: TransactionClient, id: string, passwordHash: string) {
     await tx.customer.update({
       where: { id },
-      data: { passwordHash, failedLogins: 0, lockedUntil: null, lastLoginAt: new Date() },
+      data: {
+        passwordHash,
+        failedLogins: 0,
+        lockedUntil: null,
+        lastLoginAt: new Date(),
+        sessionVersion: { increment: 1 },
+      },
     });
     await tx.passwordResetToken.updateMany({
       where: { customerId: id, usedAt: null },

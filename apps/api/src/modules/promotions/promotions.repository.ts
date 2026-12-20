@@ -18,6 +18,7 @@ export const promotionSelect = {
   phoneKey: true,
   createdAt: true,
   updatedAt: true,
+  version: true,
 } as const;
 
 export class PromotionsRepository {
@@ -62,7 +63,7 @@ export class PromotionsRepository {
     return tx.promotion.create({ data, select: promotionSelect });
   }
 
-  update(tx: TransactionClient, id: string, data: UpdatePromotionInput) {
+  update(tx: TransactionClient, id: string, data: Omit<UpdatePromotionInput, 'version'>) {
     return tx.promotion.update({ where: { id }, data, select: promotionSelect });
   }
 }

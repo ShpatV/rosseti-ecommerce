@@ -112,6 +112,7 @@ describe('admin catalog management', () => {
 
       const res = await staff.patch(`/v1/admin/products/${created.id}`).send({
         name: 'Satin Slip Dress',
+        version: created.version,
         priceCents: 6490,
         status: 'ACTIVE',
         images: [
@@ -261,7 +262,7 @@ describe('admin catalog management', () => {
 
       const res = await staff
         .patch(`/v1/admin/categories/${body.id}`)
-        .send({ name: 'Menswear', sortOrder: 5 });
+        .send({ name: 'Menswear', sortOrder: 5, version: body.version });
 
       expect(res.body).toMatchObject({ name: 'Menswear', sortOrder: 5 });
     });
@@ -269,7 +270,7 @@ describe('admin catalog management', () => {
     it('refuses to make a category its own parent', async () => {
       const { body } = await staff.post('/v1/admin/categories').send({ slug: 'men', name: 'Men' });
 
-      const res = await staff.patch(`/v1/admin/categories/${body.id}`).send({ parentId: body.id });
+      const res = await staff.patch(`/v1/admin/categories/${body.id}`).send({ parentId: body.id, version: body.version });
 
       expect(res.status).toBe(400);
     });

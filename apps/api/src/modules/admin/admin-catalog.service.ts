@@ -1,3 +1,4 @@
+import { claimVersion } from '../../db/versioned.js';
 import type { RestockNotifier } from '../stock-alerts/stock-alerts.service.js';
 import { setRlsContext } from '../../db/rls.js';
 import type { PrismaClient } from '../../db/client.js';
@@ -90,8 +91,9 @@ export class AdminCatalogService {
   }
 
   updateProduct(actor: Actor, id: string, input: UpdateProductInput) {
-    const { images, categoryId, ...fields } = input;
+    const { images, categoryId, version, ...fields } = input;
     return this.prisma.$transaction(async (tx) => {
+      await claimVersion(tx, 'product', id, version);
       const p = await this.repo.updateProduct(
         tx,
         id,
@@ -110,7 +112,7 @@ export class AdminCatalogService {
         action: 'product.update',
         entity: 'Product',
         entityId: id,
-        data: { fields: Object.keys(input) },
+        data: { fields: Object.keys(input).filter((k) => k !== 'version') },
       });
       return present(p);
     });
@@ -119,7 +121,8 @@ export class AdminCatalogService {
   /** Products are archived, never deleted: past orders keep pointing at them. */
   archiveProduct(actor: Actor, id: string) {
     return this.prisma.$transaction(async (tx) => {
-      await this.repo.updateProduct(tx, id, { status: 'ARCHIVED' });
+      // Bumps the version too, so an editor still holding the old copy cannot un-archive it.
+      await this.repo.updateProduct(tx, id, { status: 'ARCHIVED', version: { increment: 1 } });
       await this.audit.record(tx, {
         actorId: actor.id,
         action: 'product.archive',
@@ -152,16 +155,24 @@ export class AdminCatalogService {
   updateVariant(
     actor: Actor,
     id: string,
-    input: { sku?: string; size?: string; color?: string; priceCents?: number | null },
+    input: {
+      sku?: string;
+      size?: string;
+      color?: string;
+      priceCents?: number | null;
+      version: number;
+    },
   ) {
+    const { version, ...changes } = input;
     return this.prisma.$transaction(async (tx) => {
-      const v = await this.repo.updateVariant(tx, id, input);
+      await claimVersion(tx, 'productVariant', id, version);
+      const v = await this.repo.updateVariant(tx, id, changes);
       await this.audit.record(tx, {
         actorId: actor.id,
         action: 'variant.update',
         entity: 'ProductVariant',
         entityId: id,
-        data: { fields: Object.keys(input) },
+        data: { fields: Object.keys(changes) },
       });
       return v;
     });
@@ -221,20 +232,23 @@ export class AdminCatalogService {
       parentId?: string | null;
       sortOrder?: number;
       imageUrl?: string | null;
+      version: number;
     },
   ) {
+    const { version, ...changes } = input;
     return this.prisma.$transaction(async (tx) => {
-      if (input.parentId) {
-        const chain = await this.repo.ancestorIds(tx, input.parentId);
+      await claimVersion(tx, 'category', id, version);
+      if (changes.parentId) {
+        const chain = await this.repo.ancestorIds(tx, changes.parentId);
         if (chain.includes(id)) throw new BadRequestError('A category cannot be inside itself');
       }
-      const c = await this.repo.updateCategory(tx, id, input);
+      const c = await this.repo.updateCategory(tx, id, changes);
       await this.audit.record(tx, {
         actorId: actor.id,
         action: 'category.update',
         entity: 'Category',
         entityId: id,
-        data: { fields: Object.keys(input) },
+        data: { fields: Object.keys(changes) },
       });
       return c;
     });

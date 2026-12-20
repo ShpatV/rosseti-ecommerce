@@ -119,7 +119,7 @@ describe('banners', () => {
     const list = await staff.get('/v1/admin/banners');
     const updated = await staff
       .patch(`/v1/admin/banners/${body.id}`)
-      .send({ active: true, title: 'Live' });
+      .send({ active: true, title: 'Live', version: body.version });
     const deleted = await staff.delete(`/v1/admin/banners/${body.id}`);
 
     expect(list.body).toHaveLength(1);

@@ -99,6 +99,11 @@ export class CustomersService {
     return this.profile(user.id);
   }
 
+  /** Current session version, or null if the account no longer exists. */
+  sessionVersion(customerId: string) {
+    return this.asSystem((tx) => this.repo.sessionVersion(tx, customerId));
+  }
+
   async profile(customerId: string) {
     const p = await this.asCustomer(customerId, (tx) => this.repo.findProfile(tx, customerId));
     // Account deleted since the cookie was issued.

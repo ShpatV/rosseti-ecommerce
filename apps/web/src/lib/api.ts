@@ -44,3 +44,6 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   return body as T;
 }
+
+/** True when an admin save was refused because someone saved a newer version first. */
+export const isStaleEdit = (err: unknown) => err instanceof ApiError && err.code === 'STALE_EDIT';

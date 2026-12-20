@@ -56,6 +56,8 @@ model Category {
   updatedAt DateTime   @updatedAt
 
   @@index([parentId])
+  /// Optimistic lock: admin edits send the version they loaded; a stale one is refused.
+  version   Int @default(1)
 }
 
 model Product {
@@ -79,6 +81,8 @@ model Product {
   @@index([status, priceCents])
   // Trigram index: fast case-insensitive search on name (needs pg_trgm, see migration).
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "Product_name_trgm_idx")
+  /// Optimistic lock: admin edits send the version they loaded; a stale one is refused.
+  version   Int @default(1)
 }
 
 // Images live in Cloudflare R2; we store the public URL and display order.
@@ -115,6 +119,8 @@ model ProductVariant {
   // Filtering by size / color across the catalog.
   @@index([size])
   @@index([color])
+  /// Optimistic lock: admin edits send the version they loaded; a stale one is refused.
+  version   Int @default(1)
 }
 
 // Customer accounts. Protected by Row Level Security (see migration):
@@ -134,6 +140,8 @@ model Customer {
   locale       String    @default("en")
   /// Set when the welcome email is claimed, so a retried job never sends twice.
   welcomedAt   DateTime?
+  /// Bumped by a password reset: every older session cookie stops working.
+  sessionVersion Int     @default(0)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   orders       Order[]
@@ -300,6 +308,8 @@ model Banner {
   updatedAt      DateTime        @updatedAt
 
   @@index([placement, active, sortOrder])
+  /// Optimistic lock: admin edits send the version they loaded; a stale one is refused.
+  version   Int @default(1)
 }
 
 enum PromotionType {
@@ -333,6 +343,8 @@ model Promotion {
 
   @@index([active, code])
   @@index([phoneKey, createdAt])
+  /// Optimistic lock: admin edits send the version they loaded; a stale one is refused.
+  version   Int @default(1)
 }
 
 enum NotificationKind {

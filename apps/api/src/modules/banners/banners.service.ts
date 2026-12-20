@@ -1,3 +1,4 @@
+import { claimVersion } from '../../db/versioned.js';
 import type { PrismaClient } from '../../db/client.js';
 import type { AuditRepository } from '../audit/audit.repository.js';
 import type { Actor } from '../admin/admin-catalog.service.js';
@@ -40,14 +41,16 @@ export class BannersService {
   }
 
   update(actor: Actor, id: string, input: UpdateBannerInput) {
+    const { version, ...changes } = input;
     return this.prisma.$transaction(async (tx) => {
-      const b = await this.repo.update(tx, id, toDates(input));
+      await claimVersion(tx, 'banner', id, version);
+      const b = await this.repo.update(tx, id, toDates(changes));
       await this.audit.record(tx, {
         actorId: actor.id,
         action: 'banner.update',
         entity: 'Banner',
         entityId: id,
-        data: { fields: Object.keys(input) },
+        data: { fields: Object.keys(changes) },
       });
       return b;
     });

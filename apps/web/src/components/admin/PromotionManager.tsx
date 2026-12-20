@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ApiError } from '@/lib/api';
+import { ApiError, isStaleEdit } from '@/lib/api';
 import { adminApi, type AdminPromotion } from '@/lib/admin-api';
 import { parsePriceInput } from '@/lib/admin-forms';
 import { formatDateTime } from '@/lib/admin-orders';
@@ -97,9 +97,14 @@ export function PromotionManager() {
 
   async function toggle(p: AdminPromotion) {
     try {
-      const updated = await adminApi.updatePromotion(p.id, { active: !p.active });
+      const updated = await adminApi.updatePromotion(p.id, p.version, { active: !p.active });
       setItems((list) => list?.map((x) => (x.id === p.id ? updated : x)));
     } catch (err) {
+      if (isStaleEdit(err)) {
+        setError('Someone else changed this code a moment ago. The list now shows their change.');
+        setItems(await adminApi.listPromotions().catch(() => items));
+        return;
+      }
       setError(
         err instanceof ApiError && err.status === 403
           ? 'Only admins can change discount codes.'
