@@ -138,6 +138,7 @@ export const sq: Dictionary = {
     EXPIRED: 'Ky kod ka skaduar.',
     USED_UP: 'Ky kod është përdorur plotësisht.',
     MIN_SUBTOTAL: 'Shtoni më shumë në shportë për ta përdorur këtë kod.',
+    NOT_ELIGIBLE: 'Ky kod personal vlen vetëm me numrin e telefonit të cilit i është dërguar.',
   },
   account: {
     signIn: 'Hyni',

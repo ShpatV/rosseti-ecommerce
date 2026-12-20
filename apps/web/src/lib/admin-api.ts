@@ -174,10 +174,52 @@ export interface Operations {
   outOfStock: number;
 }
 
+export interface LoyaltyReward {
+  id: string;
+  code: string;
+  type: 'PERCENT' | 'FIXED';
+  value: number;
+  createdAt: string;
+  endsAt: string | null;
+  redeemed: boolean;
+}
+
+export interface LoyaltyRow {
+  phoneKey: string;
+  name: string;
+  phone: string;
+  email: string | null;
+  customerId: string | null;
+  orderCount: number;
+  spentCents: number;
+  lastOrderAt: string;
+  ordersSinceReward: number;
+  suggested: boolean;
+  reward: LoyaltyReward | null;
+}
+
+export interface LoyaltyPage extends Paged<LoyaltyRow> {
+  suggestedCount: number;
+  minOrders: number;
+}
+
+export interface CreatedReward {
+  id: string;
+  code: string;
+  type: 'PERCENT' | 'FIXED';
+  value: number;
+  endsAt: string | null;
+  email: string | null;
+  emailQueued: boolean;
+  /** Ready to paste into SMS / Viber / WhatsApp. */
+  message: string;
+}
+
 export interface StoreSettings {
   deliveryFeeCents: number;
   /** 0 = no free-delivery threshold. */
   freeDeliveryFromCents: number;
+  loyaltyMinOrders: number;
   /** null while the server's defaults are in use. */
   updatedAt: string | null;
 }
@@ -295,9 +337,21 @@ export const adminApi = {
   updatePromotion: (id: string, body: unknown) =>
     api<AdminPromotion>(`/v1/admin/promotions/${id}`, json('PATCH', body)),
 
+  listLoyalty: (params: URLSearchParams) =>
+    api<LoyaltyPage>(`/v1/admin/loyalty?${params}`, { cache: 'no-store' }),
+  createReward: (body: {
+    phoneKey: string;
+    type: 'PERCENT' | 'FIXED';
+    value: number;
+    validDays: number;
+    sendEmail: boolean;
+  }) => api<CreatedReward>('/v1/admin/loyalty/rewards', json('POST', body)),
+
   getSettings: () => api<StoreSettings>('/v1/admin/settings', { cache: 'no-store' }),
-  saveSettings: (body: Pick<StoreSettings, 'deliveryFeeCents' | 'freeDeliveryFromCents'>) =>
-    api<StoreSettings>('/v1/admin/settings', json('PUT', body)),
+  saveSettings: (
+    body: Partial<Pick<StoreSettings, 'loyaltyMinOrders'>> &
+      Pick<StoreSettings, 'deliveryFeeCents' | 'freeDeliveryFromCents'>,
+  ) => api<StoreSettings>('/v1/admin/settings', json('PUT', body)),
 
   salesReport: (r: DateRange) =>
     api<SalesReportData>(`/v1/admin/reports/sales?${new URLSearchParams({ ...r })}`, {

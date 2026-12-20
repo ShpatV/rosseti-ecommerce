@@ -4,6 +4,7 @@ import type { TransactionClient } from '../db/client.js';
 export const JOBS = {
   orderCreated: 'order.created',
   orderStatusChanged: 'order.status-changed',
+  loyaltyReward: 'loyalty.reward',
 } as const;
 
 export type JobName = (typeof JOBS)[keyof typeof JOBS];

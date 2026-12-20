@@ -13,6 +13,7 @@ const REASONS: PromotionErrorReason[] = [
   'EXPIRED',
   'USED_UP',
   'MIN_SUBTOTAL',
+  'NOT_ELIGIBLE',
 ];
 
 export const promoErrorText = (t: Dictionary, reason: string) =>

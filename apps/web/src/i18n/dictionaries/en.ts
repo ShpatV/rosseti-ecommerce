@@ -136,6 +136,7 @@ export const en = {
     EXPIRED: 'This code has expired.',
     USED_UP: 'This code has been fully used.',
     MIN_SUBTOTAL: 'Add more to your bag to use this code.',
+    NOT_ELIGIBLE: 'This personal code works only with the phone number it was sent to.',
   },
   account: {
     signIn: 'Sign in',

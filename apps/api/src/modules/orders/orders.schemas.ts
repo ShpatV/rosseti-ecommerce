@@ -4,6 +4,10 @@ export const MAX_QTY_PER_LINE = 10;
 export const MAX_LINES = 50;
 
 const trimmed = (max: number) => z.string().trim().min(1).max(max);
+const phone = z
+  .string()
+  .trim()
+  .regex(/^\+?[0-9 ]{6,20}$/, 'Invalid phone number');
 
 const itemsSchema = z
   .array(
@@ -18,6 +22,8 @@ const itemsSchema = z
 export const quoteBodySchema = z.strictObject({
   items: itemsSchema,
   code: z.string().trim().min(1).max(40).optional(),
+  /** Checkout phone when known, so personal codes can be checked early. */
+  phone: phone.optional(),
 });
 
 export const checkoutBodySchema = z.strictObject({
@@ -31,10 +37,7 @@ export const checkoutBodySchema = z.strictObject({
   locale: z.enum(['en', 'sq']).optional(),
   customer: z.strictObject({
     name: trimmed(120),
-    phone: z
-      .string()
-      .trim()
-      .regex(/^\+?[0-9 ]{6,20}$/, 'Invalid phone number'),
+    phone,
     email: z.email().max(254).optional(),
     address: trimmed(300),
     city: trimmed(100),

@@ -48,4 +48,10 @@ export async function registerJobHandlers(
       log.info(job.data, 'order.status-changed processed');
     },
   );
+
+  await boss.work<{ promotionId: string }>(JOBS.loyaltyReward, async ([job]) => {
+    if (!job) return;
+    await notifications.loyaltyReward(job.data.promotionId);
+    log.info(job.data, 'loyalty.reward processed');
+  });
 }

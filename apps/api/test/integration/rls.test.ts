@@ -29,6 +29,7 @@ async function seedOrderFor(customerId: string, variantId: string) {
       totalCents: 1000,
       customerName: 'x',
       customerPhone: '+38344000000',
+      customerPhoneKey: '38344000000',
       shippingAddress: 'a',
       shippingCity: 'Prishtina',
       items: {
@@ -97,6 +98,7 @@ describe('Row Level Security and least privilege', () => {
             totalCents: 1,
             customerName: 'x',
             customerPhone: '+38344000000',
+            customerPhoneKey: '38344000000',
             shippingAddress: 'a',
             shippingCity: 'Prishtina',
           },

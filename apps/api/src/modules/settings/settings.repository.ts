@@ -1,8 +1,13 @@
 import type { PrismaClient, TransactionClient } from '../../db/client.js';
-import type { UpdateSettingsInput } from './settings.schemas.js';
+import type { Settings } from './settings.schemas.js';
 
 const SINGLETON = 1;
-const select = { deliveryFeeCents: true, freeDeliveryFromCents: true, updatedAt: true } as const;
+const select = {
+  deliveryFeeCents: true,
+  freeDeliveryFromCents: true,
+  loyaltyMinOrders: true,
+  updatedAt: true,
+} as const;
 
 export class SettingsRepository {
   find(db: PrismaClient | TransactionClient) {
@@ -11,12 +16,12 @@ export class SettingsRepository {
 
   /** Locks the row (if any) so concurrent saves audit a correct "before". */
   async findForUpdate(tx: TransactionClient) {
-    const rows = await tx.$queryRaw<{ deliveryFeeCents: number; freeDeliveryFromCents: number }[]>`
-      SELECT "deliveryFeeCents", "freeDeliveryFromCents" FROM "StoreSettings" WHERE id = ${SINGLETON} FOR UPDATE`;
+    const rows = await tx.$queryRaw<Settings[]>`
+      SELECT "deliveryFeeCents", "freeDeliveryFromCents", "loyaltyMinOrders" FROM "StoreSettings" WHERE id = ${SINGLETON} FOR UPDATE`;
     return rows[0] ?? null;
   }
 
-  save(tx: TransactionClient, data: UpdateSettingsInput) {
+  save(tx: TransactionClient, data: Settings) {
     return tx.storeSettings.upsert({
       where: { id: SINGLETON },
       create: { id: SINGLETON, ...data },

@@ -151,4 +151,35 @@ describe('order emails', () => {
     await notifications.orderCreated('7f1c3a52-6a3a-4c3e-9d1a-0b1b2c3d4e5f');
     expect(mailer.sent).toHaveLength(0);
   });
+
+  it('emails a loyalty code once, in the shopper language, and retries after a failure', async () => {
+    const { body } = await checkout({ locale: 'sq' }, { email: 'arta@example.com' });
+    const promo = await admin.promotion.create({
+      data: {
+        code: 'ROS-ABCDEFGH',
+        type: 'PERCENT',
+        value: 15,
+        maxRedemptions: 1,
+        phoneKey: '38344123456',
+        locale: 'sq',
+        emailTo: 'arta@example.com',
+        endsAt: new Date('2027-01-20T12:00:00Z'),
+      },
+    });
+    expect(body.id).toBeTruthy();
+
+    mailer.failNext = true;
+    await expect(notifications.loyaltyReward(promo.id)).rejects.toThrow('smtp down');
+    await notifications.loyaltyReward(promo.id);
+    await notifications.loyaltyReward(promo.id); // duplicate job
+
+    expect(mailer.sent).toHaveLength(1);
+    const [m] = mailer.sent;
+    expect(m!.to).toBe('arta@example.com');
+    expect(m!.subject).toBe('Një falënderim nga Rosseti: 15% zbritje');
+    expect(m!.text).toContain('Faleminderit që blini te Rosseti, Arta Krasniqi');
+    expect(m!.text).toContain('ROS-ABCDEFGH');
+    expect(m!.text).toContain('20.01.2027');
+    expect(m!.html).toContain('https://rosseti-ks.com/sq/shop');
+  });
 });

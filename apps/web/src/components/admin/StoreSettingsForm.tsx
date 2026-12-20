@@ -12,6 +12,7 @@ import styles from './admin.module.css';
 export function StoreSettingsForm() {
   const [fee, setFee] = useState<string>();
   const [freeFrom, setFreeFrom] = useState('');
+  const [loyaltyMin, setLoyaltyMin] = useState('3');
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState(false);
@@ -23,6 +24,7 @@ export function StoreSettingsForm() {
       .then((s) => {
         setFee(centsToInput(s.deliveryFeeCents));
         setFreeFrom(s.freeDeliveryFromCents ? centsToInput(s.freeDeliveryFromCents) : '');
+        setLoyaltyMin(String(s.loyaltyMinOrders));
         setUpdatedAt(s.updatedAt);
       })
       .catch(() => setError('Could not load settings.'));
@@ -42,9 +44,18 @@ export function StoreSettingsForm() {
       setError('Enter the free-delivery amount in €, e.g. 50, or leave it empty.');
       return;
     }
+    const loyaltyMinOrders = Number(loyaltyMin);
+    if (!Number.isInteger(loyaltyMinOrders) || loyaltyMinOrders < 1 || loyaltyMinOrders > 100) {
+      setError('Enter the number of orders for a loyalty reward, from 1 to 100.');
+      return;
+    }
     setSaving(true);
     try {
-      const s = await adminApi.saveSettings({ deliveryFeeCents, freeDeliveryFromCents });
+      const s = await adminApi.saveSettings({
+        deliveryFeeCents,
+        freeDeliveryFromCents,
+        loyaltyMinOrders,
+      });
       setUpdatedAt(s.updatedAt);
       setSaved(true);
     } catch (err) {
@@ -82,7 +93,7 @@ export function StoreSettingsForm() {
           : null;
 
   return (
-    <form className={styles.card} onSubmit={save} aria-label="Delivery settings">
+    <form className={styles.card} onSubmit={save} aria-label="Shop settings">
       <h2>Delivery</h2>
       <div className={styles.grid2}>
         <label className={styles.field}>
@@ -105,6 +116,21 @@ export function StoreSettingsForm() {
         </label>
       </div>
       {summary && <p className={styles.muted}>{summary}</p>}
+      <h2>Loyalty</h2>
+      <div className={styles.grid2}>
+        <label className={styles.field}>
+          <span>Suggest a reward after (orders)</span>
+          <input
+            value={loyaltyMin}
+            inputMode="numeric"
+            onChange={(e) => setLoyaltyMin(e.target.value)}
+          />
+        </label>
+      </div>
+      <p className={styles.muted}>
+        Customers who reach this many orders (not cancelled) since their last reward show up under
+        Loyalty.
+      </p>
       <div className={styles.actions}>
         <button type="submit" className={styles.primary} disabled={saving}>
           Save settings

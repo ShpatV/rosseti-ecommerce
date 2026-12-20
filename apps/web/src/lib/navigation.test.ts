@@ -11,6 +11,7 @@ describe('navigation', () => {
       '/admin/customers',
       '/admin/banners',
       '/admin/promotions',
+      '/admin/loyalty',
       '/admin/analytics',
       '/admin/settings',
     ]);

@@ -1,0 +1,327 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { ApiError } from '@/lib/api';
+import { adminApi, type CreatedReward, type LoyaltyPage, type LoyaltyRow } from '@/lib/admin-api';
+import { parsePriceInput } from '@/lib/admin-forms';
+import { formatDateTime, telHref } from '@/lib/admin-orders';
+import { formatPrice } from '@/lib/money';
+import styles from './admin.module.css';
+
+const FILTERS = [
+  { id: 'suggested', label: 'To reward' },
+  { id: 'all', label: 'All repeat buyers' },
+] as const;
+type Filter = (typeof FILTERS)[number]['id'];
+
+const offer = (r: { type: 'PERCENT' | 'FIXED'; value: number }) =>
+  r.type === 'PERCENT' ? `${r.value}%` : formatPrice(r.value);
+
+/** Repeat buyers (guests too, matched by phone) and one-click personal codes. */
+export function LoyaltyList() {
+  const [filter, setFilter] = useState<Filter>('suggested');
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<LoyaltyPage>();
+  const [error, setError] = useState<string>();
+  const [open, setOpen] = useState<string>();
+  const [reload, setReload] = useState(0);
+  // Kept here: the rewarded row usually leaves the "To reward" list on reload.
+  const [created, setCreated] = useState<{ row: LoyaltyRow; reward: CreatedReward }>();
+
+  useEffect(() => {
+    adminApi
+      .listLoyalty(new URLSearchParams({ filter, page: String(page) }))
+      .then((d) => {
+        setData(d);
+        setError(undefined);
+      })
+      .catch(() => setError('Could not load customers.'));
+  }, [filter, page, reload]);
+
+  return (
+    <>
+      {data && (
+        <p className={styles.muted}>
+          {data.suggestedCount === 1
+            ? `1 customer has bought ${data.minOrders} or more times`
+            : `${data.suggestedCount} customers have bought ${data.minOrders} or more times`}{' '}
+          since their last reward. A thank-you code brings them back.{' '}
+          <Link href="/admin/settings">Change the number of orders</Link>
+        </p>
+      )}
+      <div className={styles.tabs} role="tablist" aria-label="Loyalty filter">
+        {FILTERS.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            role="tab"
+            aria-selected={filter === f.id}
+            className={styles.tab}
+            onClick={() => {
+              setFilter(f.id);
+              setPage(1);
+            }}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+      {error && <p className={styles.error}>{error}</p>}
+      {created && <CreatedPanel row={created.row} reward={created.reward} />}
+      {data && (
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Orders</th>
+                <th>Spent</th>
+                <th>Last order</th>
+                <th>Last reward</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {data.items.map((r) => (
+                <Row
+                  key={r.phoneKey}
+                  row={r}
+                  open={open === r.phoneKey}
+                  onToggle={() => setOpen((o) => (o === r.phoneKey ? undefined : r.phoneKey))}
+                  onCreated={(reward) => {
+                    setCreated({ row: r, reward });
+                    setOpen(undefined);
+                    setReload((n) => n + 1);
+                  }}
+                />
+              ))}
+            </tbody>
+          </table>
+          {data.items.length === 0 && (
+            <p className={styles.muted}>
+              {filter === 'suggested' ? 'Nobody to reward right now.' : 'No repeat buyers yet.'}
+            </p>
+          )}
+          {data.totalPages > 1 && (
+            <div className={styles.actions} style={{ marginTop: 'var(--space-4)' }}>
+              <button
+                type="button"
+                className={styles.secondary}
+                disabled={page <= 1}
+                onClick={() => setPage((p) => p - 1)}
+              >
+                Previous
+              </button>
+              <span className={styles.muted}>
+                Page {data.page} of {data.totalPages}
+              </span>
+              <button
+                type="button"
+                className={styles.secondary}
+                disabled={page >= data.totalPages}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+function Row(props: {
+  row: LoyaltyRow;
+  open: boolean;
+  onToggle: () => void;
+  onCreated: (reward: CreatedReward) => void;
+}) {
+  const { row: r } = props;
+  return (
+    <>
+      <tr aria-label={r.name}>
+        <td>
+          {r.customerId ? <Link href={`/admin/customers/${r.customerId}`}>{r.name}</Link> : r.name}
+          <br />
+          <a href={telHref(r.phone)} className={styles.muted}>
+            {r.phone}
+          </a>
+          {r.email && <span className={styles.muted}> · {r.email}</span>}
+        </td>
+        <td>{r.orderCount}</td>
+        <td>{formatPrice(r.spentCents)}</td>
+        <td>{formatDateTime(r.lastOrderAt)}</td>
+        <td>
+          {r.reward ? (
+            <>
+              {r.reward.code} · {offer(r.reward)}{' '}
+              <span className={styles.badge}>{r.reward.redeemed ? 'Used' : 'Not used yet'}</span>
+            </>
+          ) : (
+            '—'
+          )}
+        </td>
+        <td>
+          <button
+            type="button"
+            className={r.suggested ? styles.primary : styles.secondary}
+            aria-expanded={props.open}
+            aria-label={`Reward ${r.name}`}
+            onClick={props.onToggle}
+          >
+            Reward
+          </button>
+        </td>
+      </tr>
+      {props.open && (
+        <tr>
+          <td colSpan={6}>
+            <RewardForm row={r} onCreated={props.onCreated} />
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+function RewardForm({
+  row,
+  onCreated,
+}: {
+  row: LoyaltyRow;
+  onCreated: (reward: CreatedReward) => void;
+}) {
+  const [type, setType] = useState<'PERCENT' | 'FIXED'>('PERCENT');
+  const [value, setValue] = useState('10');
+  const [days, setDays] = useState('30');
+  const [sendEmail, setSendEmail] = useState(!!row.email);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string>();
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(undefined);
+    const v = type === 'PERCENT' ? Number(value) : (parsePriceInput(value) ?? NaN);
+    if (!Number.isInteger(v) || v <= 0 || (type === 'PERCENT' && v > 100)) {
+      setError(type === 'PERCENT' ? 'Enter a percentage from 1 to 100.' : 'Enter an amount in €.');
+      return;
+    }
+    const validDays = Number(days);
+    if (!Number.isInteger(validDays) || validDays < 1 || validDays > 365) {
+      setError('Enter how many days the code is valid, from 1 to 365.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await adminApi.createReward({
+        phoneKey: row.phoneKey,
+        type,
+        value: v,
+        validDays,
+        sendEmail: !!row.email && sendEmail,
+      });
+      onCreated(res);
+    } catch (err) {
+      setError(
+        err instanceof ApiError && err.status === 403
+          ? 'Only admins can give discount codes.'
+          : err instanceof ApiError
+            ? err.message
+            : 'Could not create the code.',
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form className={styles.card} aria-label={`Reward ${row.name}`} onSubmit={submit}>
+      <div className={styles.grid2}>
+        <label className={styles.field}>
+          <span>Type</span>
+          <select value={type} onChange={(e) => setType(e.target.value as typeof type)}>
+            <option value="PERCENT">Percentage off</option>
+            <option value="FIXED">Fixed amount off</option>
+          </select>
+        </label>
+        <label className={styles.field}>
+          <span>{type === 'PERCENT' ? 'Percent off (%)' : 'Amount off (€)'}</span>
+          <input
+            value={value}
+            inputMode="decimal"
+            required
+            onChange={(e) => setValue(e.target.value)}
+          />
+        </label>
+        <label className={styles.field}>
+          <span>Valid for (days)</span>
+          <input
+            value={days}
+            inputMode="numeric"
+            required
+            onChange={(e) => setDays(e.target.value)}
+          />
+        </label>
+        {row.email && (
+          <label className={styles.checkbox}>
+            <input
+              type="checkbox"
+              checked={sendEmail}
+              onChange={(e) => setSendEmail(e.target.checked)}
+            />
+            <span>Email the code to {row.email}</span>
+          </label>
+        )}
+      </div>
+      <div className={styles.actions}>
+        <button type="submit" className={styles.primary} disabled={saving}>
+          Create code
+        </button>
+        {error && (
+          <p role="alert" className={styles.error}>
+            {error}
+          </p>
+        )}
+      </div>
+    </form>
+  );
+}
+
+function CreatedPanel({ row, reward: created }: { row: LoyaltyRow; reward: CreatedReward }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className={styles.card}>
+      <p role="status" className={styles.success}>
+        Code <strong>{created.code}</strong> ({offer(created)}) created for {row.name}, one use,
+        only with their phone number.
+        {created.emailQueued && created.email ? ` Emailed to ${created.email}.` : ''}
+      </p>
+      <label className={styles.field}>
+        <span>Message to send</span>
+        <textarea readOnly rows={3} value={created.message} />
+      </label>
+      <div className={styles.actions}>
+        <button
+          type="button"
+          className={styles.secondary}
+          onClick={() =>
+            navigator.clipboard
+              ?.writeText(created.message)
+              .then(() => setCopied(true))
+              .catch(() => undefined)
+          }
+        >
+          {copied ? 'Copied' : 'Copy message'}
+        </button>
+        <a
+          className={styles.secondary}
+          href={`sms:${row.phone.replace(/[^\d+]/g, '')}?body=${encodeURIComponent(created.message)}`}
+        >
+          Send as SMS
+        </a>
+      </div>
+    </div>
+  );
+}
