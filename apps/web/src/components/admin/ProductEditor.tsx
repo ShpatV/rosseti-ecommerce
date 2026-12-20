@@ -36,6 +36,9 @@ export function ProductEditor({ id }: { id?: string }) {
   const [categoryId, setCategoryId] = useState('');
   const [description, setDescription] = useState('');
   const [details, setDetails] = useState('');
+  const [nameSq, setNameSq] = useState('');
+  const [descriptionSq, setDescriptionSq] = useState('');
+  const [detailsSq, setDetailsSq] = useState('');
   const [images, setImages] = useState<ImageItem[]>([]);
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState<string>();
@@ -63,6 +66,9 @@ export function ProductEditor({ id }: { id?: string }) {
       setCategoryId(p.category?.id ?? '');
       setDescription(p.description ?? '');
       setDetails(p.details ?? '');
+      setNameSq(p.nameSq ?? '');
+      setDescriptionSq(p.descriptionSq ?? '');
+      setDetailsSq(p.detailsSq ?? '');
       setImages(p.images.map(({ url, alt }) => ({ url, alt })));
     });
   }
@@ -81,6 +87,10 @@ export function ProductEditor({ id }: { id?: string }) {
       categoryId: categoryId || null,
       description: description.trim() || (id ? null : undefined),
       details: details.trim() || (id ? null : undefined),
+      // Blank Albanian copy is null: the storefront shows the English text instead.
+      nameSq: nameSq.trim() || null,
+      descriptionSq: descriptionSq.trim() || null,
+      detailsSq: detailsSq.trim() || null,
       images: images.map((i) => ({ url: i.url, alt: i.alt.trim() || name.trim() })),
     };
     try {
@@ -181,6 +191,39 @@ export function ProductEditor({ id }: { id?: string }) {
           />
           <small className={styles.muted}>One point per line, starting with “- ”.</small>
         </label>
+        <fieldset className={styles.translation} lang="sq">
+          <legend>Albanian (shown on /sq)</legend>
+          <small className={styles.muted}>
+            Leave a field empty to show the English text on the Albanian site.
+          </small>
+          <label className={styles.field}>
+            <span>Name (Albanian)</span>
+            <input
+              value={nameSq}
+              maxLength={200}
+              placeholder={name}
+              onChange={(e) => setNameSq(e.target.value)}
+            />
+          </label>
+          <label className={styles.field}>
+            <span>Description (Albanian)</span>
+            <textarea
+              value={descriptionSq}
+              maxLength={5000}
+              onChange={(e) => setDescriptionSq(e.target.value)}
+            />
+          </label>
+          <label className={styles.field}>
+            <span>Fabric &amp; care (Albanian)</span>
+            <textarea
+              value={detailsSq}
+              maxLength={3000}
+              rows={4}
+              placeholder={'- 100% lesh\n- Vetëm pastrim kimik'}
+              onChange={(e) => setDetailsSq(e.target.value)}
+            />
+          </label>
+        </fieldset>
         <ImageManager images={images} defaultAlt={name.trim()} onChange={setImages} />
         {error && (
           <p role="alert" className={styles.error}>

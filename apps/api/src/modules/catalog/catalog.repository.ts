@@ -19,6 +19,7 @@ const CARD_SELECT = {
   id: true,
   slug: true,
   name: true,
+  nameSq: true,
   priceCents: true,
   category: { select: { slug: true, name: true, nameSq: true } },
   images: { select: { url: true }, orderBy: { position: 'asc' }, take: 2 },
@@ -48,7 +49,10 @@ export class CatalogRepository {
   ): Prisma.ProductWhereInput {
     const where: Prisma.ProductWhereInput = { status: 'ACTIVE' };
     if (categoryIds) where.categoryId = { in: categoryIds };
-    if (q.q) where.name = { contains: escapeLike(q.q), mode: 'insensitive' };
+    if (q.q) {
+      const contains = { contains: escapeLike(q.q), mode: 'insensitive' } as const;
+      where.OR = [{ name: contains }, { nameSq: contains }];
+    }
 
     const variant: Prisma.ProductVariantWhereInput = {};
     if (q.inStock) variant.stockQty = { gt: 0 };
@@ -117,6 +121,9 @@ export class CatalogRepository {
         name: true,
         description: true,
         details: true,
+        nameSq: true,
+        descriptionSq: true,
+        detailsSq: true,
         priceCents: true,
         categoryId: true,
         category: { select: { slug: true, name: true, nameSq: true } },

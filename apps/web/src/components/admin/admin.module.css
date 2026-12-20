@@ -428,3 +428,17 @@ a.tab[aria-current='page'] {
     top: var(--space-6);
   }
 }
+
+/* Albanian copy beside the English: a quiet bordered group so it reads as a translation. */
+.translation {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-4) var(--space-6) var(--space-6);
+  border: 1px solid var(--color-border);
+}
+.translation legend {
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}

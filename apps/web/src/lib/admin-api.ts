@@ -90,6 +90,9 @@ export interface AdminProduct {
   name: string;
   description: string | null;
   details: string | null;
+  nameSq: string | null;
+  descriptionSq: string | null;
+  detailsSq: string | null;
   priceCents: number;
   status: ProductStatus;
   category: { id: string; slug: string; name: string } | null;

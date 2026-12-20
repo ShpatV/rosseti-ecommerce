@@ -11,6 +11,7 @@ let order = 0;
 async function product(opts: {
   slug: string;
   name: string;
+  sq?: { nameSq?: string; descriptionSq?: string; detailsSq?: string };
   priceCents: number;
   categoryId?: string;
   status?: 'ACTIVE' | 'DRAFT' | 'ARCHIVED';
@@ -22,6 +23,7 @@ async function product(opts: {
     data: {
       slug: opts.slug,
       name: opts.name,
+      ...opts.sq,
       priceCents: opts.priceCents,
       status: opts.status ?? 'ACTIVE',
       categoryId: opts.categoryId ?? null,
@@ -63,6 +65,7 @@ describe('catalog API', () => {
     await product({
       slug: 'basic-tee',
       name: 'Basic Tee',
+      sq: { nameSq: 'Bluzë bazë', descriptionSq: 'Pambuk i butë.', detailsSq: '- 100% pambuk' },
       priceCents: 1500,
       categoryId: tees.id,
       variants: [
@@ -121,6 +124,7 @@ describe('catalog API', () => {
 
       expect(basic).toMatchObject({
         name: 'Basic Tee',
+        nameSq: 'Bluzë bazë',
         priceCents: 1500,
         imageUrl: 'https://cdn.example/basic-1.webp',
         hoverImageUrl: 'https://cdn.example/basic-2.webp',
@@ -174,6 +178,10 @@ describe('catalog API', () => {
       expect(slugs(await list('?q=TEE'))).toEqual(['oversized-tee', 'basic-tee']);
       expect(slugs(await list('?q=linen'))).toEqual(['linen-dress']);
       expect(slugs(await list('?q=secret'))).toEqual([]);
+    });
+
+    it('also finds products by their Albanian name', async () => {
+      expect(slugs(await list('?q=BAZË'))).toEqual(['basic-tee']);
     });
 
     it('treats search input as text, not SQL or LIKE patterns', async () => {
@@ -243,6 +251,9 @@ describe('catalog API', () => {
       expect(res.body).toMatchObject({
         slug: 'basic-tee',
         name: 'Basic Tee',
+        nameSq: 'Bluzë bazë',
+        descriptionSq: 'Pambuk i butë.',
+        detailsSq: '- 100% pambuk',
         priceCents: 1500,
         category: { slug: 'tees', name: 'T-shirts', nameSq: 'Bluza' },
         images: [

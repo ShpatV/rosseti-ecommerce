@@ -154,6 +154,26 @@ const products = [
     colors: ['Light Blue'],
   },
 ];
+// Albanian names for /sq. The placeholder description stays English-only until
+// the Rosseti team writes real copy in both languages.
+const nameSq: Record<string, string> = {
+  'navy-wool-suit': 'Kostum leshi blu marine',
+  'white-tuxedo-jacket': 'Xhaketë smokingu e bardhë',
+  'camel-overcoat': 'Pallto ngjyrë kamel',
+  'shearling-collar-coat': 'Pallto me jakë leshi',
+  'merino-polo-knit': 'Triko polo merino',
+  'striped-cotton-shirt': 'Këmishë pambuku me vija',
+  'leather-chelsea-boot': 'Çizme Chelsea prej lëkure',
+  'horsebit-loafer': 'Mokasina me tokëz',
+  'burgundy-wool-suit': 'Kostum leshi bordo',
+  'pinstripe-double-breasted-suit': 'Kostum me vija, me dy rreshta kopsash',
+  'burgundy-velvet-blazer': 'Xhaketë kadifeje bordo',
+  'houndstooth-blazer': 'Xhaketë me motiv pied-de-poule',
+  'striped-knit-polo': 'Polo e thurur me vija',
+  'casual-layering-set': 'Polo e thurur & pantallona',
+  'navy-poplin-shirt': 'Këmishë poplini blu marine',
+  'sky-blue-oxford-shirt': 'Këmishë Oxford e kaltër',
+};
 const sizes = ['S', 'M', 'L', 'XL', 'XXL'];
 
 for (const c of categories) {
@@ -202,6 +222,11 @@ for (const [i, p] of products.entries()) {
 
 // Older demo data still on placeholders: swap in the photo.
 for (const p of products) {
+  // Albanian name: fill it in, never overwrite an admin's.
+  await prisma.product.updateMany({
+    where: { slug: p.slug, nameSq: null },
+    data: { nameSq: nameSq[p.slug] ?? null },
+  });
   await prisma.productImage.updateMany({
     where: { product: { slug: p.slug }, url: '/placeholder.svg', position: 0 },
     data: { url: img(p.slug) },
