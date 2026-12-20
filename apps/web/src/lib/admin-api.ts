@@ -215,6 +215,39 @@ export interface CreatedReward {
   message: string;
 }
 
+export type CustomerEmailKind =
+  'ORDER_CONFIRMATION' | 'ORDER_SHIPPED' | 'ORDER_DELIVERED' | 'ORDER_CANCELLED' | 'LOYALTY_REWARD';
+export type EmailDesign = 'classic' | 'minimal' | 'bold';
+
+export interface EmailLook {
+  design: EmailDesign;
+  accentColor: string;
+  footerNote: string | null;
+  disabled: CustomerEmailKind[];
+}
+
+export interface EmailTemplate {
+  kind: CustomerEmailKind;
+  locale: 'en' | 'sq';
+  subject: string;
+  body: string;
+  custom: boolean;
+  placeholders: string[];
+}
+
+export interface ShopProfile {
+  name: string;
+  address?: string | null;
+  city?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  vatNumber?: string | null;
+  businessNumber?: string | null;
+  website?: string | null;
+  instagram?: string | null;
+  facebook?: string | null;
+}
+
 export interface StoreSettings {
   deliveryFeeCents: number;
   /** 0 = no free-delivery threshold. */
@@ -346,6 +379,31 @@ export const adminApi = {
     validDays: number;
     sendEmail: boolean;
   }) => api<CreatedReward>('/v1/admin/loyalty/rewards', json('POST', body)),
+
+  emailOverview: () =>
+    api<{ look: EmailLook; templates: EmailTemplate[] }>('/v1/admin/emails', {
+      cache: 'no-store',
+    }),
+  saveEmailLook: (look: EmailLook) => api<EmailLook>('/v1/admin/emails/look', json('PUT', look)),
+  saveEmailTemplate: (
+    kind: CustomerEmailKind,
+    locale: 'en' | 'sq',
+    body: { subject: string; body: string },
+  ) => api<EmailTemplate>(`/v1/admin/emails/templates/${kind}/${locale}`, json('PUT', body)),
+  resetEmailTemplate: (kind: CustomerEmailKind, locale: 'en' | 'sq') =>
+    api<void>(`/v1/admin/emails/templates/${kind}/${locale}`, { method: 'DELETE' }),
+  previewEmail: (body: {
+    kind: CustomerEmailKind;
+    locale: 'en' | 'sq';
+    subject?: string;
+    body?: string;
+    look?: { design: EmailDesign; accentColor: string; footerNote?: string | null };
+  }) => api<{ subject: string; html: string }>('/v1/admin/emails/preview', json('POST', body)),
+  sendTestEmail: (kind: CustomerEmailKind, locale: 'en' | 'sq') =>
+    api<{ to: string }>('/v1/admin/emails/test', json('POST', { kind, locale })),
+  getShopProfile: () => api<ShopProfile | null>('/v1/admin/settings/shop', { cache: 'no-store' }),
+  saveShopProfile: (body: ShopProfile) =>
+    api<ShopProfile>('/v1/admin/settings/shop', json('PUT', body)),
 
   getSettings: () => api<StoreSettings>('/v1/admin/settings', { cache: 'no-store' }),
   saveSettings: (
