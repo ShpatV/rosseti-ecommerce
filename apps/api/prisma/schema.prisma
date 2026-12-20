@@ -151,6 +151,10 @@ model Order {
   promotion        Promotion?     @relation(fields: [promotionId], references: [id], onDelete: SetNull)
   items            OrderItem[]
 
+  /// Set once, when the first invoice for the order is issued (invoice_number_seq).
+  invoiceNumber   Int?      @unique
+  invoiceIssuedAt DateTime?
+
   @@index([status, createdAt])
   @@index([customerId, createdAt(sort: Desc)])
   @@index([customerPhoneKey, createdAt])
@@ -300,6 +304,8 @@ model StoreSettings {
   shopProfile           Json?
   /// Email look: design, accent colour, footer note, switched-off emails (emailLookSchema).
   emailLook             Json?
+  /// Invoice template, language, numbering and visible fields (invoiceSettingsSchema).
+  invoiceSettings       Json?
   updatedAt             DateTime @updatedAt
 }
 

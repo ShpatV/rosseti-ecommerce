@@ -6,7 +6,7 @@ import { useI18n } from '@/components/i18n/I18nProvider';
 import { PageIntro } from '@/components/layout/PageIntro';
 import { OrderSummary } from '@/components/cart/OrderSummary';
 import { format } from '@/i18n/dictionaries';
-import { accountApi, formatOrderDate, type CustomerOrder } from '@/lib/account';
+import { accountApi, formatOrderDate, hasInvoice, type CustomerOrder } from '@/lib/account';
 import { formatPrice } from '@/lib/money';
 import styles from './account.module.css';
 
@@ -42,6 +42,17 @@ export function AccountOrderDetail({ id }: { id: string }) {
             {t.account.status[order.status]}
           </span>
         </p>
+        {hasInvoice(order.status) && (
+          <p>
+            <Link
+              href={href(`/account/orders/${order.id}/invoice`)}
+              className={styles.link}
+              prefetch={false}
+            >
+              {t.account.invoice}
+            </Link>
+          </p>
+        )}
       </PageIntro>
       <div className={styles.overview}>
         <section>

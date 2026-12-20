@@ -62,7 +62,15 @@ export const accountApi = {
     api<CustomerProfile>('/v1/account/me', { method: 'PATCH', body: JSON.stringify(body) }),
   orders: () => api<CustomerOrderSummary[]>('/v1/account/orders', { cache: 'no-store' }),
   order: (id: string) => api<CustomerOrder>(`/v1/account/orders/${id}`, { cache: 'no-store' }),
+  invoice: (id: string) =>
+    api<{ invoiceNumber: string; issuedAt: string; html: string }>(
+      `/v1/account/orders/${id}/invoice`,
+      { cache: 'no-store' },
+    ),
 };
+
+/** Shoppers get an invoice once the goods are paid for. */
+export const hasInvoice = (status: string) => status === 'DELIVERED' || status === 'PAID';
 
 /** Where to go after signing in: only same-site paths, never another host. */
 export function safeNext(next: string | null | undefined, fallback: string): string {

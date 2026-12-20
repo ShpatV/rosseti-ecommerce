@@ -10,6 +10,8 @@ import { ordersRoutes } from './modules/orders/orders.routes.js';
 import { EmailTemplatesRepository } from './modules/email-templates/email-templates.repository.js';
 import { adminEmailRoutes } from './modules/email-templates/email-templates.routes.js';
 import { EmailTemplatesService } from './modules/email-templates/email-templates.service.js';
+import { adminInvoiceRoutes, customerInvoiceRoutes } from './modules/invoices/invoice.routes.js';
+import { InvoiceService } from './modules/invoices/invoice.service.js';
 import { LoyaltyRepository } from './modules/loyalty/loyalty.repository.js';
 import { adminLoyaltyRoutes } from './modules/loyalty/loyalty.routes.js';
 import { LoyaltyService } from './modules/loyalty/loyalty.service.js';
@@ -190,6 +192,9 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
     }),
     { prefix: '/v1' },
   );
+  const invoices = new InvoiceService(prisma, settings, new AuditRepository());
+  await app.register(adminInvoiceRoutes(invoices, settings, requireStaff), { prefix: '/v1/admin' });
+  await app.register(customerInvoiceRoutes(invoices), { prefix: '/v1' });
   await app.register(publicBannerRoutes(banners), { prefix: '/v1' });
   await app.register(adminBannerRoutes(banners, requireStaff), { prefix: '/v1/admin' });
 

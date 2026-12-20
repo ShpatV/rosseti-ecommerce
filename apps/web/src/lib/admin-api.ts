@@ -248,6 +248,31 @@ export interface ShopProfile {
   facebook?: string | null;
 }
 
+export type InvoiceField =
+  | 'logo'
+  | 'shopAddress'
+  | 'shopContact'
+  | 'vatNumber'
+  | 'businessNumber'
+  | 'customerPhone'
+  | 'customerEmail'
+  | 'sku'
+  | 'variant'
+  | 'paymentMethod'
+  | 'orderNumber'
+  | 'vatBreakdown'
+  | 'signatures';
+
+export interface InvoiceSettings {
+  template: 'classic' | 'modern' | 'compact';
+  language: 'sq' | 'en' | 'customer';
+  accentColor: string;
+  prefix: string;
+  vatRatePercent: number;
+  footerText: string | null;
+  show: Record<InvoiceField, boolean>;
+}
+
 export interface StoreSettings {
   deliveryFeeCents: number;
   /** 0 = no free-delivery threshold. */
@@ -404,6 +429,18 @@ export const adminApi = {
   getShopProfile: () => api<ShopProfile | null>('/v1/admin/settings/shop', { cache: 'no-store' }),
   saveShopProfile: (body: ShopProfile) =>
     api<ShopProfile>('/v1/admin/settings/shop', json('PUT', body)),
+
+  getInvoice: (orderId: string) =>
+    api<{ invoiceNumber: string; issuedAt: string; html: string }>(
+      `/v1/admin/orders/${orderId}/invoice`,
+      { cache: 'no-store' },
+    ),
+  getInvoiceSettings: () =>
+    api<InvoiceSettings>('/v1/admin/settings/invoice', { cache: 'no-store' }),
+  saveInvoiceSettings: (body: InvoiceSettings) =>
+    api<InvoiceSettings>('/v1/admin/settings/invoice', json('PUT', body)),
+  previewInvoice: (body: InvoiceSettings) =>
+    api<{ html: string }>('/v1/admin/invoices/preview', json('POST', body)),
 
   getSettings: () => api<StoreSettings>('/v1/admin/settings', { cache: 'no-store' }),
   saveSettings: (

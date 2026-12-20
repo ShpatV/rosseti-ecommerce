@@ -22,17 +22,20 @@ export class SettingsRepository {
   }
 
   /** One JSON section (shop profile, email look) of the settings row. */
-  async findSection(db: PrismaClient | TransactionClient, field: 'shopProfile' | 'emailLook') {
+  async findSection(
+    db: PrismaClient | TransactionClient,
+    field: 'shopProfile' | 'emailLook' | 'invoiceSettings',
+  ) {
     const row = await db.storeSettings.findUnique({
       where: { id: SINGLETON },
-      select: { [field]: true } as { shopProfile: true } | { emailLook: true },
+      select: { [field]: true } as Record<typeof field, true>,
     });
     return (row as Record<string, unknown> | null)?.[field] ?? null;
   }
 
   saveSection(
     tx: TransactionClient,
-    field: 'shopProfile' | 'emailLook',
+    field: 'shopProfile' | 'emailLook' | 'invoiceSettings',
     value: Prisma.InputJsonValue,
     defaults: Settings,
   ) {
