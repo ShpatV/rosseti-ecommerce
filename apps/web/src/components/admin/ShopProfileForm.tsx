@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { adminApi, type ShopProfile } from '@/lib/admin-api';
 import styles from './admin.module.css';
+import { DetailSkeleton } from './TableSkeleton';
 
 type Key = keyof ShopProfile;
 const FIELDS: { key: Key; label: string; type?: string; hint?: string; wide?: boolean }[] = [
@@ -46,7 +47,7 @@ export function ShopProfileForm() {
         {error}
       </p>
     ) : (
-      <p className={styles.muted}>Loading…</p>
+      <DetailSkeleton cards={1} />
     );
   }
 

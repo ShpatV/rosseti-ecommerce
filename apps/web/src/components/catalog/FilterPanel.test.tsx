@@ -128,6 +128,22 @@ describe('FilterPanel: price, size groups and the mobile drawer', () => {
     expect(push).toHaveBeenCalledWith('/shop?min=2000&max=4000', { scroll: false });
   });
 
+  it('applies the price shown in the box even if it was typed before the page was interactive', async () => {
+    render(<FilterPanel facets={facets} />);
+    const max = screen.getByLabelText<HTMLInputElement>('Maximum price (€)');
+    // Text that reached the DOM without a React change event (typed before hydration).
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(max, '100');
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(push).toHaveBeenCalledWith('/shop?max=10000', { scroll: false });
+  });
+
+  it('does not navigate (or start the loading bar) when the filters would not change', async () => {
+    render(<FilterPanel facets={facets} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(push).not.toHaveBeenCalled();
+    expect(document.documentElement).not.toHaveAttribute('data-navigating');
+  });
+
   it('shows the price as a removable chip', async () => {
     search = new URLSearchParams('min=2000&max=4000');
     render(<FilterPanel facets={facets} />);

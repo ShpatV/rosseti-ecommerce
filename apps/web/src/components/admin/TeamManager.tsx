@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { adminKeys, adminQueryClient, useAdminQuery } from '@/lib/admin-query';
 import { ApiError } from '@/lib/api';
 import { adminApi, type TeamMember } from '@/lib/admin-api';
 import { formatDateTime } from '@/lib/admin-orders';
 import styles from './admin.module.css';
+import { TableSkeleton } from './TableSkeleton';
 
 const MIN_PASSWORD = 12;
 const errorText = (e: unknown, fallback: string) =>
@@ -18,8 +20,10 @@ const errorText = (e: unknown, fallback: string) =>
 
 /** Admins add people, change roles, switch accounts off and set new passwords. */
 export function TeamManager({ currentId }: { currentId?: string }) {
-  const [team, setTeam] = useState<TeamMember[]>();
-  const [loadError, setLoadError] = useState<string>();
+  const { data: team, error: loadFailure } = useAdminQuery(adminKeys.team, adminApi.listTeam);
+  const loadError = loadFailure ? errorText(loadFailure, 'Could not load the team.') : undefined;
+  const setTeam = (next: (t: TeamMember[] | undefined) => TeamMember[] | undefined) =>
+    adminQueryClient().setQueryData<TeamMember[]>(adminKeys.team, next);
   const [error, setError] = useState<string>();
   const [status, setStatus] = useState<string>();
   const [busy, setBusy] = useState<string>();
@@ -33,13 +37,6 @@ export function TeamManager({ currentId }: { currentId?: string }) {
   });
   const [addError, setAddError] = useState<string>();
 
-  useEffect(() => {
-    adminApi
-      .listTeam()
-      .then(setTeam)
-      .catch((e) => setLoadError(errorText(e, 'Could not load the team.')));
-  }, []);
-
   if (loadError) {
     return (
       <p role="alert" className={styles.error}>
@@ -47,7 +44,7 @@ export function TeamManager({ currentId }: { currentId?: string }) {
       </p>
     );
   }
-  if (!team) return <p className={styles.muted}>Loading…</p>;
+  if (!team) return <TableSkeleton columns={4} rows={3} />;
 
   const replace = (m: TeamMember) => setTeam((t) => t?.map((x) => (x.id === m.id ? m : x)));
 

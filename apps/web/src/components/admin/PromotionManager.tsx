@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { adminKeys, adminQueryClient, useAdminQuery } from '@/lib/admin-query';
 import { ApiError, isStaleEdit } from '@/lib/api';
 import { adminApi, type AdminPromotion } from '@/lib/admin-api';
 import { parsePriceInput } from '@/lib/admin-forms';
@@ -35,17 +36,17 @@ function statusOf(p: AdminPromotion, now = Date.now()) {
 
 /** Discount codes: create, pause and see how often each was used. */
 export function PromotionManager() {
-  const [items, setItems] = useState<AdminPromotion[]>();
+  const { data: items, isError } = useAdminQuery(adminKeys.promotions, adminApi.listPromotions);
+  const setItems = (
+    next:
+      | AdminPromotion[]
+      | undefined
+      | ((l: AdminPromotion[] | undefined) => AdminPromotion[] | undefined),
+  ) => adminQueryClient().setQueryData<AdminPromotion[]>(adminKeys.promotions, next);
   const [form, setForm] = useState(empty);
-  const [error, setError] = useState<string>();
+  const [actionError, setError] = useState<string>();
+  const error = actionError ?? (isError ? 'Could not load discount codes.' : undefined);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    adminApi
-      .listPromotions()
-      .then(setItems)
-      .catch(() => setError('Could not load discount codes.'));
-  }, []);
 
   const set = (k: keyof typeof empty, v: string) => setForm((f) => ({ ...f, [k]: v }));
 

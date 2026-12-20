@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { cormorant, jost } from '../fonts';
 import '@/styles/globals.css';
+import '@/styles/admin-theme.css';
 
 // The back office has its own root layout: English only, never indexed.
 export const metadata: Metadata = {
@@ -13,7 +14,7 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, them
 export default function AdminRootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${jost.variable} ${cormorant.variable}`}>
-      <body>{children}</body>
+      <body className="admin-theme">{children}</body>
     </html>
   );
 }

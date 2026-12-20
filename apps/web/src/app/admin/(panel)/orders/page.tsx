@@ -1,4 +1,4 @@
-import { PageIntro } from '@/components/layout/PageIntro';
+import { AdminHeader } from '@/components/admin/AdminHeader';
 import { OrderList } from '@/components/admin/OrderList';
 import type { PaymentStatus } from '@/lib/admin-api';
 import { PAYMENT_STATUS_ORDER } from '@/lib/admin-orders';
@@ -14,7 +14,7 @@ export default async function AdminOrdersPage({
     : undefined;
   return (
     <>
-      <PageIntro eyebrow="Admin" title="Orders" />
+      <AdminHeader title="Orders" />
       <OrderList initialPayment={initial} />
     </>
   );

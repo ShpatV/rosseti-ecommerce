@@ -42,6 +42,12 @@ const nextConfig: NextConfig = {
   },
   output: 'standalone',
   poweredByHeader: false,
+  experimental: {
+    // Keep visited pages in the client router for 30 s (back/forward between
+    // categories is instant) and fetch a page's full data when a link is hovered.
+    staleTimes: { dynamic: 30, static: 300 },
+    dynamicOnHover: true,
+  },
   reactStrictMode: true,
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];

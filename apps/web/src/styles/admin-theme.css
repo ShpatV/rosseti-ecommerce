@@ -1,0 +1,57 @@
+/*
+ * Back-office theme. The admin has its own root layout, so these overrides
+ * only apply there: crisp white cards on a warm grey canvas, rounded corners,
+ * soft shadows and a dark espresso sidebar. The brand stays in the espresso
+ * and camel; the storefront's cream and serif are kept for the shop.
+ */
+.admin-theme {
+  --color-ink: #1f1a17;
+  --color-ink-muted: #786f67;
+  --color-paper: #f6f4f1; /* canvas */
+  --color-surface: #ffffff; /* cards, fields */
+  --color-surface-muted: #f2efeb;
+  --color-border: #e8e3dd;
+  --color-border-strong: #d6cfc6;
+  --color-primary: #3b2a21;
+  --color-primary-hover: #251a14;
+  --color-accent: #a9825a;
+  --color-accent-soft: #f4ece3;
+  --color-success: #2f7a4b;
+  --color-success-soft: #e6f4ec;
+  --color-warning: #9a6200;
+  --color-warning-soft: #fdf3e1;
+  --color-danger: #b4372b;
+  --color-danger-soft: #fbeceb;
+  --color-info: #2c5aa0;
+  --color-info-soft: #e9f0fb;
+  --color-focus: #a9825a;
+
+  --radius: 10px;
+  --radius-sm: 8px;
+  --radius-lg: 14px;
+  --shadow-xs: 0 1px 2px rgb(31 26 23 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(31 26 23 / 0.04), 0 1px 3px rgb(31 26 23 / 0.06);
+  --shadow-md: 0 4px 12px -2px rgb(31 26 23 / 0.08), 0 2px 4px -2px rgb(31 26 23 / 0.05);
+  --shadow-lg: 0 16px 40px -12px rgb(31 26 23 / 0.22);
+  --ring: 0 0 0 3px rgb(169 130 90 / 0.28);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Sidebar */
+  --side-bg: #1c1714;
+  --side-text: #cfc5ba;
+  --side-muted: #8c8177;
+  --side-hover: rgb(255 255 255 / 0.06);
+  --side-active: rgb(255 255 255 / 0.1);
+
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+.admin-theme ::selection {
+  background: var(--color-accent-soft);
+}
+.admin-theme :focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}

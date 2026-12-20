@@ -1,10 +1,10 @@
-import { PageIntro } from '@/components/layout/PageIntro';
+import { AdminHeader } from '@/components/admin/AdminHeader';
 import { LoyaltyList } from '@/components/admin/LoyaltyList';
 
 export default function AdminLoyaltyPage() {
   return (
     <>
-      <PageIntro eyebrow="Admin" title="Loyalty" />
+      <AdminHeader title="Loyalty" />
       <LoyaltyList />
     </>
   );

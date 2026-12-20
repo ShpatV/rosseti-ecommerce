@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { adminKeys, useAdminQuery } from '@/lib/admin-query';
+import { DetailSkeleton } from './TableSkeleton';
 import { ApiError } from '@/lib/api';
-import { adminApi, type AdminCustomer } from '@/lib/admin-api';
+import { adminApi } from '@/lib/admin-api';
 import { formatDateTime, PAYMENT_LABELS, STATUS_LABELS, telHref } from '@/lib/admin-orders';
 import { formatPrice } from '@/lib/money';
 import { StatTile } from './StatTile';
@@ -11,24 +12,18 @@ import charts from './charts.module.css';
 import styles from './admin.module.css';
 
 export function CustomerDetail({ id }: { id: string }) {
-  const [customer, setCustomer] = useState<AdminCustomer>();
-  const [error, setError] = useState<string>();
-
-  useEffect(() => {
-    adminApi
-      .getCustomer(id)
-      .then(setCustomer)
-      .catch((e) =>
-        setError(
-          e instanceof ApiError && e.status === 404
-            ? 'Customer not found.'
-            : 'Could not load customer.',
-        ),
-      );
-  }, [id]);
+  const { data: customer, error: queryError } = useAdminQuery(adminKeys.customer(id), () =>
+    adminApi.getCustomer(id),
+  );
+  const error =
+    queryError && !customer
+      ? queryError instanceof ApiError && queryError.status === 404
+        ? 'Customer not found.'
+        : 'Could not load customer.'
+      : undefined;
 
   if (error) return <p className={styles.error}>{error}</p>;
-  if (!customer) return <p className={styles.muted}>Loading…</p>;
+  if (!customer) return <DetailSkeleton />;
 
   const address = [customer.address, customer.city].filter(Boolean).join(', ');
 

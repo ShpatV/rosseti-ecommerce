@@ -1,4 +1,4 @@
-import { PageIntro } from '@/components/layout/PageIntro';
+import { AdminHeader } from '@/components/admin/AdminHeader';
 import { ProductEditor } from '@/components/admin/ProductEditor';
 
 export default async function AdminEditProductPage({
@@ -9,7 +9,7 @@ export default async function AdminEditProductPage({
   const { id } = await params;
   return (
     <>
-      <PageIntro eyebrow="Products" title="Edit product" />
+      <AdminHeader eyebrow="Products" title="Edit product" />
       <ProductEditor id={id} />
     </>
   );

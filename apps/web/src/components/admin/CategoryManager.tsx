@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { ApiError, isStaleEdit } from '@/lib/api';
 import { adminApi, type AdminCategory } from '@/lib/admin-api';
 import { slugify } from '@/lib/admin-forms';
+import { adminKeys, invalidateAdmin, useAdminQuery } from '@/lib/admin-query';
 import { IMAGE_SLOTS } from '@/lib/image-slots';
 import { useStaff } from './AdminShell';
 import { ImageSlotField } from './ImageSlotField';
@@ -11,13 +12,15 @@ import styles from './admin.module.css';
 
 export function CategoryManager() {
   const staff = useStaff();
-  const [categories, setCategories] = useState<AdminCategory[]>([]);
-  const [error, setError] = useState<string>();
+  const { data: categories = [], isError } = useAdminQuery(
+    adminKeys.categories,
+    adminApi.listCategories,
+  );
+  const [actionError, setError] = useState<string>();
+  const error = actionError ?? (isError ? 'Could not load categories.' : undefined);
 
-  const reload = () => adminApi.listCategories().then(setCategories);
-  useEffect(() => {
-    reload().catch(() => setError('Could not load categories.'));
-  }, []);
+  // Category names also show in product lists and the storefront menu.
+  const reload = () => invalidateAdmin('categories', 'products');
 
   async function onCreate(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

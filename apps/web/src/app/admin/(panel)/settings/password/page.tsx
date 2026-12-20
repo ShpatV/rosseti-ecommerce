@@ -1,11 +1,11 @@
-import { PageIntro } from '@/components/layout/PageIntro';
+import { AdminHeader } from '@/components/admin/AdminHeader';
 import { ChangePasswordForm } from '@/components/admin/ChangePasswordForm';
 import { SettingsTabs } from '@/components/admin/SettingsTabs';
 
 export default function AdminPasswordPage() {
   return (
     <>
-      <PageIntro eyebrow="Admin" title="Settings" />
+      <AdminHeader title="Settings" />
       <SettingsTabs />
       <ChangePasswordForm />
     </>

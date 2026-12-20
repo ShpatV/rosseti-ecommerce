@@ -7,6 +7,7 @@ import { IMAGE_SLOTS } from '@/lib/image-slots';
 import { ImageSlotField } from './ImageSlotField';
 import styles from './admin.module.css';
 import own from './BannerManager.module.css';
+import { adminKeys, adminQueryClient } from '@/lib/admin-query';
 
 type Placement = AdminBanner['placement'];
 
@@ -139,12 +140,17 @@ function toBody(d: Draft) {
 
 /** Homepage banners and campaigns: photos, copy in both languages, schedule. */
 export function BannerManager() {
-  const [banners, setBanners] = useState<AdminBanner[]>([]);
+  const [banners, setBanners] = useState<AdminBanner[]>(
+    () => adminQueryClient().getQueryData<AdminBanner[]>(adminKeys.banners) ?? [],
+  );
   const [editing, setEditing] = useState<AdminBanner | 'new' | null>(null);
   const [draft, setDraft] = useState<Draft>(blank());
   const [error, setError] = useState<string>();
 
-  const reload = () => adminApi.listBanners().then(setBanners);
+  const reload = () =>
+    adminQueryClient()
+      .fetchQuery({ queryKey: adminKeys.banners, queryFn: adminApi.listBanners, staleTime: 0 })
+      .then(setBanners);
   useEffect(() => {
     reload().catch(() => setError('Could not load banners.'));
   }, []);
