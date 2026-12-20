@@ -43,3 +43,25 @@ describe('ProductCard', () => {
     expect(imgs[0]).toHaveAttribute('alt', '');
   });
 });
+
+describe('ProductCard colours', () => {
+  it('shows a swatch per colour with the names for screen readers', () => {
+    const { container } = render(
+      <ProductCard
+        product={{
+          slug: 'polo',
+          name: 'Knit Polo',
+          priceCents: 5900,
+          imageUrl: '/p.jpg',
+          inStock: true,
+          colors: ['Black', 'Navy', 'Camel', 'Cream', 'Olive', 'Burgundy'],
+        }}
+      />,
+    );
+    expect(
+      screen.getByText('Colours: Black, Navy, Camel, Cream, Olive, Burgundy'),
+    ).toBeInTheDocument();
+    expect(container.querySelectorAll('[data-size="xs"]')).toHaveLength(4);
+    expect(screen.getByText('+2')).toBeInTheDocument();
+  });
+});

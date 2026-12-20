@@ -5,6 +5,7 @@ import type { Variant } from '@/lib/catalog';
 import { formatPrice } from '@/lib/money';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { format } from '@/i18n/dictionaries';
+import { ColorSwatch } from '@/components/ui/ColorSwatch';
 import { NotifyMe } from './NotifyMe';
 import styles from './VariantPicker.module.css';
 
@@ -47,22 +48,29 @@ export function VariantPicker({
           {t.catalog.color}
           {color ? `: ${color}` : ''}
         </legend>
-        <div className={styles.options}>
-          {colors.map((c) => (
-            <label key={c} className={styles.option}>
-              <input
-                type="radio"
-                name="color"
-                value={c}
-                checked={color === c}
-                onChange={() => {
-                  setColor(c);
-                  setSize(undefined);
-                }}
-              />
-              <span>{c}</span>
-            </label>
-          ))}
+        {/* Round swatches; the name shows in the legend, on hover and to screen readers. */}
+        <div className={styles.swatches}>
+          {colors.map((c) => {
+            const soldOut = !variants.some((v) => v.color === c && v.available);
+            return (
+              <label key={c} className={styles.swatchOption} data-name={c} title={c}>
+                <input
+                  type="radio"
+                  name="color"
+                  value={c}
+                  aria-label={soldOut ? format(t.product.colorSoldOut, { color: c }) : c}
+                  checked={color === c}
+                  onChange={() => {
+                    setColor(c);
+                    setSize(undefined);
+                  }}
+                />
+                <span className={styles.ring} data-sold-out={soldOut || undefined}>
+                  <ColorSwatch name={c} size="lg" />
+                </span>
+              </label>
+            );
+          })}
         </div>
       </fieldset>
 

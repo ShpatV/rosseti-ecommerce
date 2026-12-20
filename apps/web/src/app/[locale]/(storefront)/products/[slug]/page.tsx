@@ -123,6 +123,7 @@ export default async function ProductPage({ params }: { params: Params }) {
                     imageUrl: r.imageUrl ?? '/placeholder.svg',
                     hoverImageUrl: r.hoverImageUrl ?? undefined,
                     inStock: r.inStock,
+                    colors: r.colors,
                   }}
                 />
               </li>

@@ -12,6 +12,13 @@ const fields = {
   imageUrl: safeUrl.nullable().optional(),
   mobileImageUrl: safeUrl.nullable().optional(),
   alt: z.string().trim().max(200).nullable().optional(),
+  // Albanian copy (empty: the English is shown under /sq too).
+  titleSq: z.string().trim().max(120).nullable().optional(),
+  subtitleSq: z.string().trim().max(240).nullable().optional(),
+  ctaLabelSq: z.string().trim().max(40).nullable().optional(),
+  altSq: z.string().trim().max(200).nullable().optional(),
+  focusX: z.number().int().min(0).max(100).optional(),
+  focusY: z.number().int().min(0).max(100).optional(),
   active: z.boolean().optional(),
   sortOrder: z.number().int().min(0).max(1000).optional(),
   startsAt: z.iso.datetime().nullable().optional(),
@@ -36,7 +43,10 @@ export const updateBannerSchema = z
   .refine(scheduleOk, { message: 'endsAt must be after startsAt', path: ['endsAt'] })
   .refine(hasChanges, 'Nothing to update');
 
-export const placementQuery = z.strictObject({ placement: z.enum(PLACEMENTS) });
+export const placementQuery = z.strictObject({
+  placement: z.enum(PLACEMENTS),
+  locale: z.enum(['en', 'sq']).default('en'),
+});
 
 export type CreateBannerInput = z.output<typeof createBannerSchema>;
 export type UpdateBannerInput = z.output<typeof updateBannerSchema>;

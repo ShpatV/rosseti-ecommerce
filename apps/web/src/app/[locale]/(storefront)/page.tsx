@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Hero } from '@/components/home/Hero';
 import { CategoryTiles } from '@/components/home/CategoryTiles';
 import { CategoryMarquee } from '@/components/home/CategoryMarquee';
@@ -8,35 +9,51 @@ import { localeFrom, type LocaleParams } from '@/i18n/params';
 import { getBanners } from '@/lib/banners';
 import { getCategoriesSafe, listProducts } from '@/lib/catalog';
 import { emptyFilters } from '@/lib/filters';
+import { getHomeLayout, type SectionKey } from '@/lib/home';
 import { getShopProfileSafe } from '@/lib/shop';
 import { siteUrl, storeJsonLd, websiteJsonLd } from '@/lib/structured-data';
 import { JsonLd } from '@/components/seo/JsonLd';
 
-// Rendered per request; banner, category and product data are cached for 60s.
+// Rendered per request; layout, banner, category and product data are cached for 60s.
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage({ params }: { params: LocaleParams }) {
   const locale = await localeFrom(params);
   const t = getDictionary(locale);
-  const [heroes, promos, categories, latest, shop] = await Promise.all([
-    getBanners('HERO'),
-    getBanners('PROMO'),
+  const [layout, heroes, promos, categories, latest, shop] = await Promise.all([
+    getHomeLayout(locale),
+    getBanners('HERO', locale),
+    getBanners('PROMO', locale),
     getCategoriesSafe(),
     listProducts(emptyFilters).catch(() => null),
     getShopProfileSafe(),
   ]);
-  return (
-    <>
-      <Hero banners={heroes} locale={locale} />
-      <CategoryMarquee categories={categories} />
+
+  // Sections in the order and with the headings chosen in Admin > Homepage.
+  const render: Record<SectionKey, (title: string | null) => React.ReactNode> = {
+    HERO: () => <Hero banners={heroes} locale={locale} />,
+    CATEGORY_RIBBON: () => <CategoryMarquee categories={categories} />,
+    NEW_IN: (title) => (
       <ProductRail
-        title={t.nav.newIn}
+        title={title ?? t.nav.newIn}
         href="/shop?sort=newest"
         products={latest?.items.slice(0, 8) ?? []}
         locale={locale}
       />
-      <CategoryTiles categories={categories} locale={locale} />
-      <PromoStrip banner={promos[0]} locale={locale} />
+    ),
+    CATEGORY_TILES: (title) => (
+      <CategoryTiles categories={categories} locale={locale} title={title} />
+    ),
+    PROMO: () => <PromoStrip banner={promos[0]} locale={locale} />,
+  };
+
+  return (
+    <>
+      {/* The hero carries the page's h1; keep one for assistive tech when it is hidden. */}
+      {!layout.some((s) => s.key === 'HERO') && <h1 className="visually-hidden">{t.meta.title}</h1>}
+      {layout.map((s) => (
+        <Fragment key={s.key}>{render[s.key](s.title)}</Fragment>
+      ))}
       <JsonLd data={[storeJsonLd(siteUrl(), shop), websiteJsonLd(siteUrl(), locale)]} />
     </>
   );

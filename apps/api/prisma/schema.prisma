@@ -289,6 +289,15 @@ enum BannerPlacement {
   ANNOUNCEMENT // thin text bar above the header
 }
 
+/// Homepage builder: which sections show, in what order, with what headings.
+/// One row (id 1); `sections` is validated by homeLayoutSchema.
+model HomePage {
+  id        Int      @id @default(1) @db.SmallInt
+  sections  Json
+  version   Int      @default(1)
+  updatedAt DateTime @updatedAt
+}
+
 // Marketing content the team edits from the admin, no deploy needed.
 model Banner {
   id             String          @id @default(uuid()) @db.Uuid
@@ -300,6 +309,14 @@ model Banner {
   imageUrl       String?
   mobileImageUrl String?
   alt            String?
+  /// Albanian copy for /sq; empty falls back to the English.
+  titleSq        String?
+  subtitleSq     String?
+  ctaLabelSq     String?
+  altSq          String?
+  /// Focus point of the photo in percent (0-100): crops keep this spot in view.
+  focusX         Int             @default(50) @db.SmallInt
+  focusY         Int             @default(50) @db.SmallInt
   active         Boolean         @default(true)
   sortOrder      Int             @default(0)
   startsAt       DateTime?

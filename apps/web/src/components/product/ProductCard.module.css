@@ -61,3 +61,13 @@
     transition: none;
   }
 }
+.colors {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: var(--space-2) 0 0;
+}
+.more {
+  font-size: 0.6875rem;
+  color: var(--color-ink-muted);
+}

@@ -111,10 +111,29 @@ export interface AdminBanner {
   imageUrl: string | null;
   mobileImageUrl: string | null;
   alt: string | null;
+  titleSq: string | null;
+  subtitleSq: string | null;
+  ctaLabelSq: string | null;
+  altSq: string | null;
+  focusX: number;
+  focusY: number;
   active: boolean;
   sortOrder: number;
   startsAt: string | null;
   endsAt: string | null;
+}
+
+export type HomeSectionKey = 'HERO' | 'CATEGORY_RIBBON' | 'NEW_IN' | 'CATEGORY_TILES' | 'PROMO';
+export interface AdminHomeSection {
+  key: HomeSectionKey;
+  enabled: boolean;
+  titleEn: string | null;
+  titleSq: string | null;
+}
+export interface AdminHomeLayout {
+  /** 0 until the first save. Optimistic lock: send back with the save. */
+  version: number;
+  sections: AdminHomeSection[];
 }
 
 export interface AdminCategory {
@@ -608,6 +627,10 @@ export const adminApi = {
   updateCategory: (id: string, version: number, body: object) =>
     api<AdminCategory>(`/v1/admin/categories/${id}`, json('PATCH', { ...body, version })),
   deleteCategory: (id: string) => api<void>(`/v1/admin/categories/${id}`, { method: 'DELETE' }),
+
+  getHome: () => api<AdminHomeLayout>('/v1/admin/home', { cache: 'no-store' }),
+  saveHome: (version: number, sections: AdminHomeSection[]) =>
+    api<AdminHomeLayout>('/v1/admin/home', json('PUT', { version, sections })),
 
   listBanners: () => api<AdminBanner[]>('/v1/admin/banners', { cache: 'no-store' }),
   createBanner: (body: unknown) => api<AdminBanner>('/v1/admin/banners', json('POST', body)),

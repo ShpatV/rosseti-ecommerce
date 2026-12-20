@@ -125,3 +125,79 @@
     animation: none;
   }
 }
+
+/* Colour swatches: a ring marks the chosen one; the name floats above on hover. */
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.swatchOption {
+  position: relative;
+  display: inline-grid;
+}
+.swatchOption input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  cursor: pointer;
+}
+.ring {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  transition:
+    border-color 250ms var(--ease-silk),
+    transform 250ms var(--ease-silk);
+}
+.swatchOption:hover .ring {
+  border-color: var(--color-border);
+  transform: scale(1.05);
+}
+.swatchOption input:checked + .ring {
+  border: 2px solid var(--color-chocolate);
+}
+.swatchOption input:focus-visible + .ring {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.ring[data-sold-out] {
+  opacity: 0.45;
+}
+.ring[data-sold-out]::after {
+  content: '';
+  position: absolute;
+  width: 46px;
+  height: 1px;
+  background: var(--color-ink);
+  transform: rotate(-45deg);
+}
+@media (hover: hover) {
+  .swatchOption::after {
+    content: attr(data-name);
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 50%;
+    z-index: 2;
+    padding: 3px 8px;
+    background: var(--color-ink);
+    color: var(--color-on-dark);
+    font-size: var(--text-xs);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, -4px);
+    transition:
+      opacity 200ms var(--ease-silk),
+      transform 200ms var(--ease-silk);
+  }
+  .swatchOption:hover::after {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}

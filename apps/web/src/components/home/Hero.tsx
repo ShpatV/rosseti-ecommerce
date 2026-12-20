@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import type { Banner } from '@/lib/banners';
+import { focusPosition, type Banner } from '@/lib/banners';
 import { Wordmark } from '@/components/brand/Wordmark';
 import type { Locale } from '@/i18n/config';
 import { translator } from '@/i18n/server';
@@ -49,6 +49,9 @@ export function Hero({ banners, locale }: { banners: Banner[]; locale?: Locale }
       : null;
 
   const alt = fallback ? t.home.heroAlt : (b!.alt ?? b!.title);
+  // Focus point chosen in the admin keeps the subject in view on every screen.
+  const position = fallback ? undefined : focusPosition(b);
+  const focus = position ? { objectPosition: position } : undefined;
   return (
     <section className={styles.hero}>
       <Image
@@ -59,6 +62,7 @@ export function Hero({ banners, locale }: { banners: Banner[]; locale?: Locale }
         quality={85}
         sizes="100vw"
         className={`${styles.media} ${styles.mobileOnly}`}
+        style={focus}
         unoptimized={mobile.endsWith('.svg')}
       />
       <Image
@@ -69,6 +73,7 @@ export function Hero({ banners, locale }: { banners: Banner[]; locale?: Locale }
         quality={85}
         sizes="100vw"
         className={`${styles.media} ${styles.desktopOnly}`}
+        style={focus}
         unoptimized={desktop.endsWith('.svg')}
       />
       <div className={styles.scrim} />

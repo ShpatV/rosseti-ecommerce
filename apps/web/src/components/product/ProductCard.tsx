@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { formatPrice } from '@/lib/money';
 import type { Locale } from '@/i18n/config';
 import { translator } from '@/i18n/server';
+import { format } from '@/i18n/dictionaries';
+import { ColorSwatch } from '@/components/ui/ColorSwatch';
 import { WishlistButton } from './WishlistButton';
 import styles from './ProductCard.module.css';
 
@@ -13,7 +15,11 @@ export interface ProductCardData {
   imageUrl: string;
   hoverImageUrl?: string;
   inStock: boolean;
+  /** Colours it comes in: shown as small swatches under the price. */
+  colors?: string[];
 }
+
+const MAX_DOTS = 4;
 
 /** Grid columns: 2 on phones, 3 on tablets, 4 on desktop. */
 const CARD_SIZES = '(min-width: 1200px) 25vw, (min-width: 768px) 33vw, 50vw';
@@ -61,6 +67,21 @@ export function ProductCard({
       {/* Outside the link: a button may not sit inside an anchor. */}
       <WishlistButton slug={product.slug} name={product.name} variant="overlay" />
       <p className={styles.price}>{formatPrice(product.priceCents)}</p>
+      {product.colors && product.colors.length > 1 && (
+        <p className={styles.colors}>
+          <span className="visually-hidden">
+            {format(t.product.colorsLabel, { list: product.colors.join(', ') })}
+          </span>
+          {product.colors.slice(0, MAX_DOTS).map((c) => (
+            <ColorSwatch key={c} name={c} size="xs" />
+          ))}
+          {product.colors.length > MAX_DOTS && (
+            <span aria-hidden className={styles.more}>
+              {format(t.product.moreColors, { count: product.colors.length - MAX_DOTS })}
+            </span>
+          )}
+        </p>
+      )}
     </article>
   );
 }

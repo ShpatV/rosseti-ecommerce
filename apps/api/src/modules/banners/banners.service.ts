@@ -18,8 +18,20 @@ export class BannersService {
     private readonly audit: AuditRepository,
   ) {}
 
-  live(placement: 'HERO' | 'PROMO' | 'ANNOUNCEMENT') {
-    return this.repo.listLive(placement, new Date());
+  /** Live banners in the shopper's language: Albanian text where filled in, else English. */
+  async live(placement: 'HERO' | 'PROMO' | 'ANNOUNCEMENT', locale: 'en' | 'sq' = 'en') {
+    const rows = await this.repo.listLive(placement, new Date());
+    return rows.map(({ titleSq, subtitleSq, ctaLabelSq, altSq, ...b }) =>
+      locale === 'sq'
+        ? {
+            ...b,
+            title: titleSq || b.title,
+            subtitle: subtitleSq || b.subtitle,
+            ctaLabel: ctaLabelSq || b.ctaLabel,
+            alt: altSq || b.alt,
+          }
+        : b,
+    );
   }
 
   listAll() {

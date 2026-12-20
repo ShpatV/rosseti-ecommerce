@@ -8,9 +8,9 @@ export const publicBannerRoutes =
   (banners: BannersService): FastifyPluginAsync =>
   async (app) => {
     app.get('/banners', async (req, reply) => {
-      const { placement } = placementQuery.parse(req.query);
+      const { placement, locale } = placementQuery.parse(req.query);
       reply.header('cache-control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
-      return banners.live(placement);
+      return banners.live(placement, locale);
     });
   };
 
