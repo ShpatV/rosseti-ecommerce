@@ -426,3 +426,53 @@ ${paragraph(body)}
   ].join('\n');
   return { subject, html, text };
 }
+
+export interface StockDigestItem {
+  productName: string;
+  size: string;
+  color: string;
+  sku: string;
+  stockQty: number;
+}
+
+/** Morning email to the shop: sold-out and low sizes. English, like the order alert. */
+export function renderStockDigest(
+  d: { low: number; out: number; items: StockDigestItem[] },
+  shopUrl: string,
+  opts: RenderOptions = {},
+): RenderedEmail {
+  const parts = [
+    ...(d.out ? [`${d.out} sold out`] : []),
+    ...(d.low ? [`${d.low} running low`] : []),
+  ];
+  const subject = `Stock check: ${parts.join(', ')}`;
+  const link = `${shopUrl.replace(/\/$/, '')}/admin/inventory`;
+  const label = (i: StockDigestItem) => (i.stockQty <= 0 ? 'Sold out' : `${i.stockQty} left`);
+  const td = 'padding:10px 0;border-bottom:1px solid #eeeae3;font-size:14px';
+  const rows = d.items
+    .map(
+      (
+        i,
+      ) => `<tr><td style="${td}">${escapeHtml(i.productName)}<br><span style="color:#77736b;font-size:12px">Size ${escapeHtml(i.size)} · ${escapeHtml(i.color)} · ${escapeHtml(i.sku)}</span></td>
+<td align="right" style="${td};white-space:nowrap;font-weight:600${i.stockQty <= 0 ? ';color:#a0281c' : ''}">${label(i)}</td></tr>`,
+    )
+    .join('\n');
+  const more = d.low + d.out - d.items.length;
+  const html = layout(
+    'en',
+    subject,
+    `${heading(subject)}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0">${rows}</table>
+${more > 0 ? `<p style="margin:0;font-size:13px;color:#77736b">and ${more} more.</p>` : ''}${button(link, 'Open inventory', accentOf(opts))}`,
+    opts,
+  );
+  const text = [
+    subject,
+    '',
+    ...d.items.map((i) => `${i.productName} · Size ${i.size} · ${i.color}: ${label(i)}`),
+    ...(more > 0 ? [`and ${more} more.`] : []),
+    '',
+    link,
+  ].join('\n');
+  return { subject, html, text };
+}

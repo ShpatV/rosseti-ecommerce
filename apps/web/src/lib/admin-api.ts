@@ -2,6 +2,41 @@ import { api, ApiError, apiUrl } from './api';
 
 export type ProductStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
 
+export interface AlertFeed {
+  unread: number;
+  seenAt: string | null;
+  orders: {
+    id: string;
+    number: string;
+    status: OrderStatus;
+    customerName: string;
+    totalCents: number;
+    createdAt: string;
+    unread: boolean;
+  }[];
+  stock: {
+    low: number;
+    out: number;
+    threshold: number;
+    items: {
+      variantId: string;
+      productId: string;
+      productName: string;
+      size: string;
+      color: string;
+      sku: string;
+      stockQty: number;
+    }[];
+  };
+  loyalty: { suggested: number };
+}
+
+export interface AlertSettings {
+  notifyEmail: string | null;
+  newOrderEmail: boolean;
+  stockDigest: boolean;
+}
+
 export interface StaffProfile {
   id: string;
   email: string;
@@ -429,6 +464,12 @@ export const adminApi = {
   }) => api<{ subject: string; html: string }>('/v1/admin/emails/preview', json('POST', body)),
   sendTestEmail: (kind: CustomerEmailKind, locale: 'en' | 'sq') =>
     api<{ to: string }>('/v1/admin/emails/test', json('POST', { kind, locale })),
+  alerts: () => api<AlertFeed>('/v1/admin/alerts', { cache: 'no-store' }),
+  markAlertsSeen: () => api<{ seenAt: string }>('/v1/admin/alerts/seen', json('POST', {})),
+  getAlertSettings: () => api<AlertSettings>('/v1/admin/settings/alerts', { cache: 'no-store' }),
+  saveAlertSettings: (body: AlertSettings) =>
+    api<AlertSettings>('/v1/admin/settings/alerts', json('PUT', body)),
+
   getShopProfile: () => api<ShopProfile | null>('/v1/admin/settings/shop', { cache: 'no-store' }),
   saveShopProfile: (body: ShopProfile) =>
     api<ShopProfile>('/v1/admin/settings/shop', json('PUT', body)),

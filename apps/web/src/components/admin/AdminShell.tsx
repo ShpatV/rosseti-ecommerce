@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { adminApi, type StaffProfile } from '@/lib/admin-api';
 import { adminNav } from '@/lib/navigation';
+import { AlertBell } from './AlertBell';
 import styles from './admin.module.css';
 
 const StaffContext = createContext<StaffProfile | null>(null);
@@ -36,7 +37,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
-        <p className={styles.brand}>ROSSETI</p>
+        <div className={styles.sidebarHead}>
+          <p className={styles.brand}>ROSSETI</p>
+          {staff && <AlertBell />}
+        </div>
         <nav aria-label="Admin">
           <ul className={styles.nav}>
             {adminNav.map((item) => {

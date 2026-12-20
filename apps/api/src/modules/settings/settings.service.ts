@@ -5,7 +5,10 @@ import { BadRequestError } from '../../lib/errors.js';
 import type { DeliveryPolicy, PaymentMethod } from '../orders/orders.schemas.js';
 import type { SettingsRepository } from './settings.repository.js';
 import {
+  alertSettingsSchema,
+  DEFAULT_ALERT_SETTINGS,
   shopProfileSchema,
+  type AlertSettings,
   type Settings,
   type ShopProfileInput,
   type StoreSettings,
@@ -109,6 +112,16 @@ export class SettingsService {
     return this.saveSection(actor, 'invoiceSettings', input, 'settings.invoice');
   }
 
+  async alertSettings(): Promise<AlertSettings> {
+    const raw = await this.repo.findSection(this.prisma, 'alertSettings');
+    const parsed = alertSettingsSchema.safeParse(raw ?? {});
+    return parsed.success ? parsed.data : DEFAULT_ALERT_SETTINGS;
+  }
+
+  saveAlertSettings(actor: Actor, input: AlertSettings) {
+    return this.saveSection(actor, 'alertSettings', input, 'settings.alerts');
+  }
+
   saveShop(actor: Actor, input: ShopProfileInput) {
     return this.saveSection(actor, 'shopProfile', input, 'settings.shop');
   }
@@ -119,7 +132,7 @@ export class SettingsService {
 
   private saveSection<T extends object>(
     actor: Actor,
-    field: 'shopProfile' | 'emailLook' | 'invoiceSettings',
+    field: 'shopProfile' | 'emailLook' | 'invoiceSettings' | 'alertSettings',
     value: T,
     action: string,
   ): Promise<T> {
