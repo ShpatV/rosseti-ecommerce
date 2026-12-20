@@ -12,8 +12,13 @@ test.describe('shopping @mobile', () => {
       .first()
       .click();
     await expect(page).toHaveURL(/\/products\/navy-wool-suit$/);
-    await page.locator('label:has(input[name=size]:not([disabled]))').first().click();
-    await page.getByRole('button', { name: /add to bag/i }).click();
+    // A click before the page hydrates is lost, so retry until the size registers.
+    const addToBag = page.getByRole('button', { name: /add to bag/i });
+    await expect(async () => {
+      await page.locator('label:has(input[name=size]:not([disabled]))').first().click();
+      await expect(addToBag).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
+    await addToBag.click();
 
     await page.goto('/cart');
     await expect(page.getByRole('heading', { name: /navy wool suit/i })).toBeVisible();

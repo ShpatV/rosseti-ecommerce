@@ -4,8 +4,10 @@ import { emptyFilters } from '@/lib/filters';
 import { buildSitemap } from '@/lib/seo';
 import { listInfoPages } from '@/lib/pages';
 
-/** Regenerated at most hourly; product pages change rarely. */
-export const revalidate = 3600;
+// Built per request, never at build time (the API is not running during
+// `next build`, which baked in an empty sitemap). The catalog calls below are
+// cached for 60s, so crawlers cost little.
+export const dynamic = 'force-dynamic';
 
 async function allProducts() {
   const slugs: { slug: string; image: string | null }[] = [];
