@@ -8,6 +8,7 @@ const TABS = [
   { href: '/admin/settings', label: 'General' },
   { href: '/admin/settings/shop', label: 'Shop details' },
   { href: '/admin/settings/emails', label: 'Emails' },
+  { href: '/admin/settings/invoices', label: 'Invoices' },
 ];
 
 /** Sections of the settings builder, one page each so links and refresh keep the place. */

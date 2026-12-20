@@ -10,6 +10,8 @@ import {
   type StoreSettings,
   type UpdateSettingsInput,
 } from './settings.schemas.js';
+import { DEFAULT_INVOICE_SETTINGS, type InvoiceSettings } from '../invoices/invoice-template.js';
+import { invoiceSettingsSchema, type InvoiceSettingsInput } from '../invoices/invoice.schemas.js';
 import {
   DEFAULT_EMAIL_LOOK,
   emailLookSchema,
@@ -71,6 +73,16 @@ export class SettingsService {
     return parsed.success ? parsed.data : DEFAULT_EMAIL_LOOK;
   }
 
+  async invoiceSettings(): Promise<InvoiceSettings> {
+    const raw = await this.repo.findSection(this.prisma, 'invoiceSettings');
+    const parsed = invoiceSettingsSchema.safeParse(raw ?? {});
+    return parsed.success ? parsed.data : DEFAULT_INVOICE_SETTINGS;
+  }
+
+  saveInvoiceSettings(actor: Actor, input: InvoiceSettingsInput) {
+    return this.saveSection(actor, 'invoiceSettings', input, 'settings.invoice');
+  }
+
   saveShop(actor: Actor, input: ShopProfileInput) {
     return this.saveSection(actor, 'shopProfile', input, 'settings.shop');
   }
@@ -81,7 +93,7 @@ export class SettingsService {
 
   private saveSection<T extends object>(
     actor: Actor,
-    field: 'shopProfile' | 'emailLook',
+    field: 'shopProfile' | 'emailLook' | 'invoiceSettings',
     value: T,
     action: string,
   ): Promise<T> {

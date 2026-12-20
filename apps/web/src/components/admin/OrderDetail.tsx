@@ -65,6 +65,9 @@ export function OrderDetail({ id }: { id: string }) {
           {STATUS_LABELS[order.status]}
         </span>
         <span className={styles.muted}>{formatDateTime(order.createdAt)}</span>
+        <Link href={`/admin/orders/${order.id}/invoice`} className={styles.secondary}>
+          Invoice
+        </Link>
       </div>
 
       {order.nextStatuses.length > 0 && (
