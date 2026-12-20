@@ -1,3 +1,11 @@
+import { PaymentOpenError } from '../../lib/errors.js';
+import type { PaymentsService } from '../payments/payments.service.js';
+import {
+  OPEN_PAYMENT_PROBLEMS,
+  PAYMENT_STATUSES,
+  type PaymentStatus,
+  type RecordPaymentInput,
+} from '../payments/payments.schemas.js';
 import type { RestockNotifier } from '../stock-alerts/stock-alerts.service.js';
 import type { PrismaClient, TransactionClient } from '../../db/client.js';
 import { setRlsContext } from '../../db/rls.js';
@@ -38,6 +46,7 @@ export class AdminOrdersService {
     private readonly promotions?: PromotionsService,
     private readonly stock?: StockPolicy,
     private readonly restock?: RestockNotifier,
+    private readonly payments?: PaymentsService,
   ) {}
 
   private asStaff<T>(actor: StaffActor, fn: (tx: TransactionClient) => Promise<T>) {
@@ -51,8 +60,22 @@ export class AdminOrdersService {
     return this.asStaff(actor, async (tx) => {
       const search = await this.repo.searchWhere(tx, q.q);
       const statuses = q.status ? [q.status] : q.group ? [...ORDER_GROUPS[q.group]] : undefined;
-      const where = { ...search, ...(statuses ? { status: { in: statuses } } : {}) };
-      const { rows, total, grouped } = await this.repo.listOrders(tx, where, q.page, q.pageSize);
+      const where = {
+        ...search,
+        ...(statuses ? { status: { in: statuses } } : {}),
+        ...(q.payment ? { paymentStatus: q.payment } : {}),
+      };
+      const { rows, total, grouped, paymentGrouped } = await this.repo.listOrders(
+        tx,
+        where,
+        q.page,
+        q.pageSize,
+      );
+      const paymentCounts = Object.fromEntries(PAYMENT_STATUSES.map((s) => [s, 0])) as Record<
+        PaymentStatus,
+        number
+      >;
+      for (const g of paymentGrouped) paymentCounts[g.paymentStatus] = g._count._all;
       const counts = Object.fromEntries(ORDER_STATUSES.map((s) => [s, 0])) as Record<
         OrderStatus,
         number
@@ -68,7 +91,17 @@ export class AdminOrdersService {
         page: q.page,
         totalPages: Math.max(1, Math.ceil(total / q.pageSize)),
         counts,
+        paymentCounts,
       };
+    });
+  }
+
+  /** Staff record what happened with the money (card declined, paid, refunded...). */
+  recordPayment(actor: StaffActor, id: string, input: RecordPaymentInput) {
+    return this.asStaff(actor, async (tx) => {
+      if (!this.payments) throw new NotFoundError('Payments are not enabled');
+      await this.payments.recordIn(tx, actor, id, input);
+      return this.detail(tx, id);
     });
   }
 
@@ -84,6 +117,9 @@ export class AdminOrdersService {
       if (!TRANSITIONS[from].includes(to)) {
         throw new InvalidTransitionError(`An order that is ${from} cannot become ${to}`);
       }
+      if (to === 'DELIVERED' && OPEN_PAYMENT_PROBLEMS.includes(order.paymentStatus)) {
+        throw new PaymentOpenError();
+      }
       if (!(await this.repo.moveStatus(tx, id, from, to))) {
         throw new InvalidTransitionError('This order was just changed by someone else. Reload it.');
       }
@@ -97,6 +133,14 @@ export class AdminOrdersService {
           order.items.map((i) => i.variantId),
         );
         if (order.promotionId) await this.promotions?.release(tx, order.promotionId);
+      }
+      if (to === 'CANCELLED') await this.payments?.cancelIn(tx, id);
+      // Paid on the doorstep: cash or the courier's card terminal.
+      if (to === 'DELIVERED' && order.paymentStatus === 'AWAITING') {
+        await this.payments?.recordIn(tx, actor, id, {
+          status: 'PAID',
+          reason: 'Collected on delivery',
+        });
       }
       await this.audit.record(tx, {
         actorId: actor.id,
@@ -138,6 +182,7 @@ export class AdminOrdersService {
       orderNumber: formatOrderNumber(number),
       nextStatuses: TRANSITIONS[order.status],
       history: await this.repo.history(tx, id),
+      payments: this.payments ? await this.payments.repo.history(tx, id) : [],
     };
   }
 }

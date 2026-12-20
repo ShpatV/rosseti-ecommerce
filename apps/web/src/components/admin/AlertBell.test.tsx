@@ -54,6 +54,7 @@ const feed = (over = {}) => ({
     ],
   },
   loyalty: { suggested: 3 },
+  payments: { failed: 2, stuck: 0 },
   ...over,
 });
 
@@ -99,6 +100,10 @@ describe('AlertBell', () => {
       within(panel).getByRole('link', { name: /3 customers are due a reward/ }),
     ).toHaveAttribute('href', '/admin/loyalty');
 
+    expect(within(panel).getByRole('link', { name: /2 failed payments/ })).toHaveAttribute(
+      'href',
+      '/admin/orders?payment=FAILED',
+    );
     expect(fetchMock.mock.calls.some(([u]) => String(u).endsWith('/alerts/seen'))).toBe(true);
     // The badge clears; the items stay marked "New" while the panel is open.
     expect(screen.getByRole('button', { name: 'Notifications' })).toHaveAttribute(
@@ -132,6 +137,7 @@ describe('AlertBell', () => {
             orders: [],
             stock: { low: 0, out: 0, threshold: 3, items: [] },
             loyalty: { suggested: 0 },
+            payments: { failed: 0, stuck: 0 },
           }),
         ),
       ),

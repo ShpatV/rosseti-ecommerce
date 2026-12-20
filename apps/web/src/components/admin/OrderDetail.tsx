@@ -4,14 +4,10 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { adminApi, type AdminOrder, type OrderStatus } from '@/lib/admin-api';
-import {
-  ACTION_LABELS,
-  formatDateTime,
-  PAYMENT_LABELS,
-  STATUS_LABELS,
-  telHref,
-} from '@/lib/admin-orders';
+import { ACTION_LABELS, formatDateTime, STATUS_LABELS, telHref } from '@/lib/admin-orders';
 import { formatPrice } from '@/lib/money';
+import { useStaff } from './AdminShell';
+import { PaymentPanel } from './PaymentPanel';
 import styles from './admin.module.css';
 
 /** One order: who, where, what, and the next steps staff can take. */
@@ -22,6 +18,7 @@ export function OrderDetail({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const staff = useStaff();
 
   useEffect(() => {
     adminApi
@@ -131,6 +128,8 @@ export function OrderDetail({ id }: { id: string }) {
         </section>
       )}
 
+      <PaymentPanel order={order} isAdmin={staff?.role === 'ADMIN'} onChange={setOrder} />
+
       <div className={styles.grid2}>
         <section className={styles.card}>
           <h2>Customer</h2>
@@ -153,8 +152,6 @@ export function OrderDetail({ id }: { id: string }) {
             <dd>
               {order.shippingAddress}, {order.shippingCity}
             </dd>
-            <dt>Payment</dt>
-            <dd>{PAYMENT_LABELS[order.paymentMethod]}</dd>
           </dl>
         </section>
 

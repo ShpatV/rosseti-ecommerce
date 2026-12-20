@@ -1,4 +1,4 @@
-import type { OrderStatus } from './admin-api';
+import type { OrderStatus, PaymentStatus } from './admin-api';
 
 export const STATUS_LABELS: Record<OrderStatus, string> = {
   PENDING_PAYMENT: 'New (card)',
@@ -48,3 +48,40 @@ const dateTime = new Intl.DateTimeFormat('en-GB', {
 
 /** Shop-local time (Kosovo), same on server and browser. */
 export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+  AWAITING: 'Awaiting payment',
+  ATTEMPTING: 'Card in progress',
+  FAILED: 'Payment failed',
+  PAID: 'Paid',
+  REFUNDED: 'Refunded',
+  CANCELLED: 'Not charged',
+};
+
+export const PAYMENT_STATUS_ORDER: PaymentStatus[] = [
+  'AWAITING',
+  'ATTEMPTING',
+  'FAILED',
+  'PAID',
+  'REFUNDED',
+  'CANCELLED',
+];
+
+/** Same rules as the API: what staff can record next. */
+export const PAYMENT_NEXT: Record<
+  PaymentStatus,
+  ('ATTEMPTING' | 'FAILED' | 'PAID' | 'REFUNDED')[]
+> = {
+  AWAITING: ['PAID', 'ATTEMPTING', 'FAILED'],
+  ATTEMPTING: ['PAID', 'FAILED'],
+  FAILED: ['PAID', 'ATTEMPTING', 'FAILED'],
+  PAID: ['REFUNDED'],
+  REFUNDED: [],
+  CANCELLED: [],
+};
+
+export const METHOD_LABELS = {
+  COD: 'Cash on delivery',
+  CARD_POS: 'Card on delivery',
+  CARD_ONLINE: 'Card online',
+} as const;

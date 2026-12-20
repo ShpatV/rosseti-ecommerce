@@ -2,22 +2,41 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { adminApi, type AdminOrderSummary, type OrderStatus } from '@/lib/admin-api';
+import {
+  adminApi,
+  type AdminOrderSummary,
+  type OrderStatus,
+  type PaymentStatus,
+} from '@/lib/admin-api';
 import {
   formatDateTime,
   ORDER_GROUPS,
   PAYMENT_LABELS,
+  PAYMENT_STATUS_LABELS,
+  PAYMENT_STATUS_ORDER,
   STATUS_LABELS,
   type OrderGroup,
 } from '@/lib/admin-orders';
 import { formatPrice } from '@/lib/money';
 import styles from './admin.module.css';
 
-type Data = { items: AdminOrderSummary[]; total: number; counts: Record<OrderStatus, number> };
+type Data = {
+  items: AdminOrderSummary[];
+  total: number;
+  counts: Record<OrderStatus, number>;
+  paymentCounts?: Record<PaymentStatus, number>;
+};
 
-/** Orders inbox: "To ship" first, newest at the top. */
-export function OrderList() {
-  const [group, setGroup] = useState<OrderGroup | 'all'>('open');
+const PAYMENT_TONE: Partial<Record<PaymentStatus, string>> = {
+  FAILED: 'badgeOut',
+  ATTEMPTING: 'badgeSHIPPED',
+  PAID: 'badgeDELIVERED',
+};
+
+/** Orders inbox: "To ship" first, newest at the top. A payment link opens all orders with that payment. */
+export function OrderList({ initialPayment }: { initialPayment?: PaymentStatus } = {}) {
+  const [group, setGroup] = useState<OrderGroup | 'all'>(initialPayment ? 'all' : 'open');
+  const [payment, setPayment] = useState<PaymentStatus | ''>(initialPayment ?? '');
   const [q, setQ] = useState('');
   const [data, setData] = useState<Data>();
   const [error, setError] = useState<string>();
@@ -27,6 +46,7 @@ export function OrderList() {
       const params = new URLSearchParams();
       if (group !== 'all') params.set('group', group);
       if (q.trim()) params.set('q', q.trim());
+      if (payment) params.set('payment', payment);
       adminApi
         .listOrders(params)
         .then((d) => {
@@ -36,7 +56,7 @@ export function OrderList() {
         .catch(() => setError('Could not load orders.'));
     }, 250);
     return () => clearTimeout(t);
-  }, [group, q]);
+  }, [group, q, payment]);
 
   const count = (statuses: OrderStatus[]) =>
     data ? statuses.reduce((n, s) => n + (data.counts[s] ?? 0), 0) : undefined;
@@ -71,6 +91,23 @@ export function OrderList() {
             onChange={(e) => setQ(e.target.value)}
           />
         </label>
+        <div className={styles.field}>
+          <label htmlFor="order-payment">Payment</label>
+          <select
+            id="order-payment"
+            className={styles.input}
+            value={payment}
+            onChange={(e) => setPayment(e.target.value as PaymentStatus | '')}
+          >
+            <option value="">All payments</option>
+            {PAYMENT_STATUS_ORDER.map((s) => (
+              <option key={s} value={s}>
+                {PAYMENT_STATUS_LABELS[s]}
+                {data?.paymentCounts ? ` (${data.paymentCounts[s] ?? 0})` : ''}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
       {error && <p className={styles.error}>{error}</p>}
       {data && (
@@ -100,7 +137,19 @@ export function OrderList() {
                   <td>{o.shippingCity}</td>
                   <td>{o.itemCount}</td>
                   <td>{formatPrice(o.totalCents)}</td>
-                  <td>{PAYMENT_LABELS[o.paymentMethod]}</td>
+                  <td>
+                    {PAYMENT_LABELS[o.paymentMethod]}
+                    {o.paymentStatus && (
+                      <>
+                        <br />
+                        <span
+                          className={`${styles.badge} ${styles[PAYMENT_TONE[o.paymentStatus] ?? ''] ?? ''}`}
+                        >
+                          {PAYMENT_STATUS_LABELS[o.paymentStatus]}
+                        </span>
+                      </>
+                    )}
+                  </td>
                   <td>
                     <span className={`${styles.badge} ${styles[`badge${o.status}`] ?? ''}`}>
                       {STATUS_LABELS[o.status]}

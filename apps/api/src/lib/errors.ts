@@ -103,3 +103,11 @@ export class InStockError extends AppError {
     super('This size is in stock: add it to your bag.');
   }
 }
+
+export class PaymentOpenError extends AppError {
+  readonly statusCode = 409;
+  readonly code = 'PAYMENT_OPEN';
+  constructor() {
+    super('A card payment is still failed or in progress. Record it as paid, or cancel the order.');
+  }
+}

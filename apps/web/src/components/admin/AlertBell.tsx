@@ -101,7 +101,9 @@ export function AlertBell() {
 
   const label = badge > 0 ? `Notifications, ${badge} new` : 'Notifications';
   const stock = feed?.stock;
-  const quiet = feed && !feed.orders.length && !stock?.items.length && !feed.loyalty.suggested;
+  const payProblems = (feed?.payments?.failed ?? 0) + (feed?.payments?.stuck ?? 0);
+  const quiet =
+    feed && !feed.orders.length && !stock?.items.length && !feed.loyalty.suggested && !payProblems;
 
   return (
     <div className={styles.wrap} ref={wrap}>
@@ -157,6 +159,48 @@ export function AlertBell() {
           )}
 
           {quiet && <p className={styles.state}>All caught up. No orders yet, stock is fine.</p>}
+
+          {feed && payProblems > 0 && (
+            <>
+              <h3 className={styles.section}>Payments</h3>
+              <ul className={styles.list}>
+                {feed.payments.failed > 0 && (
+                  <li>
+                    <Link
+                      href="/admin/orders?payment=FAILED"
+                      className={styles.item}
+                      onClick={() => setOpen(false)}
+                    >
+                      <span className={styles.line}>
+                        <strong>
+                          {plural(feed.payments.failed, 'failed payment', 'failed payments')}
+                        </strong>
+                        <span className={styles.out}>Needs action</span>
+                      </span>
+                      <span className={styles.sub}>Declined cards or bank errors to follow up</span>
+                    </Link>
+                  </li>
+                )}
+                {feed.payments.stuck > 0 && (
+                  <li>
+                    <Link
+                      href="/admin/orders?payment=ATTEMPTING"
+                      className={styles.item}
+                      onClick={() => setOpen(false)}
+                    >
+                      <span className={styles.line}>
+                        <strong>
+                          {plural(feed.payments.stuck, 'card payment', 'card payments')} in progress
+                          for over 30 min
+                        </strong>
+                      </span>
+                      <span className={styles.sub}>Check whether they went through</span>
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            </>
+          )}
 
           {feed && feed.orders.length > 0 && (
             <>
