@@ -47,7 +47,6 @@ export function ProductEditor({ id }: { id?: string }) {
       .then(setCategories)
       .catch(() => undefined);
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   function load() {

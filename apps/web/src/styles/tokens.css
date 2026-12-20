@@ -1,12 +1,12 @@
 /*
  * Rosseti design tokens: elegant menswear.
  * Taken from the brand: a bold geometric wordmark, wide letter-spaced caps,
- * and a palette of charcoal, studio grey, camel, chocolate and navy.
+ * and a warm palette of espresso, cream, camel and chocolate (navy only as a product colour).
  * Every colour, size and spacing value in the UI comes from here.
  */
 :root {
   /* Colour: tailoring-house palette, warm and dark rather than black and white.
-     Espresso text on cream, chocolate for actions, navy for the footer,
+     Espresso text on cream, chocolate for actions, an espresso footer,
      camel as the accent (selected states, links, highlights). */
   --color-ink: #2b211b; /* espresso: text and dark fills */
   --color-charcoal: #33271f;
@@ -29,7 +29,7 @@
   --color-primary: var(--color-chocolate);
   --color-primary-hover: var(--color-ink);
   --color-bar: var(--color-chocolate);
-  --color-footer: var(--color-navy);
+  --color-footer: var(--color-ink); /* deep espresso, sits with the cream */
 
   /* Type: geometric sans in the spirit of the wordmark (set by next/font) */
   --font-sans: var(--font-jost), 'Futura', 'Century Gothic', system-ui, sans-serif;

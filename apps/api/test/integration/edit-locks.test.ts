@@ -96,8 +96,11 @@ describe('optimistic locking on admin edits', () => {
     {
       name: 'promotion',
       create: async () =>
-        (await boss.post('/v1/admin/promotions').send({ code: 'WINTER', type: 'PERCENT', value: 10 }))
-          .body,
+        (
+          await boss
+            .post('/v1/admin/promotions')
+            .send({ code: 'WINTER', type: 'PERCENT', value: 10 })
+        ).body,
       path: (id) => `/v1/admin/promotions/${id}`,
       a: { description: 'Winter sale' },
       b: { active: false },

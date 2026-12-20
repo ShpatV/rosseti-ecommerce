@@ -128,7 +128,7 @@ h3 {
 .section-head h2 {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: clamp(2rem, 4vw, 3rem);
+  font-size: clamp(1.75rem, 3vw, 2.375rem);
   font-style: italic;
   font-weight: 400;
   line-height: 1;
@@ -237,4 +237,110 @@ h3 {
   justify-content: center;
   gap: var(--space-3);
   margin-top: var(--space-4);
+}
+
+/*
+ * Interaction details: everything clickable shows a pointer, a hover and a
+ * pressed state; disabled things say so.
+ */
+button,
+summary,
+select,
+label:has(> input[type='checkbox']),
+label:has(> input[type='radio']),
+[role='button'],
+[role='tab'] {
+  cursor: pointer;
+}
+:disabled,
+[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+.btn:not(:disabled):active {
+  transform: scale(0.98);
+}
+.btn {
+  transition-property: background, color, border-color, letter-spacing, transform;
+}
+
+/* Checkboxes and radios in the house style (camel focus, chocolate fill). */
+input[type='checkbox'],
+input[type='radio'] {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-content: center;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1.5px solid #b9ab97;
+  background: var(--color-surface);
+  appearance: none;
+  cursor: pointer;
+  transition:
+    background 250ms var(--ease-silk),
+    border-color 250ms var(--ease-silk),
+    box-shadow 250ms var(--ease-silk);
+}
+input[type='checkbox'] {
+  border-radius: 3px;
+}
+input[type='radio'] {
+  border-radius: 50%;
+}
+input[type='checkbox']::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  background: var(--color-on-dark);
+  clip-path: polygon(14% 44%, 0 59%, 40% 100%, 100% 18%, 86% 4%, 39% 70%);
+  transform: scale(0);
+  transition: transform 250ms var(--ease-silk);
+}
+input[type='radio']::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-on-dark);
+  transform: scale(0);
+  transition: transform 250ms var(--ease-silk);
+}
+input[type='checkbox']:checked,
+input[type='radio']:checked {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+input[type='checkbox']:checked::before,
+input[type='radio']:checked::before {
+  transform: scale(1);
+}
+input[type='checkbox']:hover:not(:disabled),
+input[type='radio']:hover:not(:disabled),
+label:hover > input[type='checkbox']:not(:disabled),
+label:hover > input[type='radio']:not(:disabled) {
+  border-color: var(--color-accent);
+}
+input[type='checkbox']:focus-visible,
+input[type='radio']:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(169 130 90 / 0.35);
+}
+input[type='checkbox']:disabled,
+input[type='radio']:disabled {
+  opacity: 0.45;
+}
+
+/* Selects: house style with a thin chevron instead of the system arrow. */
+select {
+  appearance: none;
+  padding-right: 2.25rem !important;
+  border-radius: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a6642' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 16px;
+  transition: border-color 250ms var(--ease-silk);
+}
+select:hover:not(:disabled) {
+  border-color: var(--color-accent) !important;
 }

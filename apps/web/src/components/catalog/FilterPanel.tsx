@@ -14,6 +14,7 @@ import {
 } from '@/lib/filters';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import type { Dictionary } from '@/i18n/dictionaries';
+import { swatchFor } from '@/lib/swatches';
 import styles from './FilterPanel.module.css';
 
 const sortLabels = (t: Dictionary): Record<Sort, string> => ({
@@ -90,6 +91,7 @@ export function FilterPanel({ facets }: { facets: Facets }) {
           chips
         />
         <FacetGroup
+          swatches
           legend={t.catalog.color}
           facets={facets.colors}
           selected={filters.colors}
@@ -110,6 +112,8 @@ export function FilterPanel({ facets }: { facets: Facets }) {
 }
 
 function FacetGroup(props: {
+  /** Show a colour dot before each value (colour facet). */
+  swatches?: boolean;
   legend: string;
   facets: { value: string; count: number }[];
   selected: string[];
@@ -128,6 +132,13 @@ function FacetGroup(props: {
               checked={props.selected.includes(f.value)}
               onChange={() => props.onToggle(f.value)}
             />
+            {props.swatches && (
+              <span
+                aria-hidden
+                className={styles.swatch}
+                style={{ background: swatchFor(f.value) ?? 'var(--color-surface-muted)' }}
+              />
+            )}
             <span>
               {f.value}
               <span className={styles.count}>({f.count})</span>

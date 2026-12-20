@@ -6,6 +6,8 @@ export const en = {
   },
   nav: {
     saved: 'Saved',
+    savedOne: 'Saved, 1 item',
+    savedOther: 'Saved, {count} items',
     skipToContent: 'Skip to content',
     home: 'Rosseti home',
     main: 'Main',

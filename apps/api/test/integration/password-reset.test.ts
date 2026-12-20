@@ -172,13 +172,18 @@ describe('welcome email and password reset', () => {
       expect((await laptop.get('/v1/account/me')).status).toBe(200);
 
       const phone = request.agent(app.server);
-      expect((await phone.post('/v1/auth/password/reset').send({ token, password: NEW_PASSWORD })).status).toBe(200);
+      expect(
+        (await phone.post('/v1/auth/password/reset').send({ token, password: NEW_PASSWORD }))
+          .status,
+      ).toBe(200);
 
       expect((await laptop.get('/v1/account/me')).status).toBe(401);
       expect((await laptop.get('/v1/account/orders')).status).toBe(401);
       expect((await phone.get('/v1/account/me')).status).toBe(200);
       const fresh = request.agent(app.server);
-      await fresh.post('/v1/auth/login').send({ email: 'arta@example.com', password: NEW_PASSWORD });
+      await fresh
+        .post('/v1/auth/login')
+        .send({ email: 'arta@example.com', password: NEW_PASSWORD });
       expect((await fresh.get('/v1/account/me')).status).toBe(200);
     });
 

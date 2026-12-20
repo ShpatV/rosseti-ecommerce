@@ -2,9 +2,10 @@ import Link from 'next/link';
 import type { Locale } from '@/i18n/config';
 import { translator } from '@/i18n/server';
 import { InfoText } from '@/components/info/InfoText';
+import { SmoothDetails } from '@/components/ui/SmoothDetails';
 import styles from './ProductDetails.module.css';
 
-/** Native disclosure sections: work without JavaScript and with the keyboard. */
+/** Native disclosure sections that glide open; work without JavaScript and with the keyboard. */
 export function ProductDetails({
   description,
   details,
@@ -21,32 +22,28 @@ export function ProductDetails({
   return (
     <div className={styles.sections}>
       {description && (
-        <details open role="group">
-          <summary>{t.product.descriptionTitle}</summary>
+        <SmoothDetails open summary={t.product.descriptionTitle}>
           <div className={styles.body}>
             <InfoText text={description} />
           </div>
-        </details>
+        </SmoothDetails>
       )}
       {details && (
-        <details role="group">
-          <summary>{t.product.fabricCare}</summary>
+        <SmoothDetails summary={t.product.fabricCare}>
           <div className={styles.body}>
             <InfoText text={details} />
           </div>
-        </details>
+        </SmoothDetails>
       )}
-      <details role="group">
-        <summary>{t.product.sizeGuide}</summary>
+      <SmoothDetails summary={t.product.sizeGuide}>
         <div className={styles.body}>
           {sizeGuide && <InfoText text={sizeGuide} />}
           <Link href={href('/pages/size-guide')} className={styles.link}>
             {t.product.sizeGuideLink}
           </Link>
         </div>
-      </details>
-      <details role="group">
-        <summary>{t.product.deliveryReturns}</summary>
+      </SmoothDetails>
+      <SmoothDetails summary={t.product.deliveryReturns}>
         <div className={styles.body}>
           <p>{t.product.deliveryReturnsText}</p>
           <p className={styles.links}>
@@ -58,7 +55,7 @@ export function ProductDetails({
             </Link>
           </p>
         </div>
-      </details>
+      </SmoothDetails>
     </div>
   );
 }

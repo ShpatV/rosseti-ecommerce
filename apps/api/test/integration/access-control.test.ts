@@ -92,7 +92,10 @@ describe('access control on every route', () => {
   it('knows every route the API exposes', () => {
     expect(routes.length).toBeGreaterThan(80);
     for (const key of [...PUBLIC, ...ADMIN_ONLY]) {
-      expect(routes.map((r) => r.key), `${key} is listed but no longer exists`).toContain(key);
+      expect(
+        routes.map((r) => r.key),
+        `${key} is listed but no longer exists`,
+      ).toContain(key);
     }
   });
 
@@ -132,11 +135,10 @@ describe('access control on every route', () => {
 
     for (const r of routes.filter((x) => isAdmin(x.url) && !PUBLIC.has(x.key))) {
       expect((await call(shopper, r.method, r.url)).status, r.key).toBe(401);
-      const forged = await call(
-        request(app.server) as never,
-        r.method,
-        r.url,
-      ).set('Cookie', `rks_session=${token}`);
+      const forged = await call(request(app.server) as never, r.method, r.url).set(
+        'Cookie',
+        `rks_session=${token}`,
+      );
       expect(forged.status, `${r.key} with a customer token`).toBe(401);
     }
   });

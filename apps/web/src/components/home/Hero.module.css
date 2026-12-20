@@ -12,7 +12,7 @@
   position: relative;
   display: grid;
   align-items: end;
-  min-height: min(88svh, 900px);
+  min-height: min(80svh, 820px);
   overflow: hidden;
   background: var(--color-charcoal);
   color: var(--color-paper);
@@ -21,7 +21,7 @@
 .fallback {
   background:
     radial-gradient(120% 80% at 75% 15%, rgb(169 130 90 / 0.35) 0%, transparent 55%),
-    linear-gradient(160deg, #1d2633 0%, #33271f 55%, #4a3428 100%);
+    linear-gradient(160deg, #241b16 0%, #33271f 55%, #4a3428 100%);
 }
 .media {
   object-fit: cover;
@@ -88,7 +88,7 @@
   max-width: 16ch;
   margin: 0;
   font-family: var(--font-serif);
-  font-size: clamp(2.75rem, 8vw, 6rem);
+  font-size: clamp(2.25rem, 5.5vw, 4.25rem);
   font-style: italic;
   font-weight: 400;
   line-height: 1;

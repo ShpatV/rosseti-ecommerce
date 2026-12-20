@@ -1,6 +1,7 @@
 .footer {
   margin-top: var(--space-16);
   background: var(--color-footer);
+  border-top: 1px solid rgb(169 130 90 / 0.45);
   color: var(--color-on-dark-muted);
 }
 .inner {

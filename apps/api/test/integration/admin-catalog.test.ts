@@ -270,7 +270,9 @@ describe('admin catalog management', () => {
     it('refuses to make a category its own parent', async () => {
       const { body } = await staff.post('/v1/admin/categories').send({ slug: 'men', name: 'Men' });
 
-      const res = await staff.patch(`/v1/admin/categories/${body.id}`).send({ parentId: body.id, version: body.version });
+      const res = await staff
+        .patch(`/v1/admin/categories/${body.id}`)
+        .send({ parentId: body.id, version: body.version });
 
       expect(res.status).toBe(400);
     });

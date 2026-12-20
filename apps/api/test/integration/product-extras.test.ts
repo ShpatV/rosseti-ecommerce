@@ -59,7 +59,9 @@ describe('product page extras', () => {
       expect((await get(`/v1/products/${p.slug}`)).body.details).toBe(
         '- 100% wool\n- Dry clean only',
       );
-      const cleared = await staff.patch(`/v1/admin/products/${p.id}`).send({ details: null, version: 2 });
+      const cleared = await staff
+        .patch(`/v1/admin/products/${p.id}`)
+        .send({ details: null, version: 2 });
       expect(cleared.status).toBe(200);
       expect((await get(`/v1/products/${p.slug}`)).body.details).toBeNull();
     });
@@ -67,9 +69,9 @@ describe('product page extras', () => {
     it('refuses HTML and very long text', async () => {
       const p = await product();
       for (const details of ['<b>wool</b>', 'x'.repeat(3001)]) {
-        expect((await staff.patch(`/v1/admin/products/${p.id}`).send({ details, version: 1 })).status).toBe(
-          400,
-        );
+        expect(
+          (await staff.patch(`/v1/admin/products/${p.id}`).send({ details, version: 1 })).status,
+        ).toBe(400);
       }
     });
   });

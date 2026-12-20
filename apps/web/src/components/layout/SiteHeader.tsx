@@ -6,11 +6,13 @@ import { Wordmark } from '@/components/brand/Wordmark';
 import { CartLink } from '@/components/cart/CartLink';
 import { SavedLink } from '@/components/product/SavedLink';
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher';
+import { Icon } from '@/components/ui/Icon';
+import { AccountLink } from './AccountLink';
 import { MobileMenu } from './MobileMenu';
 import { ScrollState } from './ScrollState';
 import styles from './SiteHeader.module.css';
 
-/** Phones: menu | logo | bag. Desktop: categories | logo | search, language, account, bag. */
+/** Phones: menu | logo | saved, bag. Desktop: categories | logo | search, language, account, saved, bag (icons). */
 export function SiteHeader({
   categories,
   locale,
@@ -43,6 +45,7 @@ export function SiteHeader({
         </Link>
         <div className={styles.right}>
           <form action={href('/shop')} role="search" className={styles.search}>
+            <Icon name="search" size={18} className={styles.searchIcon} />
             <input
               type="search"
               name="q"
@@ -51,12 +54,11 @@ export function SiteHeader({
             />
           </form>
           <LanguageSwitcher className={styles.desktopOnly} />
-          {/* No prefetch: a signed-out prefetch would cache the redirect to sign-in. */}
-          <Link href={href('/account')} prefetch={false} className={styles.desktopOnly}>
-            {t.nav.account}
-          </Link>
-          <SavedLink className={styles.desktopOnly} />
-          <CartLink />
+          <div className={styles.actions}>
+            <AccountLink className={styles.desktopOnly} />
+            <SavedLink />
+            <CartLink />
+          </div>
         </div>
       </div>
     </header>
