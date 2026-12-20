@@ -90,9 +90,9 @@
   font-size: var(--text-sm);
 }
 .chip input:checked + span {
-  border-color: var(--color-ink);
-  background: var(--color-ink);
-  color: var(--color-paper);
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-dark);
 }
 .chip input:focus-visible + span {
   outline: 2px solid var(--color-focus);

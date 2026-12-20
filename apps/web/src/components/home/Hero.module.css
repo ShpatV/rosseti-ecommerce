@@ -1,3 +1,13 @@
+/*
+ * Opening sequence (about 1.8s, once per visit to the page):
+ *   1. a chocolate curtain lifts away from the bottom,
+ *   2. the photo settles from a slow zoom,
+ *   3. the wordmark fades in and a camel hairline draws under it,
+ *   4. the headline words rise out of their masks one by one,
+ *   5. subtitle and CTA follow; a scroll cue breathes at the bottom.
+ * Everything is transform/opacity/clip-path (compositor only) and is
+ * switched off for reduced motion.
+ */
 .hero {
   position: relative;
   display: grid;
@@ -6,14 +16,16 @@
   overflow: hidden;
   background: var(--color-charcoal);
   color: var(--color-paper);
+  isolation: isolate;
 }
 .fallback {
   background:
-    radial-gradient(120% 80% at 70% 20%, #3a3633 0%, transparent 60%),
-    linear-gradient(160deg, #1b1b1b 0%, #2b2622 55%, #4a3428 100%);
+    radial-gradient(120% 80% at 75% 15%, rgb(169 130 90 / 0.35) 0%, transparent 55%),
+    linear-gradient(160deg, #1d2633 0%, #33271f 55%, #4a3428 100%);
 }
 .media {
   object-fit: cover;
+  animation: settle 2400ms var(--ease-silk) backwards;
 }
 .mobileOnly {
   display: block;
@@ -32,52 +44,152 @@
 .scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0) 55%);
+  background: linear-gradient(to top, rgb(43 33 27 / 0.65), rgb(43 33 27 / 0) 60%);
+}
+.curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: var(--color-chocolate);
+  transform-origin: top;
+  animation: lift 1000ms var(--ease-silk) 100ms forwards;
+  pointer-events: none;
 }
 .content {
   position: relative;
+  z-index: 1;
   display: grid;
   justify-items: start;
   gap: var(--space-4);
   width: 100%;
   max-width: var(--container);
   margin-inline: auto;
-  padding: var(--space-16) var(--space-4) var(--space-12);
-  animation: rise var(--motion-slow) both;
+  padding: var(--space-16) var(--space-4) var(--space-16);
 }
 @media (min-width: 768px) {
   .content {
-    padding: var(--space-24) var(--space-8) var(--space-16);
+    padding: var(--space-24) var(--space-8) var(--space-24);
   }
 }
 .kicker {
   color: inherit;
   opacity: 0.85;
+  animation: fade 900ms ease-out 700ms backwards;
+}
+.rule {
+  display: block;
+  width: 72px;
+  height: 1px;
+  background: var(--color-accent);
+  transform-origin: left;
+  animation: draw 900ms var(--ease-silk) 850ms backwards;
 }
 .title {
-  max-width: 14ch;
+  max-width: 16ch;
   margin: 0;
-  font-size: var(--text-2xl);
-  font-weight: 500;
-  line-height: 1.05;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
+  font-family: var(--font-serif);
+  font-size: clamp(2.75rem, 8vw, 6rem);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+.mask {
+  display: inline-block;
+  overflow: hidden;
+  padding-bottom: 0.12em; /* room for descenders inside the mask */
+  margin-bottom: -0.12em;
+  vertical-align: top;
+}
+.word {
+  display: inline-block;
+  animation: up 1000ms var(--ease-silk) backwards;
+  animation-delay: calc(900ms + var(--i, 0) * 90ms);
 }
 .subtitle {
   max-width: 40ch;
   margin: 0 0 var(--space-4);
   font-size: var(--text-md);
   font-weight: 300;
+  letter-spacing: 0.04em;
   opacity: 0.9;
+  animation: rise 900ms var(--ease-silk) 1300ms backwards;
+}
+.content > a {
+  animation: rise 900ms var(--ease-silk) 1450ms backwards;
+}
+.cue {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  z-index: 1;
+  width: 1px;
+  height: 56px;
+  background: linear-gradient(to bottom, transparent, var(--color-accent));
+  transform-origin: top;
+  animation:
+    fade 600ms ease-out 1800ms backwards,
+    breathe 2.4s var(--ease-silk) 2400ms infinite;
+}
+@keyframes lift {
+  to {
+    transform: scaleY(0);
+  }
+}
+@keyframes settle {
+  from {
+    transform: scale(1.12);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes up {
+  from {
+    transform: translateY(105%);
+  }
 }
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(16px);
+  }
+}
+@keyframes breathe {
+  0% {
+    transform: scaleY(0);
+    transform-origin: top;
+  }
+  50% {
+    transform: scaleY(1);
+    transform-origin: top;
+  }
+  51% {
+    transform-origin: bottom;
+  }
+  100% {
+    transform: scaleY(0);
+    transform-origin: bottom;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .content {
+  .curtain {
+    display: none;
+  }
+  .media,
+  .kicker,
+  .rule,
+  .word,
+  .subtitle,
+  .content > a,
+  .cue {
     animation: none;
   }
 }

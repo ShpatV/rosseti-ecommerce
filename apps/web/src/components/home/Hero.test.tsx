@@ -35,3 +35,12 @@ describe('Hero', () => {
     );
   });
 });
+
+describe('Hero opening animation', () => {
+  it('splits the headline into words for the staggered reveal but keeps one accessible name', () => {
+    render(<Hero banners={[banner]} />);
+    const h1 = screen.getByRole('heading', { level: 1 });
+    expect(h1).toHaveAccessibleName('Koleksioni Vjeshtë/Dimër');
+    expect(h1.querySelectorAll('[data-word]')).toHaveLength(2);
+  });
+});
