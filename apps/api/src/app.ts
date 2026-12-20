@@ -7,9 +7,13 @@ import { authPlugin } from './plugins/auth.js';
 import { registerErrorHandler } from './plugins/error-handler.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { ordersRoutes } from './modules/orders/orders.routes.js';
+import { LoyaltyRepository } from './modules/loyalty/loyalty.repository.js';
+import { adminLoyaltyRoutes } from './modules/loyalty/loyalty.routes.js';
+import { LoyaltyService } from './modules/loyalty/loyalty.service.js';
 import { SettingsRepository } from './modules/settings/settings.repository.js';
 import { adminSettingsRoutes, publicSettingsRoutes } from './modules/settings/settings.routes.js';
 import { SettingsService } from './modules/settings/settings.service.js';
+import { DEFAULT_LOYALTY_MIN_ORDERS } from './modules/settings/settings.schemas.js';
 import { OrderService } from './modules/orders/orders.service.js';
 import { InventoryRepository } from './modules/inventory/inventory.repository.js';
 import { catalogRoutes } from './modules/catalog/catalog.routes.js';
@@ -81,6 +85,7 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
   const settings = new SettingsService(prisma, new SettingsRepository(), new AuditRepository(), {
     deliveryFeeCents: config.DELIVERY_FEE_CENTS,
     freeDeliveryFromCents: config.FREE_DELIVERY_FROM_CENTS,
+    loyaltyMinOrders: DEFAULT_LOYALTY_MIN_ORDERS,
   });
   const orders = new OrderService(prisma, inventory, jobs, settings, promotions);
   const catalog = new CatalogService(new CatalogRepository(prisma));
@@ -120,6 +125,13 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
   await app.register(adminCatalogRoutes(adminCatalog, requireStaff), { prefix: '/v1/admin' });
   await app.register(adminOrdersRoutes(adminOrders, requireStaff), { prefix: '/v1/admin' });
   await app.register(adminSettingsRoutes(settings, requireStaff), { prefix: '/v1/admin' });
+  await app.register(
+    adminLoyaltyRoutes(
+      new LoyaltyService(prisma, new LoyaltyRepository(), settings, new AuditRepository(), jobs),
+      requireStaff,
+    ),
+    { prefix: '/v1/admin' },
+  );
   await app.register(
     adminCustomersRoutes(
       new AdminCustomersService(prisma, new AdminCustomersRepository()),

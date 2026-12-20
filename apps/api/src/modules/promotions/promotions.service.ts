@@ -1,5 +1,6 @@
 import type { PrismaClient, TransactionClient } from '../../db/client.js';
 import { PromotionInvalidError } from '../../lib/errors.js';
+import { phoneKey } from '../loyalty/loyalty.schemas.js';
 import type { AuditRepository } from '../audit/audit.repository.js';
 import type { PromotionsRepository } from './promotions.repository.js';
 import {
@@ -35,11 +36,15 @@ export class PromotionsService {
   async evaluate(
     code: string,
     subtotalCents: number,
-    db: PrismaClient | TransactionClient = this.prisma,
-    now = new Date(),
+    opts: { db?: PrismaClient | TransactionClient; now?: Date; phone?: string } = {},
   ): Promise<Evaluation> {
+    const { db = this.prisma, now = new Date(), phone } = opts;
     const p = await this.repo.findByCode(db, normalizeCode(code));
     if (!p || !p.active) return { ok: false, reason: 'NOT_FOUND' };
+    // Personal codes: checked whenever a phone is known (always at checkout).
+    if (p.phoneKey && phone !== undefined && phoneKey(phone) !== p.phoneKey) {
+      return { ok: false, reason: 'NOT_ELIGIBLE' };
+    }
     if (p.startsAt && p.startsAt > now) return { ok: false, reason: 'NOT_STARTED' };
     if (p.endsAt && p.endsAt <= now) return { ok: false, reason: 'EXPIRED' };
     if (p.maxRedemptions !== null && p.redemptionCount >= p.maxRedemptions) {
@@ -60,8 +65,8 @@ export class PromotionsService {
   }
 
   /** Validates and counts one use inside the checkout transaction, or throws. */
-  async redeem(tx: TransactionClient, code: string, subtotalCents: number) {
-    const result = await this.evaluate(code, subtotalCents, tx);
+  async redeem(tx: TransactionClient, code: string, subtotalCents: number, phone: string) {
+    const result = await this.evaluate(code, subtotalCents, { db: tx, phone });
     if (!result.ok) throw new PromotionInvalidError(result.reason);
     // The check above can race; the conditional update is the real gate.
     if (!(await this.repo.redeem(tx, result.promotion.id))) {

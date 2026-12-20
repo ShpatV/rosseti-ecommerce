@@ -2,7 +2,12 @@ import type { Prisma, PrismaClient } from '../../db/client.js';
 import { setRlsContext } from '../../db/rls.js';
 import { formatOrderNumber } from '../orders/orders.schemas.js';
 import type { Mailer } from './mailer.js';
-import { renderOrderEmail, type EmailKind, type EmailOrder } from './templates.js';
+import {
+  renderOrderEmail,
+  renderRewardEmail,
+  type EmailKind,
+  type EmailOrder,
+} from './templates.js';
 
 const STATUS_EMAIL: Partial<Record<string, EmailKind>> = {
   SHIPPED: 'ORDER_SHIPPED',
@@ -37,6 +42,45 @@ export class NotificationService {
     // Jobs can run in any order: the confirmation always goes first.
     await this.deliver('ORDER_CONFIRMATION', order.email, order.data);
     await this.deliver(kind, order.email, order.data);
+  }
+
+  /** Emails a personal loyalty code. Claimed via emailedAt, so it goes out once. */
+  async loyaltyReward(promotionId: string): Promise<void> {
+    const claimed = await this.prisma.promotion.updateManyAndReturn({
+      where: { id: promotionId, emailedAt: null, emailTo: { not: null } },
+      data: { emailedAt: new Date() },
+    });
+    const p = claimed[0];
+    if (!p?.emailTo) return;
+    const last = p.phoneKey
+      ? await this.system((tx) =>
+          tx.order.findFirst({
+            where: { customerPhoneKey: p.phoneKey! },
+            orderBy: { createdAt: 'desc' },
+            select: { customerName: true },
+          }),
+        )
+      : null;
+    const name = last?.customerName ?? '';
+    try {
+      await this.mailer.send({
+        to: p.emailTo,
+        ...renderRewardEmail(
+          {
+            code: p.code,
+            type: p.type,
+            value: p.value,
+            endsAt: p.endsAt,
+            customerName: name,
+            locale: p.locale === 'sq' ? 'sq' : 'en',
+          },
+          this.opts.shopUrl,
+        ),
+      });
+    } catch (err) {
+      await this.prisma.promotion.update({ where: { id: p.id }, data: { emailedAt: null } });
+      throw err;
+    }
   }
 
   private system<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>) {

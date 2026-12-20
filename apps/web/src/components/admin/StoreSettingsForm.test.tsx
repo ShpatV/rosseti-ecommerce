@@ -5,7 +5,12 @@ import { StoreSettingsForm } from './StoreSettingsForm';
 const reply = (body: unknown, status = 200) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 
-const saved = { deliveryFeeCents: 200, freeDeliveryFromCents: 5000, updatedAt: null };
+const saved = {
+  deliveryFeeCents: 200,
+  freeDeliveryFromCents: 5000,
+  loyaltyMinOrders: 3,
+  updatedAt: null,
+};
 
 describe('StoreSettingsForm', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -44,8 +49,26 @@ describe('StoreSettingsForm', () => {
     expect(JSON.parse(String(put![1]!.body))).toEqual({
       deliveryFeeCents: 350,
       freeDeliveryFromCents: 0,
+      loyaltyMinOrders: 3,
     });
     expect(await screen.findByRole('status')).toHaveTextContent('Saved');
+  });
+
+  it('sets after how many orders a customer is suggested for a reward', async () => {
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) =>
+      init?.method === 'PUT' ? reply({ ...saved, loyaltyMinOrders: 5 }) : reply(saved),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    render(<StoreSettingsForm />);
+    const field = await screen.findByLabelText('Suggest a reward after (orders)');
+    expect(field).toHaveValue('3');
+
+    await userEvent.clear(field);
+    await userEvent.type(field, '5');
+    await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+
+    const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT');
+    expect(JSON.parse(String(put![1]!.body)).loyaltyMinOrders).toBe(5);
   });
 
   it('rejects an amount that is not in euros without calling the API', async () => {

@@ -3,7 +3,7 @@ import { z } from 'zod';
 export type PromotionType = 'PERCENT' | 'FIXED';
 
 export type PromotionErrorReason =
-  'NOT_FOUND' | 'NOT_STARTED' | 'EXPIRED' | 'USED_UP' | 'MIN_SUBTOTAL';
+  'NOT_FOUND' | 'NOT_STARTED' | 'EXPIRED' | 'USED_UP' | 'MIN_SUBTOTAL' | 'NOT_ELIGIBLE';
 
 /** Codes are case-insensitive for shoppers and stored uppercase. */
 export const normalizeCode = (code: string) => code.trim().toUpperCase();

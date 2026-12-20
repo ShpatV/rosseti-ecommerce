@@ -1,3 +1,4 @@
+import { phoneKey } from '../loyalty/loyalty.schemas.js';
 import type { PrismaClient } from '../../db/client.js';
 import type { InventoryRepository } from '../inventory/inventory.repository.js';
 import { InsufficientStockError } from '../../lib/errors.js';
@@ -129,7 +130,9 @@ export class OrderService {
     let promotion: Quote['promotion'] = null;
     let promotionError: Quote['promotionError'] = null;
     if (input.code && this.promotions) {
-      const result = await this.promotions.evaluate(input.code, subtotalCents);
+      const result = await this.promotions.evaluate(input.code, subtotalCents, {
+        phone: input.phone,
+      });
       if (result.ok) {
         const { code, description, type, value } = result.promotion;
         discountCents = result.promotion.discountCents;
@@ -215,7 +218,7 @@ export class OrderService {
         const subtotalCents = items.reduce((sum, i) => sum + i.unitPriceCents * i.quantity, 0);
         const promotion =
           input.code && this.promotions
-            ? await this.promotions.redeem(tx, input.code, subtotalCents)
+            ? await this.promotions.redeem(tx, input.code, subtotalCents, input.customer.phone)
             : null;
         const discountCents = promotion?.discountCents ?? 0;
         const deliveryCents = deliveryFor(subtotalCents - discountCents, delivery);
@@ -236,6 +239,7 @@ export class OrderService {
             promotionCode: promotion?.code ?? null,
             customerName: input.customer.name,
             customerPhone: input.customer.phone,
+            customerPhoneKey: phoneKey(input.customer.phone),
             customerEmail: input.customer.email ?? null,
             locale: input.locale ?? 'en',
             shippingAddress: input.customer.address,

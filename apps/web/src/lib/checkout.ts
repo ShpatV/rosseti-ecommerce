@@ -21,7 +21,7 @@ export interface QuoteLine {
 }
 
 export type PromotionErrorReason =
-  'NOT_FOUND' | 'NOT_STARTED' | 'EXPIRED' | 'USED_UP' | 'MIN_SUBTOTAL';
+  'NOT_FOUND' | 'NOT_STARTED' | 'EXPIRED' | 'USED_UP' | 'MIN_SUBTOTAL' | 'NOT_ELIGIBLE';
 
 export interface Quote {
   lines: QuoteLine[];

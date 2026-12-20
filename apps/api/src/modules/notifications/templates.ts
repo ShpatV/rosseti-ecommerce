@@ -221,3 +221,79 @@ export function renderOrderEmail(kind: EmailKind, o: EmailOrder, shopUrl: string
   ].join('\n');
   return { subject, html, text };
 }
+
+export interface RewardDetails {
+  code: string;
+  type: 'PERCENT' | 'FIXED';
+  value: number;
+  endsAt: Date | null;
+  customerName: string;
+  locale: Locale;
+}
+
+const REWARD_COPY = {
+  en: {
+    subject: 'A thank-you from Rosseti: {offer}',
+    message:
+      'Thank you for shopping with Rosseti, {name}. Here is {offer} on your next order with code {code}{until}. Use it at checkout with this phone number.',
+    until: ', valid until {date}',
+    off: '{v} off',
+    cta: 'Shop now',
+  },
+  sq: {
+    subject: 'Një falënderim nga Rosseti: {offer}',
+    message:
+      'Faleminderit që blini te Rosseti, {name}. Për porosinë e radhës keni {offer} me kodin {code}{until}. Përdoreni në pagesë me këtë numër telefoni.',
+    until: ', i vlefshëm deri më {date}',
+    off: '{v} zbritje',
+    cta: 'Blini tani',
+  },
+} as const;
+
+const rewardOffer = (r: RewardDetails) =>
+  fill(REWARD_COPY[r.locale].off, {
+    v: r.type === 'PERCENT' ? `${r.value}%` : formatEuros(r.value),
+  });
+
+/** "20.01.2027" in Kosovo time, without ICU data. */
+const shortDate = (d: Date) => {
+  const p = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Belgrade',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).formatToParts(d);
+  const get = (t: string) => p.find((x) => x.type === t)?.value ?? '';
+  return `${get('day')}.${get('month')}.${get('year')}`;
+};
+
+/** Short text for SMS / Viber / WhatsApp, and the body of the reward email. */
+export function rewardMessage(r: RewardDetails): string {
+  const c = REWARD_COPY[r.locale];
+  return fill(c.message, {
+    name: r.customerName,
+    offer: rewardOffer(r),
+    code: r.code,
+    until: r.endsAt ? fill(c.until, { date: shortDate(r.endsAt) }) : '',
+  });
+}
+
+export function renderRewardEmail(r: RewardDetails, shopUrl: string): RenderedEmail {
+  const c = REWARD_COPY[r.locale];
+  const subject = fill(c.subject, { offer: rewardOffer(r) });
+  const body = rewardMessage(r);
+  const link = `${shopUrl.replace(/\/$/, '')}${r.locale === 'sq' ? '/sq' : ''}/shop`;
+  const html = layout(
+    r.locale,
+    subject,
+    `<h1 style="margin:0 0 12px;font-size:20px;font-weight:500">${escapeHtml(subject)}</h1>
+<p style="margin:0;font-size:15px;line-height:1.5">${escapeHtml(body)}</p>
+<p style="margin:20px 0 0;padding:14px;border:1px dashed #141414;text-align:center;font-size:20px;letter-spacing:3px;font-weight:600">${escapeHtml(r.code)}</p>${button(link, c.cta)}`,
+    COPY[r.locale].footer,
+  );
+  return {
+    subject,
+    html,
+    text: [subject, '', body, '', `${c.cta}: ${link}`, '', COPY[r.locale].footer].join('\n'),
+  };
+}

@@ -15,6 +15,7 @@ export const promotionSelect = {
   active: true,
   startsAt: true,
   endsAt: true,
+  phoneKey: true,
   createdAt: true,
   updatedAt: true,
 } as const;

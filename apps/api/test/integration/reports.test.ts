@@ -43,6 +43,7 @@ async function orderAt(
       totalCents: subtotal - discount,
       customerName: 'Test',
       customerPhone: '+38344000000',
+      customerPhoneKey: '38344000000',
       shippingAddress: 'Rr. 1',
       shippingCity: opts.city ?? 'Prishtinë',
       items: {

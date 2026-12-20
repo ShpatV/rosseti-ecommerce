@@ -123,34 +123,37 @@ model Customer {
 }
 
 model Order {
-  id              String         @id @default(uuid()) @db.Uuid
-  customerId      String?        @db.Uuid // null for guest checkout
-  number          Int            @unique @default(autoincrement()) // shown as RKS-<number>
-  status          OrderStatus
-  paymentMethod   PaymentMethod
-  subtotalCents   Int // sum of line totals
-  discountCents   Int            @default(0)
-  deliveryCents   Int            @default(0)
-  totalCents      Int // subtotal - discount + delivery
-  idempotencyKey  String?        @unique @db.Uuid // client retry key: one order per submit
-  promotionId     String?        @db.Uuid
-  promotionCode   String? // code as applied, kept even if the promotion is deleted
-  customerName    String
-  customerPhone   String
-  customerEmail   String?
-  shippingAddress String
-  shippingCity    String
+  id               String         @id @default(uuid()) @db.Uuid
+  customerId       String?        @db.Uuid // null for guest checkout
+  number           Int            @unique @default(autoincrement()) // shown as RKS-<number>
+  status           OrderStatus
+  paymentMethod    PaymentMethod
+  subtotalCents    Int // sum of line totals
+  discountCents    Int            @default(0)
+  deliveryCents    Int            @default(0)
+  totalCents       Int // subtotal - discount + delivery
+  idempotencyKey   String?        @unique @db.Uuid // client retry key: one order per submit
+  promotionId      String?        @db.Uuid
+  promotionCode    String? // code as applied, kept even if the promotion is deleted
+  customerName     String
+  customerPhone    String
+  /// Normalised phone (phoneKey()): groups a shopper's orders, with or without an account.
+  customerPhoneKey String
+  customerEmail    String?
+  shippingAddress  String
+  shippingCity     String
   /// Language the shopper checked out in ("en" | "sq"); emails use it.
-  locale          String         @default("en") @db.VarChar(5)
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
-  notifications   Notification[]
-  customer        Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
-  promotion       Promotion?     @relation(fields: [promotionId], references: [id], onDelete: SetNull)
-  items           OrderItem[]
+  locale           String         @default("en") @db.VarChar(5)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  notifications    Notification[]
+  customer         Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  promotion        Promotion?     @relation(fields: [promotionId], references: [id], onDelete: SetNull)
+  items            OrderItem[]
 
   @@index([status, createdAt])
   @@index([customerId, createdAt(sort: Desc)])
+  @@index([customerPhoneKey, createdAt])
   @@index([promotionId])
 }
 
@@ -251,11 +254,18 @@ model Promotion {
   active           Boolean       @default(true)
   startsAt         DateTime?
   endsAt           DateTime?
+  /// Personal (loyalty) code: only valid for orders with this phone key (see phoneKey()).
+  phoneKey         String?
+  /// Language for the reward email and message.
+  locale           String?
+  emailTo          String?
+  emailedAt        DateTime?
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
   orders           Order[]
 
   @@index([active, code])
+  @@index([phoneKey, createdAt])
 }
 
 enum NotificationKind {
@@ -284,5 +294,7 @@ model StoreSettings {
   deliveryFeeCents      Int
   /// 0 = no free-delivery threshold.
   freeDeliveryFromCents Int
+  /// Orders (not cancelled) a customer needs before the admin is told to reward them.
+  loyaltyMinOrders      Int      @default(3)
   updatedAt             DateTime @updatedAt
 }
