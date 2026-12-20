@@ -95,6 +95,16 @@ h3 {
   background: transparent;
   color: var(--color-ink);
 }
+.btn-outline {
+  background: transparent;
+  border-color: var(--color-ink);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.btn-outline:hover {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
 .section {
   padding-block: var(--space-16);
 }

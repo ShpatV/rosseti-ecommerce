@@ -95,3 +95,19 @@ export function deliveryFor(subtotalCents: number, policy: DeliveryPolicy): numb
   if (policy.freeFromCents > 0 && subtotalCents >= policy.freeFromCents) return 0;
   return policy.feeCents;
 }
+
+/** Guest tracking: the order number plus the phone or email given at checkout. */
+export const trackOrderSchema = z.strictObject({
+  orderNumber: z
+    .string()
+    .trim()
+    .regex(/^(rks-?)?\d{1,9}$/i, 'Use the order number from your confirmation, e.g. RKS-10001')
+    .transform((s) => Number(s.replace(/\D/g, ''))),
+  contact: z
+    .string()
+    .trim()
+    .min(5)
+    .max(254)
+    .refine((s) => s.includes('@') || s.replace(/\D/g, '').length >= 8, 'Enter a phone or email'),
+});
+export type TrackOrderInput = z.infer<typeof trackOrderSchema>;

@@ -47,6 +47,55 @@ export interface CustomerOrder {
 
 const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });
 
+export type TrackedPaymentStatus =
+  'AWAITING' | 'ATTEMPTING' | 'FAILED' | 'PAID' | 'REFUNDED' | 'CANCELLED';
+
+/** What a guest sees about an order: no name, address or contact details. */
+export interface TrackedOrder {
+  orderNumber: string;
+  status: CustomerOrderStatus;
+  paymentStatus: TrackedPaymentStatus;
+  paymentMethod: 'COD' | 'CARD_POS';
+  subtotalCents: number;
+  discountCents: number;
+  deliveryCents: number;
+  totalCents: number;
+  shippingCity: string;
+  createdAt: string;
+  updatedAt: string;
+  items: {
+    productName: string;
+    size: string;
+    color: string;
+    quantity: number;
+    unitPriceCents: number;
+  }[];
+}
+
+export const trackOrder = (orderNumber: string, contact: string) =>
+  api<TrackedOrder>('/v1/orders/track', { ...post({ orderNumber, contact }), cache: 'no-store' });
+
+const STEP_ORDER = ['received', 'confirmed', 'shipped', 'delivered'] as const;
+export type TrackStep = (typeof STEP_ORDER)[number];
+
+/** Progress steps for an order; null for a cancelled one. */
+export function trackSteps(status: CustomerOrderStatus) {
+  if (status === 'CANCELLED') return null;
+  const reached: Record<CustomerOrderStatus, number> = {
+    PENDING_PAYMENT: 0,
+    CONFIRMED: 1,
+    PAID: 1,
+    SHIPPED: 2,
+    DELIVERED: 3,
+    CANCELLED: -1,
+  };
+  const current = reached[status];
+  return STEP_ORDER.map((step, i) => ({
+    step,
+    state: i < current ? 'done' : i === current ? 'current' : 'todo',
+  })) as { step: TrackStep; state: 'done' | 'current' | 'todo' }[];
+}
+
 /** Shopper account calls; the HttpOnly rks_customer cookie rides along. */
 export const accountApi = {
   login: (email: string, password: string) =>

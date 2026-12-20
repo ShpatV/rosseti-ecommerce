@@ -5,17 +5,21 @@ import { translator } from '@/i18n/server';
 import { Wordmark } from '@/components/brand/Wordmark';
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher';
 import { telLink, type PublicShopProfile } from '@/lib/shop';
+import type { InfoPageLink } from '@/lib/pages';
 import styles from './SiteFooter.module.css';
 
 export function SiteFooter({
   categories,
   locale,
   shop,
+  pages = [],
 }: {
   categories: CategoryNode[];
   locale?: Locale;
   /** From Admin > Settings > Shop details; built-in details when not saved. */
   shop?: PublicShopProfile | null;
+  /** Published info pages from Admin > Pages. */
+  pages?: InfoPageLink[];
 }) {
   const { t, href } = translator(locale);
   const instagram = shop ? shop.instagram : 'https://www.instagram.com/rosseti.ks/';
@@ -33,6 +37,15 @@ export function SiteFooter({
           {categories.slice(0, 5).map((c) => (
             <Link key={c.slug} href={href(`/shop/${c.slug}`)}>
               {c.name}
+            </Link>
+          ))}
+        </nav>
+        <nav aria-label={t.footer.help} className={styles.col}>
+          <h2>{t.footer.help}</h2>
+          <Link href={href('/track-order')}>{t.footer.trackOrder}</Link>
+          {pages.map((p) => (
+            <Link key={p.slug} href={href(`/pages/${p.slug}`)}>
+              {p.title}
             </Link>
           ))}
         </nav>

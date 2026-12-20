@@ -119,3 +119,12 @@ export class WrongPasswordError extends AppError {
     super('Your current password is not right.');
   }
 }
+
+/** Optimistic locking: the record changed since the editor loaded it. */
+export class StaleEditError extends AppError {
+  readonly statusCode = 409;
+  readonly code = 'STALE_EDIT';
+  constructor() {
+    super('Someone saved a newer version. Reload to see it, then make your change again.');
+  }
+}

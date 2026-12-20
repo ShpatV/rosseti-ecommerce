@@ -28,6 +28,15 @@ describe('buildSitemap', () => {
     expect(map[0]!.alternates!.languages).toMatchObject({ sq: `${SITE}/sq` });
   });
 
+  it('adds the published info pages after the products', () => {
+    const m = buildSitemap(SITE, { products: [], categories: [], pages: ['delivery', 'returns'] });
+    expect(m.map((e) => e.url).slice(-2)).toEqual([
+      `${SITE}/pages/delivery`,
+      `${SITE}/pages/returns`,
+    ]);
+    expect(m.at(-1)!.changeFrequency).toBe('monthly');
+  });
+
   it('encodes unusual slugs and tolerates a trailing slash on the site URL', () => {
     const m = buildSitemap(`${SITE}/`, { products: ['këmishë'], categories: [] });
     expect(m.at(-1)!.url).toBe(`${SITE}/products/k%C3%ABmish%C3%AB`);

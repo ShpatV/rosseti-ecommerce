@@ -49,6 +49,21 @@ export interface TeamMember {
   createdAt: string;
 }
 
+export type InfoPageSlug = 'about' | 'delivery' | 'returns' | 'size-guide' | 'privacy' | 'terms';
+
+export interface AdminInfoPage {
+  slug: InfoPageSlug;
+  titleEn: string;
+  titleSq: string;
+  bodyEn: string;
+  bodySq: string;
+  published: boolean;
+  /** 0 while the built-in text is showing. */
+  version: number;
+  edited: boolean;
+  updatedAt: string | null;
+}
+
 export interface StaffProfile {
   id: string;
   email: string;
@@ -514,6 +529,11 @@ export const adminApi = {
   }) => api<{ subject: string; html: string }>('/v1/admin/emails/preview', json('POST', body)),
   sendTestEmail: (kind: CustomerEmailKind, locale: 'en' | 'sq') =>
     api<{ to: string }>('/v1/admin/emails/test', json('POST', { kind, locale })),
+  listPages: () => api<AdminInfoPage[]>('/v1/admin/pages', { cache: 'no-store' }),
+  page: (slug: string) => api<AdminInfoPage>(`/v1/admin/pages/${slug}`, { cache: 'no-store' }),
+  savePage: (slug: string, body: Omit<AdminInfoPage, 'slug' | 'edited' | 'updatedAt'>) =>
+    api<AdminInfoPage>(`/v1/admin/pages/${slug}`, json('PUT', body)),
+
   listTeam: () => api<TeamMember[]>('/v1/admin/staff', { cache: 'no-store' }),
   addTeamMember: (body: {
     name: string;

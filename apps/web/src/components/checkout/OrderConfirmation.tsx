@@ -51,6 +51,12 @@ export function OrderConfirmation() {
       <Link href={href('/shop')} className="btn btn-dark">
         {t.bag.continueShopping}
       </Link>
+      <Link
+        href={href(`/track-order?order=${encodeURIComponent(order.orderNumber)}`)}
+        className="btn btn-outline"
+      >
+        {t.footer.trackOrder}
+      </Link>
     </div>
   );
 }
