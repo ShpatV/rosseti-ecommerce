@@ -40,6 +40,7 @@ function toCard(p: CardRow) {
     id: p.id,
     slug: p.slug,
     name: p.name,
+    nameSq: p.nameSq,
     priceCents: p.priceCents,
     imageUrl: p.images[0]?.url ?? null,
     // Second photo for the hover swap on product cards.
@@ -126,6 +127,9 @@ export class CatalogService {
       name: p.name,
       description: p.description,
       details: p.details,
+      nameSq: p.nameSq,
+      descriptionSq: p.descriptionSq,
+      detailsSq: p.detailsSq,
       priceCents: p.priceCents,
       category: p.category,
       images: p.images,

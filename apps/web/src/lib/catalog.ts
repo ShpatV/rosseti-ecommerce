@@ -1,6 +1,6 @@
 import type { Locale } from '@/i18n/config';
 import { api } from './api';
-import { localizeCategory, localizeTree } from './category-names';
+import { localizeCard, localizeProduct, localizeTree } from './localized';
 import { toSearchParams, type CatalogFilters } from './filters';
 
 export interface Facet {
@@ -18,6 +18,7 @@ export interface ProductSummary {
   id: string;
   slug: string;
   name: string;
+  nameSq?: string | null;
   priceCents: number;
   imageUrl: string | null;
   hoverImageUrl: string | null;
@@ -53,6 +54,9 @@ export interface ProductDetail {
   description: string | null;
   /** Fabric & care, plain text. */
   details: string | null;
+  nameSq?: string | null;
+  descriptionSq?: string | null;
+  detailsSq?: string | null;
   priceCents: number;
   category: CategoryRef | null;
   images: { url: string; alt: string }[];
@@ -78,10 +82,7 @@ export interface CategoryNode {
 const REVALIDATE = { next: { revalidate: 60 } } as RequestInit;
 
 const localizeCards = (items: ProductSummary[], locale: Locale) =>
-  items.map((p) => ({ ...p, category: localizeCategory(p.category, locale) }));
-
-// The API returns both names so one CDN-cached response serves every locale;
-// these pick the right one for the page.
+  items.map((p) => localizeCard(p, locale));
 
 export async function listProducts(filters: CatalogFilters, locale: Locale, category?: string) {
   const params = toSearchParams(filters);
@@ -92,7 +93,7 @@ export async function listProducts(filters: CatalogFilters, locale: Locale, cate
 
 export async function getProduct(slug: string, locale: Locale) {
   const p = await api<ProductDetail>(`/v1/products/${encodeURIComponent(slug)}`, REVALIDATE);
-  return { ...p, category: localizeCategory(p.category, locale) };
+  return localizeProduct(p, locale);
 }
 
 export const getCategories = async (locale: Locale) =>

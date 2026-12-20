@@ -73,6 +73,10 @@ export class AdminCatalogService {
         name: input.name,
         description: input.description ?? null,
         details: input.details ?? null,
+        // Blank Albanian copy is stored as null so the English fallback applies.
+        nameSq: input.nameSq || null,
+        descriptionSq: input.descriptionSq || null,
+        detailsSq: input.detailsSq || null,
         priceCents: input.priceCents,
         status: input.status,
         ...(input.categoryId ? { category: { connect: { id: input.categoryId } } } : {}),

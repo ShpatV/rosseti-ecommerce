@@ -3,8 +3,10 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import type { Locale } from '@/i18n/config';
 import { api } from '@/lib/api';
 import type { ProductSummary } from '@/lib/catalog';
+import { localizeCard } from '@/lib/localized';
 import { RECENT, WISHLIST, useSlugList } from '@/lib/saved';
 import { ProductCard } from './ProductCard';
 import grid from '@/components/catalog/ProductGrid.module.css';
@@ -13,9 +15,9 @@ import styles from './SavedProducts.module.css';
 const fetchCards = (slugs: string[]) =>
   api<ProductSummary[]>(`/v1/product-cards?slugs=${encodeURIComponent(slugs.join(','))}`);
 
-const toCard = (p: ProductSummary) => ({
+const toCard = (p: ProductSummary, locale: Locale) => ({
   slug: p.slug,
-  name: p.name,
+  name: localizeCard(p, locale).name,
   priceCents: p.priceCents,
   imageUrl: p.imageUrl ?? '/placeholder.svg',
   hoverImageUrl: p.hoverImageUrl ?? undefined,
@@ -100,7 +102,7 @@ export function WishlistView() {
         {visible.map((p) => (
           <li key={p.slug}>
             {/* The card's filled heart removes it from the list. */}
-            <ProductCard product={toCard(p)} locale={locale} />
+            <ProductCard product={toCard(p, locale)} locale={locale} />
           </li>
         ))}
       </ul>
@@ -135,7 +137,7 @@ export function RecentlyViewed({ current }: { current: string }) {
       <ul className={grid.grid}>
         {cards.map((p) => (
           <li key={p.slug}>
-            <ProductCard product={toCard(p)} locale={locale} />
+            <ProductCard product={toCard(p, locale)} locale={locale} />
           </li>
         ))}
       </ul>

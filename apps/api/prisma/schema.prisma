@@ -69,6 +69,10 @@ model Product {
   description String?
   /// Fabric & care: plain text, "- " lines become a list.
   details     String?
+  /// Albanian copy for /sq; an empty field falls back to the English one.
+  nameSq        String?
+  descriptionSq String?
+  detailsSq     String?
   priceCents  Int // price in euro cents
   status      ProductStatus    @default(DRAFT)
   categoryId  String?          @db.Uuid
@@ -83,6 +87,7 @@ model Product {
   @@index([status, priceCents])
   // Trigram index: fast case-insensitive search on name (needs pg_trgm, see migration).
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "Product_name_trgm_idx")
+  @@index([nameSq(ops: raw("gin_trgm_ops"))], type: Gin, map: "Product_nameSq_trgm_idx")
   /// Optimistic lock: admin edits send the version they loaded; a stale one is refused.
   version   Int @default(1)
 }

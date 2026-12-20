@@ -70,6 +70,33 @@ describe('admin catalog management', () => {
       expect(log.actorId).toBe(shop.id);
     });
 
+    it('stores Albanian name, description and fabric & care, and clears them', async () => {
+      const res = await staff.post('/v1/admin/products').send(
+        newProduct({
+          nameSq: 'Fustan saten',
+          descriptionSq: 'Prerje diagonale.',
+          detailsSq: '- 100% mëndafsh',
+        }),
+      );
+      expect(res.body).toMatchObject({
+        nameSq: 'Fustan saten',
+        descriptionSq: 'Prerje diagonale.',
+        detailsSq: '- 100% mëndafsh',
+      });
+
+      const upd = await staff
+        .patch(`/v1/admin/products/${res.body.id}`)
+        .send({ nameSq: null, descriptionSq: null, detailsSq: null, version: res.body.version });
+      expect(upd.body).toMatchObject({ nameSq: null, descriptionSq: null, detailsSq: null });
+    });
+
+    it('refuses HTML in the Albanian fabric & care too', async () => {
+      const res = await staff
+        .post('/v1/admin/products')
+        .send(newProduct({ detailsSq: '<script>x</script>' }));
+      expect(res.status).toBe(400);
+    });
+
     it('rejects duplicate slugs and SKUs with 409', async () => {
       await staff.post('/v1/admin/products').send(newProduct());
 
