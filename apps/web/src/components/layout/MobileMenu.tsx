@@ -8,6 +8,8 @@ import { createPortal } from 'react-dom';
 import type { CategoryNode } from '@/lib/catalog';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher';
+import { Icon } from '@/components/ui/Icon';
+import { AccountLink } from './AccountLink';
 import styles from './MobileMenu.module.css';
 
 /** Slide-in menu for phones: categories, search and account. */
@@ -48,6 +50,7 @@ export function MobileMenu({ categories }: { categories: CategoryNode[] }) {
         createPortal(
           <div id="mobile-menu" className={styles.panel} data-open={open} hidden={!open}>
             <form action={href('/shop')} role="search" className={styles.search}>
+              <Icon name="search" size={18} className={styles.searchIcon} />
               <input
                 type="search"
                 name="q"
@@ -72,19 +75,19 @@ export function MobileMenu({ categories }: { categories: CategoryNode[] }) {
             </nav>
             <ul className={styles.secondary}>
               <li>
-                <Link href={href('/account')} prefetch={false}>
-                  {t.nav.account}
-                </Link>
+                <AccountLink withLabel />
               </li>
               <li>
-                <SavedLink />
+                <SavedLink withLabel />
               </li>
               <li>
                 <a
                   href="https://www.instagram.com/rosseti.ks/"
                   target="_blank"
                   rel="noopener noreferrer"
+                  className={styles.iconRow}
                 >
+                  <Icon name="instagram" />
                   Instagram
                 </a>
               </li>

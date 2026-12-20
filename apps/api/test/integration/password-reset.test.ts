@@ -166,6 +166,27 @@ describe('welcome email and password reset', () => {
       expect((await login(NEW_PASSWORD)).status).toBe(200);
     });
 
+    it('signs out every other device (e.g. a stolen session) once the password is reset', async () => {
+      const laptop = request.agent(app.server);
+      await laptop.post('/v1/auth/login').send({ email: 'arta@example.com', password: PASSWORD });
+      expect((await laptop.get('/v1/account/me')).status).toBe(200);
+
+      const phone = request.agent(app.server);
+      expect(
+        (await phone.post('/v1/auth/password/reset').send({ token, password: NEW_PASSWORD }))
+          .status,
+      ).toBe(200);
+
+      expect((await laptop.get('/v1/account/me')).status).toBe(401);
+      expect((await laptop.get('/v1/account/orders')).status).toBe(401);
+      expect((await phone.get('/v1/account/me')).status).toBe(200);
+      const fresh = request.agent(app.server);
+      await fresh
+        .post('/v1/auth/login')
+        .send({ email: 'arta@example.com', password: NEW_PASSWORD });
+      expect((await fresh.get('/v1/account/me')).status).toBe(200);
+    });
+
     it('works once only, and a newer link cancels older ones', async () => {
       await forgot('arta@example.com');
       const newer = resetJobs().at(-1)!.data.token;

@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
-import { ApiError } from '@/lib/api';
+import { ApiError, isStaleEdit } from '@/lib/api';
 import {
   adminApi,
   type AdminCategory,
@@ -39,13 +39,20 @@ export function ProductEditor({ id }: { id?: string }) {
   const [images, setImages] = useState<ImageItem[]>([]);
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState<string>();
+  const [stale, setStale] = useState(false);
 
   useEffect(() => {
     adminApi
       .listCategories()
       .then(setCategories)
       .catch(() => undefined);
+    load();
+  }, [id]);
+
+  function load() {
     if (!id) return;
+    setStale(false);
+    setError(undefined);
     adminApi.getProduct(id).then((p) => {
       setProduct(p);
       setName(p.name);
@@ -58,7 +65,7 @@ export function ProductEditor({ id }: { id?: string }) {
       setDetails(p.details ?? '');
       setImages(p.images.map(({ url, alt }) => ({ url, alt })));
     });
-  }, [id]);
+  }
 
   async function onSave(e: FormEvent) {
     e.preventDefault();
@@ -78,14 +85,19 @@ export function ProductEditor({ id }: { id?: string }) {
     };
     try {
       if (id) {
-        setProduct(await adminApi.updateProduct(id, body));
+        setProduct(await adminApi.updateProduct(id, product!.version, body));
         setSaved('Saved');
       } else {
         const created = await adminApi.createProduct(body);
         router.replace(`/admin/products/${created.id}`);
       }
     } catch (err) {
-      setError(message(err));
+      if (isStaleEdit(err)) {
+        setStale(true);
+        setError('Someone else saved this product while you were editing.');
+      } else {
+        setError(message(err));
+      }
     }
   }
 
@@ -172,7 +184,12 @@ export function ProductEditor({ id }: { id?: string }) {
         <ImageManager images={images} defaultAlt={name.trim()} onChange={setImages} />
         {error && (
           <p role="alert" className={styles.error}>
-            {error}
+            {error}{' '}
+            {stale && (
+              <button type="button" className={styles.secondary} onClick={load}>
+                Load their version
+              </button>
+            )}
           </p>
         )}
         {saved && (

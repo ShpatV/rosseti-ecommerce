@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { ApiError } from '@/lib/api';
+import { ApiError, isStaleEdit } from '@/lib/api';
 import { adminApi, type AdminCategory } from '@/lib/admin-api';
 import { slugify } from '@/lib/admin-forms';
 import { useStaff } from './AdminShell';
@@ -45,7 +45,16 @@ export function CategoryManager() {
   async function onRename(c: AdminCategory) {
     const name = window.prompt('New name', c.name)?.trim();
     if (!name || name === c.name) return;
-    await adminApi.updateCategory(c.id, { name });
+    try {
+      await adminApi.updateCategory(c.id, c.version, { name });
+      setError(undefined);
+    } catch (err) {
+      setError(
+        isStaleEdit(err)
+          ? 'Someone else changed this category a moment ago. The list now shows their change.'
+          : 'Could not rename the category.',
+      );
+    }
     await reload();
   }
 

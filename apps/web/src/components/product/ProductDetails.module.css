@@ -19,11 +19,18 @@
 .sections summary::-webkit-details-marker {
   display: none;
 }
+.sections summary {
+  transition: color 300ms var(--ease-silk);
+}
+.sections summary:hover {
+  color: var(--color-primary);
+}
 .sections summary::after {
   content: '+';
   font-size: 1.2rem;
-  font-weight: 400;
-  transition: transform var(--motion-fast, 0.15s);
+  font-weight: 300;
+  color: var(--color-accent-strong);
+  transition: transform 420ms var(--ease-silk);
 }
 .sections details[open] summary::after {
   transform: rotate(45deg);
@@ -31,7 +38,7 @@
 .body {
   padding-bottom: var(--space-6);
   font-size: var(--text-sm);
-  animation: open 0.25s ease-out;
+  animation: open 500ms var(--ease-silk);
 }
 .body > div {
   max-width: none;

@@ -12,7 +12,7 @@
 }
 :global(html[data-scrolled]) .header {
   border-bottom-color: transparent;
-  box-shadow: 0 6px 24px rgb(17 17 17 / 0.07);
+  box-shadow: 0 6px 24px rgb(43 33 27 / 0.08);
 }
 .inner {
   display: grid;
@@ -40,15 +40,37 @@
 }
 .right {
   justify-content: flex-end;
+  gap: var(--space-4);
 }
 .left a,
 .right a {
   text-decoration: none;
 }
-.left a:hover,
-.right a:hover {
-  text-decoration: underline;
-  text-underline-offset: 6px;
+/* Category links: camel hairline grows in from the left on hover. */
+.desktopNav a {
+  position: relative;
+  padding-block: var(--space-2);
+}
+.desktopNav a::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  left: 0;
+  height: 1px;
+  background: var(--color-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 450ms var(--ease-silk);
+}
+.desktopNav a:hover::after {
+  transform: scaleX(1);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-right: calc(var(--space-2) * -1);
 }
 .logo {
   color: var(--color-ink);
@@ -65,25 +87,48 @@
     gap: var(--space-6);
   }
   .desktopOnly {
-    display: inline;
+    display: inline-flex;
   }
   .search {
-    display: block;
+    display: flex;
   }
 }
+.search {
+  position: relative;
+  align-items: center;
+}
+.searchIcon {
+  position: absolute;
+  left: 12px;
+  color: var(--color-ink-muted);
+  pointer-events: none;
+  transition: color 300ms var(--ease-silk);
+}
+.search:focus-within .searchIcon {
+  color: var(--color-primary);
+}
 .search input {
-  width: 160px;
-  height: 34px;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-bottom: 1px solid var(--color-border);
-  background: transparent;
+  width: 170px;
+  height: 38px;
+  padding: 0 var(--space-4) 0 38px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  transition:
+    width 450ms var(--ease-silk),
+    border-color 300ms var(--ease-silk),
+    box-shadow 300ms var(--ease-silk);
   font: inherit;
   font-size: var(--text-xs);
   letter-spacing: var(--tracking-wide);
   text-transform: uppercase;
 }
+.search input:hover {
+  border-color: var(--color-accent);
+}
 .search input:focus {
+  width: 240px;
   outline: none;
-  border-bottom-color: var(--color-ink);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgb(169 130 90 / 0.18);
 }

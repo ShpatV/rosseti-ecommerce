@@ -29,7 +29,11 @@ declare module 'fastify' {
   interface FastifyInstance {
     authenticate: (req: FastifyRequest) => Promise<void>;
     requireRole: (...roles: Role[]) => (req: FastifyRequest) => Promise<void>;
-    /** Customer id from a valid customer cookie, or undefined. Never throws. */
+    /**
+     * Customer id from a valid customer cookie, or undefined. Never throws and
+     * does not check the session version: only for linking a guest checkout.
+     * Anything that reads account data uses requireCustomer.
+     */
     customerFromCookie: (req: FastifyRequest) => string | undefined;
     requireCustomer: (req: FastifyRequest) => Promise<void>;
   }
@@ -40,7 +44,7 @@ declare module 'fastify' {
     /** Resolves to void, not the reply: a reply is thenable and awaiting it would hang. */
     setAuthCookie: (claims: SessionClaims, opts?: { maxAgeSeconds?: number }) => Promise<void>;
     clearAuthCookie: () => FastifyReply;
-    setCustomerCookie: (customerId: string, maxAgeSeconds: number) => void;
+    setCustomerCookie: (customerId: string, maxAgeSeconds: number, sessionVersion: number) => void;
     clearCustomerCookie: () => FastifyReply;
   }
 }
@@ -50,7 +54,16 @@ declare module 'fastify' {
  * JavaScript in the browser cannot read the token (XSS) and other sites cannot
  * send it (CSRF). `Secure` is on everywhere except local dev and tests.
  */
-export const authPlugin = fp<{ config: AppConfig }>(async (app, { config }) => {
+export interface AuthPluginOptions {
+  config: AppConfig;
+  /**
+   * Current customer session version (null = account gone). A password reset
+   * bumps it, so cookies issued before the reset stop working everywhere.
+   */
+  customerSessionVersion?: (customerId: string) => Promise<number | null>;
+}
+
+export const authPlugin = fp<AuthPluginOptions>(async (app, { config, customerSessionVersion }) => {
   const secure = config.NODE_ENV === 'production' || config.NODE_ENV === 'staging';
 
   await app.register(fastifyCookie);
@@ -119,14 +132,24 @@ export const authPlugin = fp<{ config: AppConfig }>(async (app, { config }) => {
   app.decorate('requireCustomer', async (req: FastifyRequest) => {
     const id = app.customerFromCookie(req);
     if (!id) throw new UnauthorizedError();
+    if (customerSessionVersion) {
+      const claims = app.jwt.decode<SessionClaims>(req.cookies[CUSTOMER_COOKIE]!);
+      const current = await customerSessionVersion(id);
+      if (current === null || (claims?.sv ?? 0) !== current) throw new UnauthorizedError();
+    }
     req.customerId = id;
   });
 
   app.decorateReply(
     'setCustomerCookie',
-    function (this: FastifyReply, customerId: string, maxAgeSeconds: number) {
+    function (
+      this: FastifyReply,
+      customerId: string,
+      maxAgeSeconds: number,
+      sessionVersion: number,
+    ) {
       const token = app.jwt.sign(
-        { sub: customerId, role: 'CUSTOMER' },
+        { sub: customerId, role: 'CUSTOMER', sv: sessionVersion },
         { expiresIn: maxAgeSeconds },
       );
       this.setCookie(CUSTOMER_COOKIE, token, {

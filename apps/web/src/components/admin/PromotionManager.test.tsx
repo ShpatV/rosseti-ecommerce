@@ -16,6 +16,7 @@ const promo = (over = {}) => ({
   endsAt: null,
   createdAt: '2026-12-19T10:00:00.000Z',
   updatedAt: '2026-12-19T10:00:00.000Z',
+  version: 3,
   ...over,
 });
 
@@ -78,6 +79,26 @@ describe('PromotionManager', () => {
     );
     const [url, init] = fetch.mock.calls.find(([, i]) => i?.method === 'PATCH')!;
     expect(url).toContain('/v1/admin/promotions/p1');
-    expect(JSON.parse(String(init!.body))).toEqual({ active: false });
+    expect(JSON.parse(String(init!.body))).toEqual({ active: false, version: 3 });
+  });
+
+  it('reloads the list and says so when someone else changed the code first', async () => {
+    let lists = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string, init?: RequestInit) => {
+        if (init?.method === 'PATCH') return reply({ code: 'STALE_EDIT', message: 'x' }, 409);
+        lists += 1;
+        return reply([promo(lists > 1 ? { active: false, version: 4 } : {})]);
+      }),
+    );
+    render(<PromotionManager />);
+    const row = await screen.findByRole('row', { name: /WINTER20/ });
+    await userEvent.click(within(row).getByRole('button', { name: /pause/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/someone else changed this code/i);
+    await waitFor(() =>
+      expect(within(row).getByRole('button', { name: /resume/i })).toBeInTheDocument(),
+    );
   });
 });

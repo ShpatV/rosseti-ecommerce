@@ -1,3 +1,4 @@
+import { claimVersion } from '../../db/versioned.js';
 import type { PrismaClient, TransactionClient } from '../../db/client.js';
 import { PromotionInvalidError } from '../../lib/errors.js';
 import { phoneKey } from '../loyalty/loyalty.schemas.js';
@@ -98,14 +99,16 @@ export class PromotionsService {
   }
 
   update(actor: { id: string }, id: string, input: UpdatePromotionInput) {
+    const { version, ...changes } = input;
     return this.prisma.$transaction(async (tx) => {
-      const p = await this.repo.update(tx, id, input);
+      await claimVersion(tx, 'promotion', id, version);
+      const p = await this.repo.update(tx, id, changes);
       await this.audit.record(tx, {
         actorId: actor.id,
         action: 'promotion.update',
         entity: 'Promotion',
         entityId: id,
-        data: JSON.parse(JSON.stringify(input)),
+        data: JSON.parse(JSON.stringify(changes)),
       });
       return p;
     });

@@ -73,6 +73,8 @@ export interface StaffProfile {
 
 export interface AdminVariant {
   id: string;
+  /** Optimistic lock: send back with every edit. */
+  version: number;
   sku: string;
   size: string;
   color: string;
@@ -82,6 +84,8 @@ export interface AdminVariant {
 
 export interface AdminProduct {
   id: string;
+  /** Optimistic lock: send back with every edit. */
+  version: number;
   slug: string;
   name: string;
   description: string | null;
@@ -97,6 +101,8 @@ export interface AdminProduct {
 
 export interface AdminBanner {
   id: string;
+  /** Optimistic lock: send back with every edit. */
+  version: number;
   placement: 'HERO' | 'PROMO' | 'ANNOUNCEMENT';
   title: string;
   subtitle: string | null;
@@ -113,6 +119,8 @@ export interface AdminBanner {
 
 export interface AdminCategory {
   id: string;
+  /** Optimistic lock: send back with every edit. */
+  version: number;
   slug: string;
   name: string;
   parentId: string | null;
@@ -214,6 +222,8 @@ export interface Paged<T> {
 
 export interface AdminPromotion {
   id: string;
+  /** Optimistic lock: send back with every edit. */
+  version: number;
   code: string;
   description: string | null;
   type: 'PERCENT' | 'FIXED';
@@ -450,8 +460,9 @@ export const adminApi = {
     ),
   getProduct: (id: string) => api<AdminProduct>(`/v1/admin/products/${id}`, { cache: 'no-store' }),
   createProduct: (body: unknown) => api<AdminProduct>('/v1/admin/products', json('POST', body)),
-  updateProduct: (id: string, body: unknown) =>
-    api<AdminProduct>(`/v1/admin/products/${id}`, json('PATCH', body)),
+  /** `version` is the one the editor loaded; a stale one fails with STALE_EDIT. */
+  updateProduct: (id: string, version: number, body: object) =>
+    api<AdminProduct>(`/v1/admin/products/${id}`, json('PATCH', { ...body, version })),
   archiveProduct: (id: string) => api<void>(`/v1/admin/products/${id}`, { method: 'DELETE' }),
   addVariant: (productId: string, body: unknown) =>
     api<AdminVariant>(`/v1/admin/products/${productId}/variants`, json('POST', body)),
@@ -496,8 +507,9 @@ export const adminApi = {
   listPromotions: () => api<AdminPromotion[]>('/v1/admin/promotions', { cache: 'no-store' }),
   createPromotion: (body: unknown) =>
     api<AdminPromotion>('/v1/admin/promotions', json('POST', body)),
-  updatePromotion: (id: string, body: unknown) =>
-    api<AdminPromotion>(`/v1/admin/promotions/${id}`, json('PATCH', body)),
+  /** `version` is the one the editor loaded; a stale one fails with STALE_EDIT. */
+  updatePromotion: (id: string, version: number, body: object) =>
+    api<AdminPromotion>(`/v1/admin/promotions/${id}`, json('PATCH', { ...body, version })),
 
   listLoyalty: (params: URLSearchParams) =>
     api<LoyaltyPage>(`/v1/admin/loyalty?${params}`, { cache: 'no-store' }),
@@ -592,13 +604,15 @@ export const adminApi = {
 
   listCategories: () => api<AdminCategory[]>('/v1/admin/categories', { cache: 'no-store' }),
   createCategory: (body: unknown) => api<AdminCategory>('/v1/admin/categories', json('POST', body)),
-  updateCategory: (id: string, body: unknown) =>
-    api<AdminCategory>(`/v1/admin/categories/${id}`, json('PATCH', body)),
+  /** `version` is the one the editor loaded; a stale one fails with STALE_EDIT. */
+  updateCategory: (id: string, version: number, body: object) =>
+    api<AdminCategory>(`/v1/admin/categories/${id}`, json('PATCH', { ...body, version })),
   deleteCategory: (id: string) => api<void>(`/v1/admin/categories/${id}`, { method: 'DELETE' }),
 
   listBanners: () => api<AdminBanner[]>('/v1/admin/banners', { cache: 'no-store' }),
   createBanner: (body: unknown) => api<AdminBanner>('/v1/admin/banners', json('POST', body)),
-  updateBanner: (id: string, body: unknown) =>
-    api<AdminBanner>(`/v1/admin/banners/${id}`, json('PATCH', body)),
+  /** `version` is the one the editor loaded; a stale one fails with STALE_EDIT. */
+  updateBanner: (id: string, version: number, body: object) =>
+    api<AdminBanner>(`/v1/admin/banners/${id}`, json('PATCH', { ...body, version })),
   deleteBanner: (id: string) => api<void>(`/v1/admin/banners/${id}`, { method: 'DELETE' }),
 };

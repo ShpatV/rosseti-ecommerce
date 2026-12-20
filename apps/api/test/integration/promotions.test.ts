@@ -78,7 +78,9 @@ describe('discount codes', () => {
       expect(list.status).toBe(200);
       expect(list.body[0]).toMatchObject({ code: 'WINTER20', active: true, redemptionCount: 0 });
 
-      const paused = await boss.patch(`/v1/admin/promotions/${created.id}`).send({ active: false });
+      const paused = await boss
+        .patch(`/v1/admin/promotions/${created.id}`)
+        .send({ active: false, version: 1 });
       expect(paused.body.active).toBe(false);
       const audit = await admin.auditLog.findMany({ where: { entity: 'Promotion' } });
       expect(audit.map((a) => a.action).sort()).toEqual(['promotion.create', 'promotion.update']);

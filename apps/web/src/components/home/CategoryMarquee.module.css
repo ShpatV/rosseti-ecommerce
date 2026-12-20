@@ -1,14 +1,14 @@
 .band {
   overflow: hidden;
-  padding-block: var(--space-6);
-  background: var(--color-chocolate);
-  color: var(--color-on-dark);
-  border-block: 1px solid rgb(169 130 90 / 0.35);
+  padding-block: var(--space-3);
+  background: var(--color-paper);
+  color: var(--color-ink-muted);
+  border-bottom: 1px solid var(--color-border);
 }
 .track {
   display: flex;
   width: max-content;
-  animation: marquee 60s linear infinite;
+  animation: marquee 80s linear infinite;
 }
 .band:hover .track {
   animation-play-state: paused;
@@ -23,19 +23,19 @@
 .run li {
   display: flex;
   align-items: center;
-  font-family: var(--font-serif);
-  font-size: clamp(1.5rem, 3.5vw, 2.5rem);
-  font-style: italic;
-  font-weight: 400;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: var(--tracking-brand);
+  text-transform: uppercase;
   white-space: nowrap;
 }
 .run li::after {
   content: '';
-  width: 7px;
-  height: 7px;
+  width: 3px;
+  height: 3px;
   margin-inline: var(--space-8);
+  border-radius: 50%;
   background: var(--color-accent);
-  transform: rotate(45deg);
 }
 @keyframes marquee {
   to {

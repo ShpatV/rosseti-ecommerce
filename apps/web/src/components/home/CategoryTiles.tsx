@@ -7,7 +7,8 @@ import styles from './CategoryTiles.module.css';
 
 import { Reveal } from '@/components/motion/Reveal';
 
-const FALLBACK_TONES = ['#4a3428', '#1d2633', '#a9825a', '#33271f', '#3b4234'];
+// Warm family only: chocolate, camel, espresso, tobacco, taupe.
+const FALLBACK_TONES = ['#4a3428', '#a9825a', '#2b211b', '#6b4f3a', '#8c7a66'];
 
 export function CategoryTiles({
   categories,
@@ -20,7 +21,7 @@ export function CategoryTiles({
   const tiles = categories.slice(0, 5);
   if (!tiles.length) return null;
   return (
-    <section className="tone-linen" aria-labelledby="shop-by-category">
+    <section aria-labelledby="shop-by-category">
       <div className="container section">
         <div className="section-head">
           <h2 id="shop-by-category">{t.home.shopByCategory}</h2>

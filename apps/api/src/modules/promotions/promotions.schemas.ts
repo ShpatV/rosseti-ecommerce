@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { editVersion, hasChanges } from '../../lib/validation.js';
 
 export type PromotionType = 'PERCENT' | 'FIXED';
 
@@ -51,8 +52,9 @@ export const createPromotionSchema = z
 
 /** Code and type are fixed once created (orders refer to them); the rest can change. */
 export const updatePromotionSchema = z
-  .strictObject(fields)
-  .refine(window, { path: ['endsAt'], message: 'End must be after start' });
+  .strictObject({ ...fields, version: editVersion })
+  .refine(window, { path: ['endsAt'], message: 'End must be after start' })
+  .refine(hasChanges, 'Nothing to update');
 
 export type CreatePromotionInput = z.infer<typeof createPromotionSchema>;
 export type UpdatePromotionInput = z.infer<typeof updatePromotionSchema>;

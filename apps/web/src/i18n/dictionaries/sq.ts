@@ -8,6 +8,8 @@ export const sq: Dictionary = {
   },
   nav: {
     saved: 'Të preferuarat',
+    savedOne: 'Të preferuarat, 1 artikull',
+    savedOther: 'Të preferuarat, {count} artikuj',
     skipToContent: 'Kalo te përmbajtja',
     home: 'Rosseti, ballina',
     main: 'Kryesore',

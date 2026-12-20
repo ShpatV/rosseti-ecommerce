@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { safeUrl } from '../../lib/validation.js';
+import { editVersion, hasChanges, safeUrl } from '../../lib/validation.js';
 
 export const PLACEMENTS = ['HERO', 'PROMO', 'ANNOUNCEMENT'] as const;
 const text = (max: number) => z.string().trim().min(1).max(max);
@@ -32,8 +32,9 @@ export const createBannerSchema = z
 export const updateBannerSchema = z
   .strictObject(fields)
   .partial()
+  .extend({ version: editVersion })
   .refine(scheduleOk, { message: 'endsAt must be after startsAt', path: ['endsAt'] })
-  .refine((v) => Object.keys(v).length > 0, 'Nothing to update');
+  .refine(hasChanges, 'Nothing to update');
 
 export const placementQuery = z.strictObject({ placement: z.enum(PLACEMENTS) });
 

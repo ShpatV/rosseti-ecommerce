@@ -1,0 +1,87 @@
+/* Round icon button used in the header: account, saved, bag. */
+.action {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--color-ink);
+  text-decoration: none;
+  transition:
+    background 300ms var(--ease-silk),
+    color 300ms var(--ease-silk);
+}
+.action svg {
+  transition: transform 400ms var(--ease-silk);
+}
+@media (hover: hover) {
+  .action:hover {
+    background: var(--color-surface-muted);
+    color: var(--color-primary);
+  }
+  .action:hover svg {
+    transform: translateY(-1px) scale(1.06);
+  }
+}
+.action[aria-current='page'] {
+  color: var(--color-primary);
+}
+.action[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  transform: translateX(-50%);
+}
+/* With a visible label (mobile menu rows). */
+.labelled {
+  display: inline-flex;
+  gap: var(--space-3);
+  width: auto;
+  height: auto;
+  border-radius: 0;
+}
+.labelled:hover {
+  background: transparent;
+}
+.badge {
+  position: absolute;
+  top: 3px;
+  right: 1px;
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border: 2px solid var(--color-paper);
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: var(--color-on-dark);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1;
+  animation: pop 450ms var(--ease-silk);
+}
+.labelled .badge {
+  position: static;
+  border: 0;
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.4);
+  }
+  60% {
+    transform: scale(1.15);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .badge {
+    animation: none;
+  }
+}

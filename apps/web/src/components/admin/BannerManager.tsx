@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { ApiError } from '@/lib/api';
+import { ApiError, isStaleEdit } from '@/lib/api';
 import { adminApi, type AdminBanner } from '@/lib/admin-api';
 import styles from './admin.module.css';
 
@@ -51,7 +51,16 @@ export function BannerManager() {
   }
 
   async function toggle(b: AdminBanner) {
-    await adminApi.updateBanner(b.id, { active: !b.active });
+    try {
+      await adminApi.updateBanner(b.id, b.version, { active: !b.active });
+      setError(undefined);
+    } catch (err) {
+      setError(
+        isStaleEdit(err)
+          ? 'Someone else changed this banner a moment ago. The list now shows their change.'
+          : 'Could not update the banner.',
+      );
+    }
     await reload();
   }
 
