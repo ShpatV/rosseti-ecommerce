@@ -12,7 +12,7 @@
 }
 @media (min-width: 900px) {
   .inner {
-    grid-template-columns: 2fr 1fr 1fr 1fr;
+    grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
     padding-inline: var(--space-8);
   }
 }

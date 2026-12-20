@@ -400,3 +400,17 @@ model StockAlert {
   @@unique([variantId, email])
   @@index([variantId, notifiedAt])
 }
+
+/// Shop info pages (about, delivery, returns, …) edited in the admin. A slug with no row
+/// shows the built-in text from pages.defaults.ts. `version` guards against lost edits.
+model InfoPage {
+  slug        String   @id @db.VarChar(40)
+  titleEn     String   @db.VarChar(120)
+  titleSq     String   @db.VarChar(120)
+  bodyEn      String
+  bodySq      String
+  published   Boolean  @default(true)
+  version     Int      @default(1)
+  updatedAt   DateTime @updatedAt
+  updatedById String?  @db.Uuid
+}

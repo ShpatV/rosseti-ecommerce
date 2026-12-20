@@ -7,6 +7,8 @@ import { authPlugin } from './plugins/auth.js';
 import { registerErrorHandler } from './plugins/error-handler.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { ordersRoutes } from './modules/orders/orders.routes.js';
+import { OrderTrackingRepository } from './modules/orders/order-tracking.repository.js';
+import { OrderTrackingService } from './modules/orders/order-tracking.service.js';
 import { EmailTemplatesRepository } from './modules/email-templates/email-templates.repository.js';
 import { adminEmailRoutes } from './modules/email-templates/email-templates.routes.js';
 import { EmailTemplatesService } from './modules/email-templates/email-templates.service.js';
@@ -63,6 +65,9 @@ import { customerRoutes } from './modules/customers/customers.routes.js';
 import { BannersRepository } from './modules/banners/banners.repository.js';
 import { BannersService } from './modules/banners/banners.service.js';
 import { adminBannerRoutes, publicBannerRoutes } from './modules/banners/banners.routes.js';
+import { PagesRepository } from './modules/pages/pages.repository.js';
+import { PagesService } from './modules/pages/pages.service.js';
+import { adminPageRoutes, publicPageRoutes } from './modules/pages/pages.routes.js';
 
 export interface AppDeps {
   config: AppConfig;
@@ -137,6 +142,7 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
     payments,
   );
   const banners = new BannersService(prisma, new BannersRepository(prisma), new AuditRepository());
+  const pages = new PagesService(prisma, new PagesRepository(prisma), new AuditRepository());
 
   await app.register(healthRoutes(prisma));
   await app.register(catalogRoutes(catalog), { prefix: '/v1' });
@@ -145,7 +151,11 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
   });
   await app.register(publicSettingsRoutes(settings), { prefix: '/v1' });
   await app.register(
-    ordersRoutes(orders, { checkoutRateLimitMax: config.CHECKOUT_RATE_LIMIT_MAX }),
+    ordersRoutes(orders, {
+      checkoutRateLimitMax: config.CHECKOUT_RATE_LIMIT_MAX,
+      tracking: new OrderTrackingService(prisma, new OrderTrackingRepository()),
+      trackRateLimitMax: config.LOGIN_RATE_LIMIT_MAX,
+    }),
     { prefix: '/v1' },
   );
 
@@ -233,6 +243,8 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
   await app.register(customerInvoiceRoutes(invoices), { prefix: '/v1' });
   await app.register(publicBannerRoutes(banners), { prefix: '/v1' });
   await app.register(adminBannerRoutes(banners, requireStaff), { prefix: '/v1/admin' });
+  await app.register(publicPageRoutes(pages), { prefix: '/v1' });
+  await app.register(adminPageRoutes(pages, requireStaff), { prefix: '/v1/admin' });
 
   return app;
 }

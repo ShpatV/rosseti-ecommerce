@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { getCategoriesSafe, listProducts } from '@/lib/catalog';
 import { emptyFilters } from '@/lib/filters';
 import { buildSitemap } from '@/lib/seo';
+import { listInfoPages } from '@/lib/pages';
 
 /** Regenerated at most hourly; product pages change rarely. */
 export const revalidate = 3600;
@@ -18,9 +19,14 @@ async function allProductSlugs(): Promise<string[]> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [products, categories] = await Promise.all([allProductSlugs(), getCategoriesSafe()]);
+  const [products, categories, pages] = await Promise.all([
+    allProductSlugs(),
+    getCategoriesSafe(),
+    listInfoPages('en'),
+  ]);
   return buildSitemap(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000', {
     products,
     categories,
+    pages: pages.map((p) => p.slug),
   });
 }

@@ -81,6 +81,16 @@ describe('renderOrderEmail', () => {
     expect(guest.html).not.toContain('/account/orders/');
   });
 
+  it('gives guests a tracking link with their order number filled in', () => {
+    const guest = renderOrderEmail('ORDER_SHIPPED', order, SHOP);
+    expect(guest.html).toContain(`${SHOP}/track-order?order=RKS-10001`);
+    expect(guest.html).toContain('Track your order');
+    expect(guest.text).toContain(`${SHOP}/track-order?order=RKS-10001`);
+    const sq = renderOrderEmail('ORDER_SHIPPED', { ...order, locale: 'sq' }, SHOP);
+    expect(sq.html).toContain(`${SHOP}/sq/track-order?order=RKS-10001`);
+    expect(sq.html).toContain('Gjurmo porosinë');
+  });
+
   it('has a message for every customer event and an English alert for the shop', () => {
     expect(renderOrderEmail('ORDER_DELIVERED', order, SHOP).subject).toBe(
       'Order RKS-10001 delivered',

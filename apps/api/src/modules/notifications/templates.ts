@@ -198,6 +198,7 @@ const COPY = {
     payment: { COD: 'Cash on delivery', CARD_POS: 'Card on delivery' },
     deliverTo: 'Delivering to',
     view: 'View your order',
+    track: 'Track your order',
     footer: 'Rosseti · Albi Mall, Kati III · Prishtina, Kosovo',
     shopCta: 'Shop now',
     until: ', valid until {date}',
@@ -218,6 +219,7 @@ const COPY = {
     payment: { COD: 'Para në dorëzim', CARD_POS: 'Kartelë në dorëzim' },
     deliverTo: 'Dërgohet te',
     view: 'Shikoni porosinë',
+    track: 'Gjurmo porosinë',
     footer: 'Rosseti · Albi Mall, Kati III · Prishtinë, Kosovë',
     shopCta: 'Blini tani',
     until: ', i vlefshëm deri më {date}',
@@ -375,14 +377,17 @@ export function renderOrderEmail(
   };
   const subject = fill(texts.subject, vars);
   const lead = fill(texts.body, vars);
+  // Account holders open the order in their account; guests get the tracking page.
+  const prefix = `${base}${o.locale === 'sq' ? '/sq' : ''}`;
   const link = o.hasAccount
-    ? `${base}${o.locale === 'sq' ? '/sq' : ''}/account/orders/${o.id}`
-    : undefined;
+    ? `${prefix}/account/orders/${o.id}`
+    : `${prefix}/track-order?order=${encodeURIComponent(o.orderNumber)}`;
+  const cta = o.hasAccount ? c.view : c.track;
   const html = layout(
     o.locale,
     subject,
     `${heading(subject)}
-${paragraph(lead)}${orderTable(o, c)}${link ? button(link, c.view, accent) : ''}`,
+${paragraph(lead)}${orderTable(o, c)}${button(link, cta, accent)}`,
     opts,
   );
   const text = [
@@ -391,7 +396,8 @@ ${paragraph(lead)}${orderTable(o, c)}${link ? button(link, c.view, accent) : ''}
     lead,
     '',
     orderText(o, c),
-    ...(link ? ['', `${c.view}: ${link}`] : []),
+    '',
+    `${cta}: ${link}`,
     '',
     ...(opts.look?.footerNote ? [opts.look.footerNote] : []),
     footerLine(o.locale, opts.shop),

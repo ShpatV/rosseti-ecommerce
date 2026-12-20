@@ -16,7 +16,7 @@ const flatten = (cats: CategoryRef[]): string[] =>
  */
 export function buildSitemap(
   siteUrl: string,
-  data: { products: string[]; categories: CategoryRef[] },
+  data: { products: string[]; categories: CategoryRef[]; pages?: string[] },
 ): MetadataRoute.Sitemap {
   const base = siteUrl.replace(/\/$/, '');
   const abs = (path: string) => `${base}${path}`;
@@ -25,12 +25,17 @@ export function buildSitemap(
     '/shop',
     ...flatten(data.categories).map((s) => `/shop/${encodeURIComponent(s)}`),
     ...data.products.map((s) => `/products/${encodeURIComponent(s)}`),
+    ...(data.pages ?? []).map((s) => `/pages/${encodeURIComponent(s)}`),
   ];
   return paths.map((path) => {
     const { canonical, languages } = alternatesFor(path, defaultLocale);
     return {
       url: abs(canonical),
-      changeFrequency: path.startsWith('/products/') ? 'weekly' : 'daily',
+      changeFrequency: path.startsWith('/pages/')
+        ? 'monthly'
+        : path.startsWith('/products/')
+          ? 'weekly'
+          : 'daily',
       alternates: {
         languages: Object.fromEntries(Object.entries(languages).map(([k, v]) => [k, abs(v)])),
       },
