@@ -16,24 +16,3 @@
   margin: 0 0 var(--space-6);
   color: var(--color-ink-muted);
 }
-.skeleton {
-  aspect-ratio: 3 / 4;
-  background: linear-gradient(
-    100deg,
-    var(--color-surface-muted) 40%,
-    var(--color-surface) 50%,
-    var(--color-surface-muted) 60%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.4s linear infinite;
-}
-@keyframes shimmer {
-  to {
-    background-position: -200% 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .skeleton {
-    animation: none;
-  }
-}

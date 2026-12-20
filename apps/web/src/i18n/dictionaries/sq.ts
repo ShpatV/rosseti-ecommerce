@@ -27,6 +27,11 @@ export const sq: Dictionary = {
     openMenu: 'Hap menunë',
     closeMenu: 'Mbyll menunë',
     language: 'Gjuha',
+    newArrivals: 'Të sapoardhurat',
+    shopCategory: 'Zbulo: {name}',
+    closeSearch: 'Mbyll kërkimin',
+    searchPlaceholder: 'Çfarë po kërkoni?',
+    popular: 'Kategoritë kryesore',
   },
   home: {
     heroTitle: 'E qepur për sezonin',
@@ -53,6 +58,7 @@ export const sq: Dictionary = {
     trackOrder: 'Gjurmo porosinë',
   },
   catalog: {
+    loading: 'Duke ngarkuar produktet',
     price: 'Çmimi',
     priceMin: 'Çmimi minimal (€)',
     priceMax: 'Çmimi maksimal (€)',
@@ -94,6 +100,7 @@ export const sq: Dictionary = {
     next: 'Tjetra',
   },
   product: {
+    loading: 'Duke ngarkuar produktin',
     descriptionTitle: 'Përshkrimi',
     fabricCare: 'Materiali dhe kujdesi',
     sizeGuide: 'Udhëzuesi i masave',

@@ -1,0 +1,28 @@
+/* Phones: edge to edge like the real gallery. */
+.photo {
+  margin-inline: calc(var(--space-4) * -1);
+}
+@media (min-width: 900px) {
+  .photo {
+    margin-inline: 0;
+  }
+}
+.block {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.rows {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rows li {
+  padding: var(--space-6) 0;
+  border-top: 1px solid var(--color-border);
+}

@@ -25,6 +25,11 @@ export const en = {
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
     language: 'Language',
+    newArrivals: 'New arrivals',
+    shopCategory: 'Shop {name}',
+    closeSearch: 'Close search',
+    searchPlaceholder: 'What are you looking for?',
+    popular: 'Popular categories',
   },
   home: {
     heroTitle: 'Tailored for the season',
@@ -51,6 +56,7 @@ export const en = {
     trackOrder: 'Track your order',
   },
   catalog: {
+    loading: 'Loading products',
     price: 'Price',
     priceMin: 'Minimum price (€)',
     priceMax: 'Maximum price (€)',
@@ -92,6 +98,7 @@ export const en = {
     next: 'Next',
   },
   product: {
+    loading: 'Loading product',
     descriptionTitle: 'Description',
     fabricCare: 'Fabric & care',
     sizeGuide: 'Size guide',
