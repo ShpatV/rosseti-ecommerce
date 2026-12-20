@@ -111,3 +111,11 @@ export class PaymentOpenError extends AppError {
     super('A card payment is still failed or in progress. Record it as paid, or cancel the order.');
   }
 }
+
+export class WrongPasswordError extends AppError {
+  readonly statusCode = 400;
+  readonly code = 'WRONG_PASSWORD';
+  constructor() {
+    super('Your current password is not right.');
+  }
+}

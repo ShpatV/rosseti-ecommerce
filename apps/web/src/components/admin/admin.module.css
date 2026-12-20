@@ -386,3 +386,30 @@ a.tab[aria-current='page'] {
   font-size: var(--text-xs);
   white-space: nowrap;
 }
+
+/* Tables that turn into stacked cards on phones (each cell keeps its column name via data-label). */
+@media (max-width: 699px) {
+  .stackTable thead {
+    display: none;
+  }
+  .stackTable tr {
+    display: grid;
+    gap: 0.5rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--color-line, #e5e2dc);
+  }
+  .stackTable td {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  .stackTable td::before {
+    content: attr(data-label);
+    color: var(--color-muted, #6b6760);
+    font-size: 0.85rem;
+  }
+}

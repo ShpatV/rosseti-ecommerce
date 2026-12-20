@@ -18,6 +18,8 @@ import { stockAlertRoutes } from './modules/stock-alerts/stock-alerts.routes.js'
 import { StockAlertsService } from './modules/stock-alerts/stock-alerts.service.js';
 import { PaymentsRepository } from './modules/payments/payments.repository.js';
 import { PaymentsService } from './modules/payments/payments.service.js';
+import { adminStaffRoutes } from './modules/staff/staff.routes.js';
+import { StaffService } from './modules/staff/staff.service.js';
 import { AlertsRepository } from './modules/alerts/alerts.repository.js';
 import { adminAlertRoutes } from './modules/alerts/alerts.routes.js';
 import { AlertsService } from './modules/alerts/alerts.service.js';
@@ -113,6 +115,7 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
   const catalog = new CatalogService(new CatalogRepository(prisma), settings);
   const auth = new AuthService(new StaffRepository(prisma));
   const requireStaff = makeRequireStaff(app, auth);
+  const staffService = new StaffService(prisma, new AuditRepository());
   const payments = new PaymentsService(prisma, new PaymentsRepository(), new AuditRepository());
   const stockAlerts = new StockAlertsService(prisma, new StockAlertsRepository(), jobs);
   const adminCatalog = new AdminCatalogService(
@@ -150,10 +153,12 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
     staffAuthRoutes(auth, requireStaff, {
       loginRateLimitMax: config.LOGIN_RATE_LIMIT_MAX,
       sessionHours: config.STAFF_SESSION_HOURS,
+      staff: staffService,
     }),
     { prefix: '/v1/admin/auth' },
   );
   await app.register(adminCatalogRoutes(adminCatalog, requireStaff), { prefix: '/v1/admin' });
+  await app.register(adminStaffRoutes(staffService, requireStaff), { prefix: '/v1/admin' });
   await app.register(adminOrdersRoutes(adminOrders, requireStaff), { prefix: '/v1/admin' });
   await app.register(adminSettingsRoutes(settings, requireStaff), { prefix: '/v1/admin' });
   await app.register(adminEmailRoutes(emailTemplates, requireStaff), { prefix: '/v1/admin' });

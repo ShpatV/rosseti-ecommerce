@@ -10,6 +10,8 @@ const TABS = [
   { href: '/admin/settings/emails', label: 'Emails' },
   { href: '/admin/settings/invoices', label: 'Invoices' },
   { href: '/admin/settings/alerts', label: 'Alerts' },
+  { href: '/admin/settings/team', label: 'Team' },
+  { href: '/admin/settings/password', label: 'Your password' },
 ];
 
 /** Sections of the settings builder, one page each so links and refresh keep the place. */

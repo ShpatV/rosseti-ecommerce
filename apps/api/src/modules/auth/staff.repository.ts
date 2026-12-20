@@ -13,7 +13,7 @@ export class StaffRepository {
   findActiveById(id: string) {
     return this.prisma.staffUser.findFirst({
       where: { id, active: true },
-      select: { id: true, email: true, name: true, role: true },
+      select: { id: true, email: true, name: true, role: true, sessionVersion: true },
     });
   }
 

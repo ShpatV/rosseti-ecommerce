@@ -18,7 +18,7 @@ export const makeRequireStaff =
   async (req: FastifyRequest) => {
     await app.authenticate(req);
     if (req.user.role !== 'ADMIN' && req.user.role !== 'STAFF') throw new UnauthorizedError();
-    const staff = await auth.currentStaff(req.user.sub);
+    const staff = await auth.currentStaff(req.user.sub, req.user.sv ?? 0);
     if (roles.length && !roles.includes(staff.role)) throw new ForbiddenError();
     req.staff = staff;
   };

@@ -253,6 +253,8 @@ model StaffUser {
   lastLoginAt  DateTime?
   /// When this person last opened the admin bell; newer orders count as unread.
   alertsSeenAt DateTime?
+  /// Bumped on password change/reset: sessions carrying an older value are signed out.
+  sessionVersion Int     @default(0)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 }
