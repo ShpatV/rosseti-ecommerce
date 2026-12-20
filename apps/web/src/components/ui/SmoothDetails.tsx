@@ -13,11 +13,14 @@ const EASE = 'cubic-bezier(0.65, 0, 0.15, 1)';
 export function SmoothDetails({
   summary,
   open,
+  label,
   className,
   children,
 }: {
   summary: ReactNode;
   open?: boolean;
+  /** Accessible name for the group, when the summary holds more than text. */
+  label?: string;
   className?: string;
   children: ReactNode;
 }) {
@@ -55,7 +58,7 @@ export function SmoothDetails({
   }
 
   return (
-    <details ref={ref} open={open} role="group" className={className}>
+    <details ref={ref} open={open} role="group" aria-label={label} className={className}>
       <summary onClick={onClick}>{summary}</summary>
       {children}
     </details>

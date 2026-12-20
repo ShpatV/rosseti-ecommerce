@@ -6,13 +6,14 @@ import { translator } from '@/i18n/server';
 import { Reveal } from '@/components/motion/Reveal';
 import styles from './PromoStrip.module.css';
 
-/**
- * Editorial block: campaign image + copy. Without a campaign image it is a
- * calm, centred store-visit panel (no empty picture area).
- */
+const STORE_FRONT = '/images/campaign/store-front.webp';
+
+/** Editorial block: campaign image + copy; by default the store front and a store-visit invitation. */
 export function PromoStrip({ banner, locale }: { banner?: Banner; locale?: Locale }) {
   const { t, href } = translator(locale);
-  const image = banner?.imageUrl;
+  // No campaign set: the real store front with the visit-the-store copy.
+  const image = banner?.imageUrl ?? STORE_FRONT;
+  const alt = banner?.imageUrl ? (banner.alt ?? banner.title) : t.home.storeAlt;
   const copy = (
     <Reveal className={styles.copy}>
       <p className="eyebrow">{banner ? 'Rosseti' : t.home.visitStore}</p>
@@ -24,15 +25,12 @@ export function PromoStrip({ banner, locale }: { banner?: Banner; locale?: Local
       </Link>
     </Reveal>
   );
-  if (!image) {
-    return <section className={`${styles.strip} ${styles.solo}`}>{copy}</section>;
-  }
   return (
     <section className={styles.strip}>
       <div className={styles.media}>
         <Image
           src={image}
-          alt={banner.alt ?? banner.title}
+          alt={alt}
           fill
           sizes="(min-width: 900px) 50vw, 100vw"
           className={styles.img}

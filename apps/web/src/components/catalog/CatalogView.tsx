@@ -16,8 +16,11 @@ export function CatalogView(props: {
   locale?: Locale;
   /** Suggested when a search finds nothing. */
   categories?: CategoryNode[];
+  /** Category tree for the filter's Category section. */
+  navCategories?: CategoryNode[];
+  activeCategory?: string;
 }) {
-  const { data, filters, basePath, locale, categories } = props;
+  const { data, filters, basePath, locale, categories, navCategories, activeCategory } = props;
   const filtered =
     filters.sizes.length > 0 ||
     filters.colors.length > 0 ||
@@ -34,7 +37,11 @@ export function CatalogView(props: {
   return (
     <div className={styles.layout}>
       <Suspense>
-        <FilterPanel facets={data.facets} />
+        <FilterPanel
+          facets={data.facets}
+          categories={navCategories}
+          activeCategory={activeCategory}
+        />
       </Suspense>
       <section aria-label={t.catalog.productsLabel}>
         <p className="eyebrow" aria-live="polite">

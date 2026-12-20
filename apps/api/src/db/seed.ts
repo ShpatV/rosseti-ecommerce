@@ -4,12 +4,21 @@ import { createPrismaClient } from './client.js';
 /** Local demo data (Rosseti menswear). Idempotent: safe to run repeatedly. */
 const prisma = createPrismaClient(process.env.DATABASE_URL ?? '');
 
+// Photos are Rosseti's own (apps/web/public/images), compressed to WebP;
+// the storefront serves AVIF/WebP sizes from them.
+const img = (slug: string) => `/images/products/${slug}.webp`;
+
 const categories = [
-  { slug: 'suits', name: 'Suits', sortOrder: 1 },
-  { slug: 'coats-jackets', name: 'Coats & Jackets', sortOrder: 2 },
-  { slug: 'knitwear', name: 'Knitwear', sortOrder: 3 },
-  { slug: 'shirts', name: 'Shirts', sortOrder: 4 },
-  { slug: 'shoes', name: 'Shoes', sortOrder: 5 },
+  { slug: 'suits', name: 'Suits', sortOrder: 1, imageUrl: img('burgundy-wool-suit') },
+  {
+    slug: 'coats-jackets',
+    name: 'Coats & Jackets',
+    sortOrder: 2,
+    imageUrl: img('burgundy-velvet-blazer'),
+  },
+  { slug: 'knitwear', name: 'Knitwear', sortOrder: 3, imageUrl: img('striped-knit-polo') },
+  { slug: 'shirts', name: 'Shirts', sortOrder: 4, imageUrl: img('striped-cotton-shirt') },
+  { slug: 'shoes', name: 'Shoes', sortOrder: 5, imageUrl: img('horsebit-loafer') },
 ];
 
 const products = [
@@ -63,11 +72,72 @@ const products = [
     price: 11900,
     colors: ['Black', 'Brown'],
   },
+  {
+    slug: 'burgundy-wool-suit',
+    name: 'Burgundy Wool Suit',
+    cat: 'suits',
+    price: 26900,
+    colors: ['Burgundy'],
+  },
+  {
+    slug: 'pinstripe-double-breasted-suit',
+    name: 'Pinstripe Double-Breasted Suit',
+    cat: 'suits',
+    price: 28900,
+    colors: ['Charcoal'],
+  },
+  {
+    slug: 'burgundy-velvet-blazer',
+    name: 'Burgundy Velvet Blazer',
+    cat: 'coats-jackets',
+    price: 17900,
+    colors: ['Burgundy'],
+  },
+  {
+    slug: 'houndstooth-blazer',
+    name: 'Houndstooth Blazer',
+    cat: 'coats-jackets',
+    price: 16900,
+    colors: ['Grey'],
+  },
+  {
+    slug: 'striped-knit-polo',
+    name: 'Striped Knit Polo',
+    cat: 'knitwear',
+    price: 5900,
+    colors: ['Light Blue'],
+  },
+  {
+    slug: 'casual-layering-set',
+    name: 'Knit Polo & Trousers',
+    cat: 'knitwear',
+    price: 9900,
+    colors: ['Black'],
+  },
+  {
+    slug: 'navy-poplin-shirt',
+    name: 'Navy Poplin Shirt',
+    cat: 'shirts',
+    price: 4500,
+    colors: ['Navy'],
+  },
+  {
+    slug: 'sky-blue-oxford-shirt',
+    name: 'Sky Blue Oxford Shirt',
+    cat: 'shirts',
+    price: 4500,
+    colors: ['Light Blue'],
+  },
 ];
 const sizes = ['S', 'M', 'L', 'XL', 'XXL'];
 
 for (const c of categories) {
   await prisma.category.upsert({ where: { slug: c.slug }, update: {}, create: c });
+  // Give older demo data the photos, without overriding an image an admin set.
+  await prisma.category.updateMany({
+    where: { slug: c.slug, imageUrl: null },
+    data: { imageUrl: c.imageUrl },
+  });
 }
 
 for (const [i, p] of products.entries()) {
@@ -83,10 +153,7 @@ for (const [i, p] of products.entries()) {
       status: 'ACTIVE',
       categoryId: category.id,
       images: {
-        create: [
-          { url: '/placeholder.svg', alt: p.name, position: 0 },
-          { url: '/placeholder.svg', alt: p.name, position: 1 },
-        ],
+        create: [{ url: img(p.slug), alt: p.name, position: 0 }],
       },
       variants: {
         create: p.colors.flatMap((color) =>
@@ -100,6 +167,26 @@ for (const [i, p] of products.entries()) {
         ),
       },
     },
+  });
+}
+
+// Older demo data still on placeholders: swap in the photo.
+for (const p of products) {
+  await prisma.productImage.updateMany({
+    where: { product: { slug: p.slug }, url: '/placeholder.svg', position: 0 },
+    data: { url: img(p.slug) },
+  });
+  const product = await prisma.product.findUnique({
+    where: { slug: p.slug },
+    select: { id: true, _count: { select: { images: true } } },
+  });
+  if (product && product._count.images === 0) {
+    await prisma.productImage.create({
+      data: { productId: product.id, url: img(p.slug), alt: p.name, position: 0 },
+    });
+  }
+  await prisma.productImage.deleteMany({
+    where: { product: { slug: p.slug }, url: '/placeholder.svg', position: { gt: 0 } },
   });
 }
 
