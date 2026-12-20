@@ -125,10 +125,25 @@
 .panel[aria-busy='true'] {
   opacity: 0.6;
 }
+.toggleBar {
+  position: sticky;
+  top: var(--header-height);
+  z-index: 5;
+  margin-inline: calc(var(--space-4) * -1);
+  padding: var(--space-2) var(--space-4);
+  background: color-mix(in srgb, var(--color-paper) 92%, transparent);
+  backdrop-filter: blur(6px);
+}
 .toggleButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
   min-height: 44px;
   border: 1px solid var(--color-primary);
   background: var(--color-surface);
+  color: var(--color-primary);
   font: inherit;
   font-size: var(--text-sm);
   letter-spacing: var(--tracking-wide);
@@ -137,21 +152,172 @@
 }
 .body {
   display: none;
-}
-.bodyOpen,
-.body {
   gap: var(--space-4);
 }
+/* Phones: a drawer from the right with its own header and a results button. */
 .bodyOpen {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 80;
   display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  width: min(26rem, 90vw);
+  padding: 0 var(--space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--color-paper);
+  box-shadow: -12px 0 40px rgb(43 33 27 / 0.2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bodyOpen {
+    animation: drawer-in 420ms var(--ease-silk);
+  }
+  .scrim {
+    animation: scrim-in 300ms ease-out;
+  }
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 79;
+  background: rgb(43 33 27 / 0.45);
+}
+.drawerHead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-inline: calc(var(--space-4) * -1);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-paper);
+}
+.drawerTitle {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.4rem;
+}
+.drawerClose {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+.drawerFoot {
+  position: sticky;
+  bottom: 0;
+  margin-inline: calc(var(--space-4) * -1);
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-border);
+  background: var(--color-paper);
+}
+.showResults {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  background: var(--color-primary);
+  color: var(--color-on-dark);
+  font: inherit;
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  cursor: pointer;
 }
 @media (min-width: 900px) {
-  .toggleButton {
+  .toggleBar,
+  .scrim,
+  .drawerHead,
+  .drawerFoot {
     display: none;
   }
-  .body {
+  .body,
+  .bodyOpen {
+    position: static;
     display: grid;
+    width: auto;
+    padding: 0;
+    overflow: visible;
+    box-shadow: none;
+    animation: none;
   }
+}
+.sizeGroups {
+  display: grid;
+  gap: var(--space-3);
+}
+.subLegend {
+  padding: 0;
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+}
+.price {
+  display: grid;
+  gap: var(--space-3);
+}
+.priceInputs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.priceInputs label {
+  flex: 1;
+}
+.priceInputs input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font: inherit;
+  font-size: max(16px, var(--text-sm));
+}
+.applyPrice {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-dark);
+  font: inherit;
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.presets button {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition:
+    border-color 250ms var(--ease-silk),
+    background 250ms var(--ease-silk);
+}
+.presets button:hover {
+  border-color: var(--color-accent);
+  background: var(--color-surface-muted);
 }
 .row {
   display: flex;

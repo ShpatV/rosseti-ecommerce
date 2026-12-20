@@ -39,6 +39,7 @@ export function CatalogView(props: {
       <Suspense>
         <FilterPanel
           facets={data.facets}
+          total={data.total}
           categories={navCategories}
           activeCategory={activeCategory}
         />

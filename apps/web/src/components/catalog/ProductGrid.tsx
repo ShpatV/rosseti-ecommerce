@@ -66,6 +66,7 @@ export function ProductGrid({
               imageUrl: p.imageUrl ?? '/placeholder.svg',
               hoverImageUrl: p.hoverImageUrl ?? undefined,
               inStock: p.inStock,
+              colors: p.colors,
             }}
           />
         </li>

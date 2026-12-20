@@ -67,6 +67,9 @@ import { customerRoutes } from './modules/customers/customers.routes.js';
 import { BannersRepository } from './modules/banners/banners.repository.js';
 import { BannersService } from './modules/banners/banners.service.js';
 import { adminBannerRoutes, publicBannerRoutes } from './modules/banners/banners.routes.js';
+import { HomeService } from './modules/home/home.service.js';
+import { HomeRepository } from './modules/home/home.repository.js';
+import { adminHomeRoutes, publicHomeRoutes } from './modules/home/home.routes.js';
 import { PagesRepository } from './modules/pages/pages.repository.js';
 import { PagesService } from './modules/pages/pages.service.js';
 import { adminPageRoutes, publicPageRoutes } from './modules/pages/pages.routes.js';
@@ -172,6 +175,7 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
     payments,
   );
   const banners = new BannersService(prisma, new BannersRepository(prisma), new AuditRepository());
+  const home = new HomeService(prisma, new HomeRepository(prisma), new AuditRepository());
   const pages = new PagesService(prisma, new PagesRepository(prisma), new AuditRepository());
   const customers = new CustomersService(prisma, new CustomersRepository(), jobs);
 
@@ -275,6 +279,8 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
   await app.register(customerInvoiceRoutes(invoices), { prefix: '/v1' });
   await app.register(publicBannerRoutes(banners), { prefix: '/v1' });
   await app.register(adminBannerRoutes(banners, requireStaff), { prefix: '/v1/admin' });
+  await app.register(publicHomeRoutes(home), { prefix: '/v1' });
+  await app.register(adminHomeRoutes(home, requireStaff), { prefix: '/v1/admin' });
   await app.register(publicPageRoutes(pages), { prefix: '/v1' });
   await app.register(adminPageRoutes(pages, requireStaff), { prefix: '/v1/admin' });
 

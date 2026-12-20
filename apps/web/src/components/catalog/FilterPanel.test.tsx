@@ -109,3 +109,62 @@ describe('FilterPanel', () => {
     expect(colour.querySelector('summary')).toHaveTextContent(/Color\s*2/);
   });
 });
+
+describe('FilterPanel: price, size groups and the mobile drawer', () => {
+  beforeEach(() => {
+    push.mockReset();
+    search = new URLSearchParams();
+  });
+
+  it('filters by a price range typed in euros', async () => {
+    render(<FilterPanel facets={facets} />);
+    const min = screen.getByLabelText('Minimum price (€)');
+    const max = screen.getByLabelText('Maximum price (€)');
+    await userEvent.clear(min);
+    await userEvent.type(min, '20');
+    await userEvent.clear(max);
+    await userEvent.type(max, '40');
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(push).toHaveBeenCalledWith('/shop?min=2000&max=4000', { scroll: false });
+  });
+
+  it('shows the price as a removable chip', async () => {
+    search = new URLSearchParams('min=2000&max=4000');
+    render(<FilterPanel facets={facets} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Remove filter: €20 – €40' }));
+    expect(push).toHaveBeenCalledWith('/shop', { scroll: false });
+  });
+
+  it('groups sizes like a size chart', () => {
+    render(
+      <FilterPanel
+        facets={{
+          ...facets,
+          sizes: [
+            { value: '50', count: 1 },
+            { value: 'M', count: 1 },
+            { value: '48', count: 1 },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByRole('group', { name: 'Letter sizes' })).toBeInTheDocument();
+    const eu = screen.getByRole('group', { name: 'EU sizes' });
+    expect(
+      within(eu)
+        .getAllByRole('checkbox')
+        .map((c) => c.getAttribute('value')),
+    ).toEqual(['48', '50']);
+  });
+
+  it('opens as a drawer on phones with a button that shows the result count', async () => {
+    render(<FilterPanel facets={facets} total={12} />);
+    await userEvent.click(screen.getByRole('button', { name: /filter & sort/i }));
+    const drawer = screen.getByRole('dialog', { name: /filter & sort/i });
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Show 12 products' }));
+    expect(screen.getByRole('button', { name: /filter & sort/i })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+  });
+});

@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import type { Banner } from '@/lib/banners';
+import { focusPosition, type Banner } from '@/lib/banners';
 import type { Locale } from '@/i18n/config';
 import { translator } from '@/i18n/server';
 import { Reveal } from '@/components/motion/Reveal';
@@ -34,6 +34,7 @@ export function PromoStrip({ banner, locale }: { banner?: Banner; locale?: Local
           fill
           sizes="(min-width: 900px) 50vw, 100vw"
           className={styles.img}
+          style={banner?.imageUrl ? { objectPosition: focusPosition(banner) } : undefined}
           unoptimized={image.endsWith('.svg')}
         />
       </div>

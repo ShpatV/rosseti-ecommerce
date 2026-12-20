@@ -1,11 +1,6 @@
-import { PageIntro } from '@/components/layout/PageIntro';
-import { BannerManager } from '@/components/admin/BannerManager';
+import { redirect } from 'next/navigation';
 
+/** Banners now live on the Homepage page, next to the section order. */
 export default function AdminBannersPage() {
-  return (
-    <>
-      <PageIntro eyebrow="Admin" title="Banners" />
-      <BannerManager />
-    </>
-  );
+  redirect('/admin/home#banners');
 }

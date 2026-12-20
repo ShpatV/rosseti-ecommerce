@@ -34,6 +34,7 @@ export function ProductRail(props: {
                 imageUrl: p.imageUrl ?? '/placeholder.svg',
                 hoverImageUrl: p.hoverImageUrl ?? undefined,
                 inStock: p.inStock,
+                colors: p.colors,
               }}
             />
           </Reveal>

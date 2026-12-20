@@ -1,0 +1,23 @@
+.swatch {
+  display: inline-block;
+  flex-shrink: 0;
+  border-radius: 50%;
+  /* Inner hairline so white and cream stay visible on cream. */
+  box-shadow: inset 0 0 0 1px rgb(43 33 27 / 0.18);
+}
+.swatch[data-size='xs'] {
+  width: 10px;
+  height: 10px;
+}
+.swatch[data-size='sm'] {
+  width: 16px;
+  height: 16px;
+}
+.swatch[data-size='md'] {
+  width: 28px;
+  height: 28px;
+}
+.swatch[data-size='lg'] {
+  width: 36px;
+  height: 36px;
+}

@@ -9,6 +9,12 @@ const publicSelect = {
   imageUrl: true,
   mobileImageUrl: true,
   alt: true,
+  titleSq: true,
+  subtitleSq: true,
+  ctaLabelSq: true,
+  altSq: true,
+  focusX: true,
+  focusY: true,
 } satisfies Prisma.BannerSelect;
 
 export class BannersRepository {

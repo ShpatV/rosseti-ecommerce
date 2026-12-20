@@ -4,7 +4,9 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError, isStaleEdit } from '@/lib/api';
 import { adminApi, type AdminCategory } from '@/lib/admin-api';
 import { slugify } from '@/lib/admin-forms';
+import { IMAGE_SLOTS } from '@/lib/image-slots';
 import { useStaff } from './AdminShell';
+import { ImageSlotField } from './ImageSlotField';
 import styles from './admin.module.css';
 
 export function CategoryManager() {
@@ -28,7 +30,6 @@ export function CategoryManager() {
         slug: slugify(name),
         parentId: String(f.get('parentId')) || null,
         sortOrder: Number(f.get('sortOrder') || 0),
-        imageUrl: String(f.get('imageUrl') ?? '').trim() || null,
       });
       form.reset();
       setError(undefined);
@@ -53,6 +54,20 @@ export function CategoryManager() {
         isStaleEdit(err)
           ? 'Someone else changed this category a moment ago. The list now shows their change.'
           : 'Could not rename the category.',
+      );
+    }
+    await reload();
+  }
+
+  async function onPhoto(c: AdminCategory, imageUrl: string | null) {
+    try {
+      await adminApi.updateCategory(c.id, c.version, { imageUrl });
+      setError(undefined);
+    } catch (err) {
+      setError(
+        isStaleEdit(err)
+          ? 'Someone else changed this category a moment ago. The list now shows their change.'
+          : 'Could not save the photo.',
       );
     }
     await reload();
@@ -90,10 +105,6 @@ export function CategoryManager() {
             <span>Order</span>
             <input name="sortOrder" type="number" min={0} defaultValue={0} style={{ width: 80 }} />
           </label>
-          <label className={styles.field}>
-            <span>Tile image URL (homepage)</span>
-            <input name="imageUrl" placeholder="https://…" />
-          </label>
           <button type="submit" className={styles.primary}>
             Add
           </button>
@@ -112,6 +123,7 @@ export function CategoryManager() {
               canDelete={staff?.role === 'ADMIN'}
               onRename={onRename}
               onDelete={onDelete}
+              onPhoto={onPhoto}
             />
             <ul style={{ listStyle: 'none', paddingLeft: 'var(--space-6)' }}>
               {childrenOf(c.id).map((child) => (
@@ -121,6 +133,7 @@ export function CategoryManager() {
                     canDelete={staff?.role === 'ADMIN'}
                     onRename={onRename}
                     onDelete={onDelete}
+                    onPhoto={onPhoto}
                   />
                 </li>
               ))}
@@ -137,26 +150,80 @@ function CategoryRow(props: {
   canDelete: boolean;
   onRename: (c: AdminCategory) => void;
   onDelete: (c: AdminCategory) => void;
+  onPhoto: (c: AdminCategory, imageUrl: string | null) => Promise<void>;
 }) {
+  const [photo, setPhoto] = useState<string | null | undefined>(undefined);
+  const editing = photo !== undefined;
   return (
-    <div
-      style={{
-        display: 'flex',
-        gap: 'var(--space-3)',
-        alignItems: 'center',
-        padding: 'var(--space-1) 0',
-      }}
-    >
-      <strong>{props.c.name}</strong>
-      <span className={styles.muted}>/{props.c.slug}</span>
-      <button type="button" className={styles.secondary} onClick={() => props.onRename(props.c)}>
-        Rename
-      </button>
-      {props.canDelete && (
-        <button type="button" className={styles.danger} onClick={() => props.onDelete(props.c)}>
-          Delete
+    <>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: 'var(--space-3)',
+          alignItems: 'center',
+          padding: 'var(--space-1) 0',
+        }}
+      >
+        <span
+          aria-hidden
+          style={{
+            width: 40,
+            height: 50,
+            background: props.c.imageUrl
+              ? `var(--color-surface-muted) center / cover no-repeat url("${props.c.imageUrl.replace(/"/g, '%22')}")`
+              : 'var(--color-surface-muted)',
+          }}
+        />
+        <strong>{props.c.name}</strong>
+        <span className={styles.muted}>/{props.c.slug}</span>
+        <button type="button" className={styles.secondary} onClick={() => props.onRename(props.c)}>
+          Rename
         </button>
+        <button
+          type="button"
+          className={styles.secondary}
+          aria-expanded={editing}
+          onClick={() => setPhoto(editing ? undefined : props.c.imageUrl)}
+        >
+          {props.c.imageUrl ? 'Change photo' : 'Add photo'}
+        </button>
+        {props.canDelete && (
+          <button type="button" className={styles.danger} onClick={() => props.onDelete(props.c)}>
+            Delete
+          </button>
+        )}
+      </div>
+      {editing && (
+        <div
+          style={{
+            display: 'grid',
+            gap: 'var(--space-3)',
+            margin: 'var(--space-2) 0 var(--space-4)',
+          }}
+        >
+          <ImageSlotField
+            slot={{ ...IMAGE_SLOTS.categoryTile, label: `${props.c.name}: homepage tile` }}
+            value={photo ?? null}
+            onChange={setPhoto}
+          />
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className={styles.primary}
+              onClick={async () => {
+                await props.onPhoto(props.c, photo ?? null);
+                setPhoto(undefined);
+              }}
+            >
+              Save photo
+            </button>
+            <button type="button" className={styles.secondary} onClick={() => setPhoto(undefined)}>
+              Cancel
+            </button>
+          </div>
+        </div>
       )}
-    </div>
+    </>
   );
 }

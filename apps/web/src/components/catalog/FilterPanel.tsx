@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useState, useTransition } from 'react';
-import type { CategoryNode, Facets } from '@/lib/catalog';
+import { useEffect, useRef, useState, useTransition } from 'react';
+import type { CategoryNode, Facet, Facets } from '@/lib/catalog';
+import { groupSizes, type SizeGroupKind } from '@/lib/size-groups';
 import {
   emptyFilters,
   parseCatalogFilters,
@@ -14,9 +15,9 @@ import {
   type Sort,
 } from '@/lib/filters';
 import { useI18n } from '@/components/i18n/I18nProvider';
-import { format, type Dictionary } from '@/i18n/dictionaries';
+import { format, plural, type Dictionary } from '@/i18n/dictionaries';
 import { SmoothDetails } from '@/components/ui/SmoothDetails';
-import { swatchFor } from '@/lib/swatches';
+import { ColorSwatch } from '@/components/ui/ColorSwatch';
 import styles from './FilterPanel.module.css';
 
 const sortLabels = (t: Dictionary): Record<Sort, string> => ({
@@ -33,8 +34,11 @@ export function FilterPanel({
   facets,
   categories = [],
   activeCategory,
+  total,
 }: {
   facets: Facets;
+  /** Products matching now: shown on the drawer's close button. */
+  total?: number;
   /** Category tree for the Category section (links, not checkboxes). */
   categories?: CategoryNode[];
   /** Slug of the category page being shown; none = all products. */
@@ -53,7 +57,36 @@ export function FilterPanel({
     startTransition(() => router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false }));
   };
 
-  const active = filters.sizes.length + filters.colors.length + (filters.inStock ? 1 : 0);
+  const hasPrice = filters.minPriceCents !== undefined || filters.maxPriceCents !== undefined;
+  const active =
+    filters.sizes.length + filters.colors.length + (filters.inStock ? 1 : 0) + (hasPrice ? 1 : 0);
+  const euros = (c?: number) => (c === undefined ? undefined : Math.round(c / 100));
+  const priceLabel =
+    filters.minPriceCents !== undefined && filters.maxPriceCents !== undefined
+      ? format(t.catalog.priceRange, {
+          min: euros(filters.minPriceCents)!,
+          max: euros(filters.maxPriceCents)!,
+        })
+      : filters.maxPriceCents !== undefined
+        ? format(t.catalog.priceUnder, { max: euros(filters.maxPriceCents)! })
+        : format(t.catalog.priceOver, { min: euros(filters.minPriceCents) ?? 0 });
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    setOpen(false);
+    toggleRef.current?.focus();
+  };
+  // Drawer open on a phone: lock the page behind it; Escape closes.
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
   // Moving between categories keeps the sort and search, not size/colour
   // (their options differ per category).
   const keep = toSearchParams({ ...emptyFilters, sort: filters.sort, q: filters.q }).toString();
@@ -63,17 +96,48 @@ export function FilterPanel({
   // Desktop: always-visible sidebar (CSS ignores the toggle from 900px up).
   return (
     <aside className={styles.panel} aria-label={t.catalog.filters} aria-busy={pending}>
-      <button
-        type="button"
-        className={styles.toggleButton}
-        aria-expanded={open}
-        aria-controls="filter-body"
-        onClick={() => setOpen((o) => !o)}
+      <div className={styles.toggleBar}>
+        <button
+          ref={toggleRef}
+          type="button"
+          className={styles.toggleButton}
+          aria-expanded={open}
+          aria-controls="filter-body"
+          onClick={() => setOpen((o) => !o)}
+        >
+          <svg aria-hidden viewBox="0 0 20 20" width="16" height="16">
+            <path d="M3 5h14M6 10h8M8.5 15h3" stroke="currentColor" strokeWidth="1.5" fill="none" />
+          </svg>
+          {t.catalog.filterSort}
+          {active > 0 && (
+            <span className={styles.summaryCount}>
+              <span className="visually-hidden">, </span>
+              {active}
+            </span>
+          )}
+        </button>
+      </div>
+      {open && <div className={styles.scrim} aria-hidden onClick={close} />}
+      <div
+        id="filter-body"
+        className={open ? styles.bodyOpen : styles.body}
+        {...(open
+          ? { role: 'dialog', 'aria-modal': true, 'aria-label': t.catalog.filterSort }
+          : {})}
       >
-        {t.catalog.filterSort}
-        {active > 0 ? ` (${active})` : ''}
-      </button>
-      <div id="filter-body" className={open ? styles.bodyOpen : styles.body}>
+        {open && (
+          <div className={styles.drawerHead}>
+            <p className={styles.drawerTitle}>{t.catalog.filterSort}</p>
+            <button
+              type="button"
+              className={styles.drawerClose}
+              aria-label={t.catalog.closeFilters}
+              onClick={close}
+            >
+              ×
+            </button>
+          </div>
+        )}
         <div className={styles.row}>
           <label className={styles.sort}>
             <span className="eyebrow">{t.catalog.sort}</span>
@@ -106,6 +170,19 @@ export function FilterPanel({
               ...filters.colors.map((v) => ({ v, next: toggleValue(filters, 'colors', v) })),
               ...(filters.inStock
                 ? [{ v: t.catalog.inStockOnly, next: { ...filters, inStock: false, page: 1 } }]
+                : []),
+              ...(hasPrice
+                ? [
+                    {
+                      v: priceLabel,
+                      next: {
+                        ...filters,
+                        minPriceCents: undefined,
+                        maxPriceCents: undefined,
+                        page: 1,
+                      },
+                    },
+                  ]
                 : []),
             ].map(({ v, next }) => (
               <li key={v}>
@@ -144,12 +221,11 @@ export function FilterPanel({
           </SmoothDetails>
         )}
 
-        <FacetGroup
-          legend={t.catalog.size}
+        <SizeGroups
+          t={t}
           facets={facets.sizes}
           selected={filters.sizes}
           onToggle={(v) => go(toggleValue(filters, 'sizes', v))}
-          chips
         />
         <FacetGroup
           swatches
@@ -157,6 +233,16 @@ export function FilterPanel({
           facets={facets.colors}
           selected={filters.colors}
           onToggle={(v) => go(toggleValue(filters, 'colors', v))}
+        />
+
+        <PriceRange
+          t={t}
+          bounds={facets.priceCents}
+          min={filters.minPriceCents}
+          max={filters.maxPriceCents}
+          onApply={(minPriceCents, maxPriceCents) =>
+            go({ ...filters, minPriceCents, maxPriceCents, page: 1 })
+          }
         />
 
         <SmoothDetails
@@ -173,6 +259,16 @@ export function FilterPanel({
             {t.catalog.inStockOnly}
           </label>
         </SmoothDetails>
+
+        {open && (
+          <div className={styles.drawerFoot}>
+            <button type="button" className={styles.showResults} onClick={close}>
+              {total === undefined
+                ? t.catalog.closeFilters
+                : plural(total, t.catalog.showOne, t.catalog.showOther)}
+            </button>
+          </div>
+        )}
       </div>
     </aside>
   );
@@ -201,16 +297,11 @@ function FacetGroup(props: {
             <label key={f.value} className={props.chips ? styles.chip : styles.option}>
               <input
                 type="checkbox"
+                value={f.value}
                 checked={props.selected.includes(f.value)}
                 onChange={() => props.onToggle(f.value)}
               />
-              {props.swatches && (
-                <span
-                  aria-hidden
-                  className={styles.swatch}
-                  style={{ background: swatchFor(f.value) ?? 'var(--color-surface-muted)' }}
-                />
-              )}
+              {props.swatches && <ColorSwatch name={f.value} size="sm" className={styles.swatch} />}
               <span>
                 {f.value}
                 <span className={styles.count}>({f.count})</span>
@@ -219,6 +310,153 @@ function FacetGroup(props: {
           ))}
         </div>
       </fieldset>
+    </SmoothDetails>
+  );
+}
+
+/** Sizes in size-chart groups (S–XXL, EU numbers, others), each as chips. */
+function SizeGroups(props: {
+  t: Dictionary;
+  facets: Facet[];
+  selected: string[];
+  onToggle: (value: string) => void;
+}) {
+  const { t } = props;
+  if (!props.facets.length) return null;
+  const groups = groupSizes(props.facets);
+  const names: Record<SizeGroupKind, string> = {
+    letter: t.catalog.sizeLetters,
+    numeric: t.catalog.sizeNumeric,
+    other: t.catalog.sizeOther,
+  };
+  return (
+    <SmoothDetails
+      open
+      label={t.catalog.size}
+      summary={<Summary text={t.catalog.size} count={props.selected.length} />}
+    >
+      <div className={styles.sizeGroups}>
+        {groups.map((g) => (
+          <fieldset key={g.kind} className={styles.group}>
+            <legend className={groups.length > 1 ? styles.subLegend : 'visually-hidden'}>
+              {names[g.kind]}
+            </legend>
+            <div className={styles.chips}>
+              {g.sizes.map((f) => (
+                <label key={f.value} className={styles.chip}>
+                  <input
+                    type="checkbox"
+                    value={f.value}
+                    checked={props.selected.includes(f.value)}
+                    onChange={() => props.onToggle(f.value)}
+                  />
+                  <span>
+                    {f.value}
+                    <span className={styles.count}>({f.count})</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+      </div>
+    </SmoothDetails>
+  );
+}
+
+/** Price in whole euros: two fields and quick presets; the URL holds cents. */
+function PriceRange(props: {
+  t: Dictionary;
+  bounds: { min: number | null; max: number | null };
+  min?: number;
+  max?: number;
+  onApply: (min?: number, max?: number) => void;
+}) {
+  const { t } = props;
+  const floor = Math.floor((props.bounds.min ?? 0) / 100);
+  const ceil = Math.ceil((props.bounds.max ?? 0) / 100);
+  const [min, setMin] = useState(props.min ? String(props.min / 100) : '');
+  const [max, setMax] = useState(props.max ? String(props.max / 100) : '');
+  useEffect(() => {
+    setMin(props.min ? String(props.min / 100) : '');
+    setMax(props.max ? String(props.max / 100) : '');
+  }, [props.min, props.max]);
+  if (props.bounds.max === null && props.min === undefined && props.max === undefined) return null;
+
+  const cents = (v: string) => {
+    const n = Number(v.replace(',', '.'));
+    return v.trim() && Number.isFinite(n) && n > 0 ? Math.round(n * 100) : undefined;
+  };
+  const apply = () => {
+    let lo = cents(min);
+    let hi = cents(max);
+    if (lo !== undefined && hi !== undefined && lo > hi) [lo, hi] = [hi, lo];
+    props.onApply(lo, hi);
+  };
+  // Presets that split this listing's own price span.
+  const presets = [50, 100, 200, 300].filter((p) => p > floor && p < ceil).slice(0, 3);
+  const count = props.min !== undefined || props.max !== undefined ? 1 : 0;
+
+  return (
+    <SmoothDetails
+      open
+      label={t.catalog.price}
+      summary={<Summary text={t.catalog.price} count={count} />}
+    >
+      <form
+        className={styles.price}
+        onSubmit={(e) => {
+          e.preventDefault();
+          apply();
+        }}
+      >
+        <div className={styles.priceInputs}>
+          <label>
+            <input
+              inputMode="decimal"
+              aria-label={t.catalog.priceMin}
+              placeholder={`€${floor}`}
+              value={min}
+              onChange={(e) => setMin(e.target.value)}
+            />
+          </label>
+          <span aria-hidden>–</span>
+          <label>
+            <input
+              inputMode="decimal"
+              aria-label={t.catalog.priceMax}
+              placeholder={`€${ceil}`}
+              value={max}
+              onChange={(e) => setMax(e.target.value)}
+            />
+          </label>
+          <button type="submit" className={styles.applyPrice}>
+            {t.catalog.applyPrice}
+          </button>
+        </div>
+        {presets.length > 0 && (
+          <div className={styles.presets}>
+            <button type="button" onClick={() => props.onApply(undefined, presets[0]! * 100)}>
+              {format(t.catalog.priceUnder, { max: presets[0]! })}
+            </button>
+            {presets.slice(1).map((p, i) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => props.onApply(presets[i]! * 100, p * 100)}
+              >
+                {format(t.catalog.priceRange, { min: presets[i]!, max: p })}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => props.onApply(presets[presets.length - 1]! * 100, undefined)}
+            >
+              {format(t.catalog.priceOver, { min: presets[presets.length - 1]! })}
+            </button>
+          </div>
+        )}
+      </form>
     </SmoothDetails>
   );
 }
