@@ -13,12 +13,24 @@ const list = {
       productId: 'p1',
       productName: 'Navy Wool Suit',
       productStatus: 'ACTIVE',
+      waiting: 0,
+    },
+    {
+      id: 'v2',
+      sku: 'RKS-NWS-L',
+      size: 'L',
+      color: 'Navy',
+      stockQty: 0,
+      productId: 'p1',
+      productName: 'Navy Wool Suit',
+      productStatus: 'ACTIVE',
+      waiting: 4,
     },
   ],
-  total: 1,
+  total: 2,
   page: 1,
   totalPages: 1,
-  counts: { all: 10, low: 1, out: 3 },
+  counts: { all: 10, low: 1, out: 3, wanted: 1 },
 };
 
 describe('InventoryTable', () => {
@@ -65,5 +77,18 @@ describe('InventoryTable', () => {
     const [url, init] = fetch.mock.calls.find(([, i]) => i?.method === 'POST')!;
     expect(url).toContain('/v1/admin/variants/v1/stock-adjustments');
     expect(JSON.parse(String(init!.body))).toEqual({ delta: 10, reason: 'Restock' });
+  });
+
+  it('shows how many customers wait for a size and filters to those sizes', async () => {
+    const fetch = vi.fn((_u: string) => Promise.resolve(new Response(JSON.stringify(list))));
+    vi.stubGlobal('fetch', fetch);
+    render(<InventoryTable />);
+    const row = await screen.findByRole('row', { name: /RKS-NWS-L/ });
+    expect(within(row).getByText('4 waiting')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('row', { name: /RKS-NWS-M/ })).queryByText(/waiting/),
+    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: /customers waiting \(1\)/i }));
+    await waitFor(() => expect(String(fetch.mock.calls.at(-1)![0])).toContain('filter=wanted'));
   });
 });

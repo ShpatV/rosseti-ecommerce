@@ -1,3 +1,5 @@
+import type { RestockNotifier } from '../stock-alerts/stock-alerts.service.js';
+import { setRlsContext } from '../../db/rls.js';
 import type { PrismaClient } from '../../db/client.js';
 import { BadRequestError, NotFoundError } from '../../lib/errors.js';
 import type { AuditRepository } from '../audit/audit.repository.js';
@@ -28,6 +30,7 @@ export class AdminCatalogService {
     private readonly repo: AdminCatalogRepository,
     private readonly inventory: InventoryRepository,
     private readonly audit: AuditRepository,
+    private readonly restock?: RestockNotifier,
   ) {}
 
   async listProducts(q: ListAdminProductsQuery) {
@@ -165,7 +168,10 @@ export class AdminCatalogService {
 
   adjustStock(actor: Actor, variantId: string, delta: number, reason: string) {
     return this.prisma.$transaction(async (tx) => {
+      // Staff context: the restock hook reads the (RLS-protected) waiting list.
+      await setRlsContext(tx, { role: 'staff' });
       const stockQty = await this.inventory.adjust(tx, variantId, delta);
+      if (delta > 0) await this.restock?.afterRestock(tx, [variantId]);
       await this.audit.record(tx, {
         actorId: actor.id,
         action: 'stock.adjust',

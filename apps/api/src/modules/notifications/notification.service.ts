@@ -3,10 +3,12 @@ import { setRlsContext } from '../../db/rls.js';
 import { formatOrderNumber } from '../orders/orders.schemas.js';
 import type { Mailer } from './mailer.js';
 import { AlertsRepository } from '../alerts/alerts.repository.js';
+import { StockAlertsRepository } from '../stock-alerts/stock-alerts.repository.js';
 import { LOW_STOCK_THRESHOLD } from '../catalog/catalog.schemas.js';
 import type { AlertSettings } from '../settings/settings.schemas.js';
 import {
   renderAccountEmail,
+  renderBackInStockEmail,
   renderOrderEmail,
   renderStockDigest,
   renderRewardEmail,
@@ -145,6 +147,52 @@ export class NotificationService {
         resetToken: token,
       }),
     });
+  }
+
+  /**
+   * Tells everyone waiting for a size that it is back. Claims the sign-ups
+   * first (once only); if the size sold out again meanwhile, nothing is claimed
+   * and they stay on the list. A failed send puts that sign-up back for the retry.
+   */
+  async backInStock(variantId: string): Promise<void> {
+    const { waiting, variant } = await this.system(async (tx) => ({
+      waiting: await new StockAlertsRepository().claim(tx, variantId),
+      variant: await tx.productVariant.findUnique({
+        where: { id: variantId },
+        select: { size: true, color: true, product: { select: { name: true, slug: true } } },
+      }),
+    }));
+    if (!waiting.length || !variant) return;
+    const failed: string[] = [];
+    let firstError: unknown;
+    for (const a of waiting) {
+      const locale: Locale = a.locale === 'sq' ? 'sq' : 'en';
+      const { enabled, ...custom } = await this.custom('BACK_IN_STOCK', locale);
+      if (!enabled) continue; // switched off: they are counted as told
+      try {
+        await this.mailer.send({
+          to: a.email,
+          ...renderBackInStockEmail(
+            {
+              productName: variant.product.name,
+              slug: variant.product.slug,
+              size: variant.size,
+              color: variant.color,
+              locale,
+            },
+            this.opts.shopUrl,
+            custom,
+          ),
+        });
+      } catch (err) {
+        failed.push(a.id);
+        firstError ??= err;
+      }
+    }
+    if (failed.length) {
+      await this.system((tx) => new StockAlertsRepository().release(tx, failed));
+      throw firstError;
+    }
   }
 
   async orderCreated(orderId: string): Promise<void> {

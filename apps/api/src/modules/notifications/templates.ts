@@ -17,6 +17,7 @@ export const CUSTOMER_EMAIL_KINDS = [
   'LOYALTY_REWARD',
   'WELCOME',
   'PASSWORD_RESET',
+  'BACK_IN_STOCK',
 ] as const;
 export type CustomerEmailKind = (typeof CUSTOMER_EMAIL_KINDS)[number];
 
@@ -61,6 +62,7 @@ export const PLACEHOLDERS: Record<CustomerEmailKind, readonly string[]> = {
   LOYALTY_REWARD: ['name', 'offer', 'code', 'until', 'shop'],
   WELCOME: ['name', 'shop'],
   PASSWORD_RESET: ['name', 'shop'],
+  BACK_IN_STOCK: ['product', 'size', 'color', 'shop'],
 };
 
 export const DEFAULT_LOOK: EmailLook = { design: 'classic', accentColor: '#141414' };
@@ -142,6 +144,10 @@ const DEFAULT_TEXTS: Record<Locale, Record<CustomerEmailKind, EmailTexts>> = {
       subject: 'Reset your {shop} password',
       body: 'Hello {name}, we got a request to reset your password. Choose a new one with the button below. If it was not you, ignore this email: your password stays the same.',
     },
+    BACK_IN_STOCK: {
+      subject: 'Back in stock: {product}',
+      body: 'Good news: {product} in size {size} ({color}) is back. Sizes go fast, so order soon if you would like it.',
+    },
   },
   sq: {
     ORDER_CONFIRMATION: {
@@ -172,6 +178,10 @@ const DEFAULT_TEXTS: Record<Locale, Record<CustomerEmailKind, EmailTexts>> = {
       subject: 'Ndryshoni fjalëkalimin te {shop}',
       body: 'Përshëndetje {name}, morëm një kërkesë për të ndryshuar fjalëkalimin. Zgjidhni një të ri me butonin më poshtë. Nëse nuk ishit ju, injorojeni këtë email: fjalëkalimi mbetet i njëjtë.',
     },
+    BACK_IN_STOCK: {
+      subject: 'Sërish në stok: {product}',
+      body: 'Lajm i mirë: {product} në masën {size} ({color}) është sërish në stok. Masat shiten shpejt, porositeni sa më parë.',
+    },
   },
 };
 
@@ -195,6 +205,9 @@ const COPY = {
     resetCta: 'Choose a new password',
     resetNote: 'The link works for 1 hour and only once.',
     accountCta: 'Start shopping',
+    productCta: 'View product',
+    unsubscribeNote:
+      'You asked to be told when this size was back. This is the only email we send about it.',
   },
   sq: {
     subtotal: 'Nëntotali',
@@ -212,6 +225,9 @@ const COPY = {
     resetCta: 'Zgjidhni fjalëkalim të ri',
     resetNote: 'Lidhja vlen 1 orë dhe përdoret vetëm një herë.',
     accountCta: 'Filloni blerjet',
+    productCta: 'Shikoni produktin',
+    unsubscribeNote:
+      'Kërkuat të njoftoheni kur kjo masë të kthehej. Ky është i vetmi email që dërgojmë për të.',
   },
 } as const;
 
@@ -546,6 +562,54 @@ ${paragraph(body)}${button(link, cta, accentOf(opts))}${note}`,
     '',
     ...(opts.look?.footerNote ? [opts.look.footerNote] : []),
     footerLine(a.locale, opts.shop),
+  ].join('\n');
+  return { subject, html, text };
+}
+
+export interface BackInStockDetails {
+  productName: string;
+  slug: string;
+  size: string;
+  color: string;
+  locale: Locale;
+}
+
+/** "Back in stock" for a size the shopper asked about. Sent once per sign-up. */
+export function renderBackInStockEmail(
+  d: BackInStockDetails,
+  shopUrl: string,
+  opts: RenderOptions = {},
+): RenderedEmail {
+  const c = COPY[d.locale];
+  const texts = opts.texts ?? defaultTexts('BACK_IN_STOCK', d.locale);
+  const vars = {
+    product: d.productName,
+    size: d.size,
+    color: d.color,
+    shop: opts.shop?.name || 'Rosseti',
+  };
+  const subject = fill(texts.subject, vars);
+  const body = fill(texts.body, vars);
+  const link = `${shopUrl.replace(/\/$/, '')}${d.locale === 'sq' ? '/sq' : ''}/products/${encodeURIComponent(d.slug)}`;
+  const html = layout(
+    d.locale,
+    subject,
+    `${heading(subject)}
+${paragraph(body)}${button(link, c.productCta, accentOf(opts))}
+<p style="margin:16px 0 0;font-size:12px;color:#77736b">${escapeHtml(c.unsubscribeNote)}</p>`,
+    opts,
+  );
+  const text = [
+    subject,
+    '',
+    body,
+    '',
+    `${c.productCta}: ${link}`,
+    '',
+    c.unsubscribeNote,
+    '',
+    ...(opts.look?.footerNote ? [opts.look.footerNote] : []),
+    footerLine(d.locale, opts.shop),
   ].join('\n');
   return { subject, html, text };
 }

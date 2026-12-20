@@ -6,13 +6,14 @@ import { ApiError } from '@/lib/api';
 import { adminApi, type InventoryRow } from '@/lib/admin-api';
 import styles from './admin.module.css';
 
-type Filter = 'all' | 'low' | 'out';
+type Filter = 'all' | 'low' | 'out' | 'wanted';
 type Data = { items: InventoryRow[]; total: number; counts: Record<Filter, number> };
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'low', label: 'Low stock' },
   { id: 'out', label: 'Sold out' },
+  { id: 'wanted', label: 'Customers waiting' },
 ];
 
 const REASONS = ['Restock', 'Recount', 'Damaged', 'Return'];
@@ -144,6 +145,14 @@ function StockRow({
       </td>
       <td>
         <span className={`${styles.badge} ${level}`}>{row.stockQty}</span>
+        {row.waiting > 0 && (
+          <span
+            className={styles.waiting}
+            title="Customers who asked to be emailed when this size is back"
+          >
+            {row.waiting} waiting
+          </span>
+        )}
       </td>
       <td>
         <form className={styles.inlineForm} onSubmit={apply}>

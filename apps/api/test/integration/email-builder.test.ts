@@ -107,7 +107,7 @@ describe('email builder', () => {
       footerNote: null,
       disabled: [],
     });
-    expect(res.body.templates).toHaveLength(14);
+    expect(res.body.templates).toHaveLength(16);
     expect(res.body.templates).toContainEqual({
       kind: 'PASSWORD_RESET',
       locale: 'en',

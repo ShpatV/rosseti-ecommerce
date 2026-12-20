@@ -31,6 +31,6 @@ export const adminOrdersRoutes =
     });
 
     app.get('/inventory', anyStaff, async (req) =>
-      orders.listInventory(listInventorySchema.parse(req.query)),
+      orders.listInventory(listInventorySchema.parse(req.query), req.staff!),
     );
   };

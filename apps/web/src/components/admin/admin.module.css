@@ -375,3 +375,14 @@ a.tab[aria-current='page'] {
   background: var(--color-ink);
   color: var(--color-paper);
 }
+
+.waiting {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}

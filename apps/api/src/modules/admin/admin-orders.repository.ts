@@ -133,7 +133,12 @@ export class AdminOrdersRepository {
     });
   }
 
-  async listInventory(q: ListInventoryQuery, lowStockAt = LOW_STOCK_THRESHOLD) {
+  /** `db` must carry a staff RLS context: the waiting list is protected. */
+  async listInventory(
+    q: ListInventoryQuery,
+    lowStockAt = LOW_STOCK_THRESHOLD,
+    db: TransactionClient = this.prisma,
+  ) {
     const base: Prisma.ProductVariantWhereInput = {
       product: { status: { not: 'ARCHIVED' } },
       ...(q.q
@@ -149,11 +154,15 @@ export class AdminOrdersRepository {
       stockQty: { gt: 0, lte: lowStockAt },
     };
     const out: Prisma.ProductVariantWhereInput = { stockQty: 0 };
-    const where =
-      q.filter === 'low' ? { AND: [base, low] } : q.filter === 'out' ? { AND: [base, out] } : base;
+    // Sizes customers asked to be told about.
+    const wanted: Prisma.ProductVariantWhereInput = {
+      stockAlerts: { some: { notifiedAt: null } },
+    };
+    const extra = { low, out, wanted, all: null }[q.filter];
+    const where = extra ? { AND: [base, extra] } : base;
 
-    const [rows, total, all, lowCount, outCount] = await Promise.all([
-      this.prisma.productVariant.findMany({
+    const [rows, total, all, lowCount, outCount, wantedCount] = await Promise.all([
+      db.productVariant.findMany({
         where,
         orderBy: [{ stockQty: 'asc' }, { product: { name: 'asc' } }, { sku: 'asc' }],
         skip: (q.page - 1) * q.pageSize,
@@ -165,13 +174,19 @@ export class AdminOrdersRepository {
           color: true,
           stockQty: true,
           product: { select: { id: true, name: true, status: true } },
+          _count: { select: { stockAlerts: { where: { notifiedAt: null } } } },
         },
       }),
-      this.prisma.productVariant.count({ where }),
-      this.prisma.productVariant.count({ where: base }),
-      this.prisma.productVariant.count({ where: { AND: [base, low] } }),
-      this.prisma.productVariant.count({ where: { AND: [base, out] } }),
+      db.productVariant.count({ where }),
+      db.productVariant.count({ where: base }),
+      db.productVariant.count({ where: { AND: [base, low] } }),
+      db.productVariant.count({ where: { AND: [base, out] } }),
+      db.productVariant.count({ where: { AND: [base, wanted] } }),
     ]);
-    return { rows, total, counts: { all, low: lowCount, out: outCount } };
+    return {
+      rows: rows.map(({ _count, ...r }) => ({ ...r, waiting: _count.stockAlerts })),
+      total,
+      counts: { all, low: lowCount, out: outCount, wanted: wantedCount },
+    };
   }
 }

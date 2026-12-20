@@ -154,6 +154,8 @@ export interface InventoryRow {
   productId: string;
   productName: string;
   productStatus: ProductStatus;
+  /** Customers waiting for an email when this size is back. */
+  waiting: number;
 }
 
 export interface Paged<T> {
@@ -257,7 +259,8 @@ export type CustomerEmailKind =
   | 'ORDER_CANCELLED'
   | 'LOYALTY_REWARD'
   | 'WELCOME'
-  | 'PASSWORD_RESET';
+  | 'PASSWORD_RESET'
+  | 'BACK_IN_STOCK';
 export type EmailDesign = 'classic' | 'minimal' | 'bold';
 
 export interface EmailLook {
@@ -423,10 +426,9 @@ export const adminApi = {
       json('POST', note ? { status, note } : { status }),
     ),
   listInventory: (params: URLSearchParams) =>
-    api<Paged<InventoryRow> & { counts: { all: number; low: number; out: number } }>(
-      `/v1/admin/inventory?${params}`,
-      { cache: 'no-store' },
-    ),
+    api<
+      Paged<InventoryRow> & { counts: { all: number; low: number; out: number; wanted: number } }
+    >(`/v1/admin/inventory?${params}`, { cache: 'no-store' }),
 
   listCustomers: (params: URLSearchParams) =>
     api<Paged<AdminCustomerSummary>>(`/v1/admin/customers?${params}`, { cache: 'no-store' }),
