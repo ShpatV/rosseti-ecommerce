@@ -281,6 +281,29 @@ export const sq: Dictionary = {
   info: {
     updated: 'Përditësuar më {date}',
   },
+  seo: {
+    home: 'Ballina',
+    shopDescription:
+      'Kostume, pallto, triko, këmisha dhe këpucë lëkure në Rosseti, Prishtinë. Pagesë me para ose kartelë në dorëzim në gjithë Kosovën.',
+    categoryDescription:
+      '{name} për meshkuj në Rosseti, Prishtinë. Pagesë me para ose kartelë në dorëzim në gjithë Kosovën.',
+  },
+  consent: {
+    title: 'Cookies në Rosseti',
+    text: 'Përdorim cookies të domosdoshme për shportën, hyrjen dhe gjuhën. Me lejen tuaj do të donim edhe të matim vizitat dhe t’ju shfaqim oferta që ju interesojnë.',
+    acceptAll: 'Prano të gjitha',
+    rejectAll: 'Refuzo opsionalet',
+    choose: 'Zgjidh',
+    save: 'Ruaj zgjedhjet',
+    necessary: 'Të domosdoshme',
+    necessaryHint: 'Shporta, hyrja, gjuha dhe siguria. Gjithmonë aktive.',
+    analytics: 'Analitika',
+    analyticsHint: 'Statistika anonime të vizitave që na ndihmojnë ta përmirësojmë dyqanin.',
+    marketing: 'Marketing',
+    marketingHint: 'Oferta dhe reklama sipas interesave tuaja.',
+    policy: 'Politika e privatësisë dhe cookies',
+    settings: 'Cilësimet e cookies',
+  },
   pages: {
     cart: 'Shporta',
     cartTitle: 'Shporta juaj',

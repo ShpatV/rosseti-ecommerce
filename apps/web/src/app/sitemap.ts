@@ -4,15 +4,17 @@ import { emptyFilters } from '@/lib/filters';
 import { buildSitemap } from '@/lib/seo';
 import { listInfoPages } from '@/lib/pages';
 
-/** Regenerated at most hourly; product pages change rarely. */
-export const revalidate = 3600;
+// Built per request, never at build time (the API is not running during
+// `next build`, which baked in an empty sitemap). The catalog calls below are
+// cached for 60s, so crawlers cost little.
+export const dynamic = 'force-dynamic';
 
-async function allProductSlugs(): Promise<string[]> {
-  const slugs: string[] = [];
+async function allProducts() {
+  const slugs: { slug: string; image: string | null }[] = [];
   for (let page = 1; page <= 200; page++) {
     const list = await listProducts({ ...emptyFilters, page }).catch(() => null);
     if (!list) break;
-    slugs.push(...list.items.map((p) => p.slug));
+    slugs.push(...list.items.map((p) => ({ slug: p.slug, image: p.imageUrl })));
     if (page >= list.totalPages) break;
   }
   return slugs;
@@ -20,7 +22,7 @@ async function allProductSlugs(): Promise<string[]> {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [products, categories, pages] = await Promise.all([
-    allProductSlugs(),
+    allProducts(),
     getCategoriesSafe(),
     listInfoPages('en'),
   ]);

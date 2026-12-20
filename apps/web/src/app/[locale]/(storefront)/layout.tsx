@@ -8,6 +8,8 @@ import { getCategoriesSafe } from '@/lib/catalog';
 import { getBanners } from '@/lib/banners';
 import { getShopProfileSafe } from '@/lib/shop';
 import { listInfoPages } from '@/lib/pages';
+import { ConsentBanner } from '@/components/consent/ConsentBanner';
+import { WebVitals } from '@/components/consent/WebVitals';
 
 export default async function StorefrontLayout(props: {
   children: React.ReactNode;
@@ -27,6 +29,8 @@ export default async function StorefrontLayout(props: {
       <SiteHeader categories={categories} locale={locale} />
       <main id="main">{props.children}</main>
       <SiteFooter categories={categories} locale={locale} shop={shop} pages={pages} />
+      <ConsentBanner />
+      <WebVitals />
     </CartProvider>
   );
 }

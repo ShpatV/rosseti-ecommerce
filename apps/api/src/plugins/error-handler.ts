@@ -34,7 +34,11 @@ export function registerErrorHandler(app: FastifyInstance): void {
     }
 
     req.log.error({ err }, 'unhandled error');
-    return reply.code(500).send({ code: 'INTERNAL_ERROR', message: 'Internal Server Error' });
+    app.metrics?.unhandledErrors.inc();
+    // The id lets support find the full log line; the error itself never leaks.
+    return reply
+      .code(500)
+      .send({ code: 'INTERNAL_ERROR', message: 'Internal Server Error', requestId: req.id });
   });
 
   app.setNotFoundHandler((_req, reply) =>

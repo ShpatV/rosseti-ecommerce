@@ -344,3 +344,9 @@ select {
 select:hover:not(:disabled) {
   border-color: var(--color-accent) !important;
 }
+
+/* Streaming: a short skeleton must not let the footer flash into view and then
+   jump away when the page arrives (CLS). Keep the footer below the fold. */
+#main {
+  min-height: calc(100svh - var(--header-height));
+}

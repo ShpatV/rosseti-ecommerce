@@ -22,7 +22,18 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     title: { default: t.meta.title, template: '%s · Rosseti' },
     description: t.meta.description,
     alternates: alternatesFor('/', locale),
-    openGraph: { siteName: 'Rosseti', locale: locale === 'sq' ? 'sq_XK' : 'en_US' },
+    applicationName: 'Rosseti',
+    formatDetection: { telephone: false },
+    openGraph: {
+      type: 'website',
+      siteName: 'Rosseti',
+      locale: locale === 'sq' ? 'sq_XK' : 'en_US',
+      alternateLocale: locale === 'sq' ? ['en_US'] : ['sq_XK'],
+      title: t.meta.title,
+      description: t.meta.description,
+      images: [{ url: '/images/campaign/hero-desktop.webp', alt: t.home.heroAlt }],
+    },
+    twitter: { card: 'summary_large_image' },
   };
 }
 

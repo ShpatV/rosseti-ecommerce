@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: rosseti
+    folder: Rosseti
+    type: file
+    options: { path: /var/lib/grafana/dashboards }

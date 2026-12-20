@@ -51,8 +51,25 @@
   max-width: var(--container);
   margin-inline: auto;
   padding: var(--space-6) var(--space-4);
-  border-top: 1px solid #2f2f2f;
+  border-top: 1px solid rgb(245 239 229 / 0.14);
   font-size: var(--text-xs);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  justify-content: space-between;
+}
+.cookieButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.cookieButton:hover {
+  color: var(--color-accent);
 }
 @media (min-width: 900px) {
   .legal {

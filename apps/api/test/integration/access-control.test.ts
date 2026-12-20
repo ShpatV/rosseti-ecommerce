@@ -20,6 +20,9 @@ const UUID = '00000000-0000-0000-0000-000000000000';
 const PUBLIC = new Set([
   'GET /health',
   'GET /ready',
+  // Bearer METRICS_TOKEN in production (monitoring.test.ts); off without one.
+  'GET /metrics',
+  'POST /v1/telemetry/vitals',
   'GET /media/products/:file',
   'POST /v1/admin/auth/login',
   'POST /v1/admin/auth/logout',

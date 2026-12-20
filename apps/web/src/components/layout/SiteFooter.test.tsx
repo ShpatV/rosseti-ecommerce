@@ -37,6 +37,7 @@ describe('SiteFooter', () => {
       'href',
       'https://facebook.com/rosseti',
     );
+    expect(screen.getByRole('button', { name: 'Cookie settings' })).toBeInTheDocument();
   });
 
   it('falls back to the built-in details when none are saved', () => {

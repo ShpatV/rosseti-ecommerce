@@ -1,0 +1,59 @@
+# Alert rules. Route them with Alertmanager or Grafana alerting (email,
+# Telegram, Slack). Thresholds match the performance budgets in docs/monitoring.md.
+groups:
+  - name: rosseti-api
+    rules:
+      - alert: ApiDown
+        expr: up{job="api"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: 'API replica {{ $labels.instance }} is not answering'
+
+      - alert: DatabaseDown
+        expr: max(db_up) == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: 'The API cannot reach Postgres'
+
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_request_duration_seconds_count{status_code=~"5.."}[5m]))
+            / sum(rate(http_request_duration_seconds_count[5m])) > 0.01
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: 'More than 1% of API requests fail with 5xx'
+
+      - alert: SlowApi
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket{route!="/metrics"}[5m]))) > 0.3
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: 'API p95 latency above 300 ms'
+
+      - alert: CheckoutFailing
+        expr: |
+          sum(rate(http_request_duration_seconds_count{route="/v1/orders",method="POST",status_code=~"5.."}[10m])) > 0
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: 'Checkout is returning server errors'
+
+      - alert: EventLoopBlocked
+        expr: max(nodejs_eventloop_lag_p99_seconds) > 0.2
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: 'Node event loop lag p99 above 200 ms'
+
+      - alert: PoorLcp
+        expr: |
+          histogram_quantile(0.75, sum by (le) (rate(web_vitals_bucket{name="LCP"}[1h]))) > 2500
+        for: 1h
+        labels: { severity: warning }
+        annotations:
+          summary: 'Shoppers see LCP p75 above 2.5 s'

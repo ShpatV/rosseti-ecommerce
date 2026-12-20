@@ -30,3 +30,19 @@
   color: var(--color-primary);
   background: var(--color-surface-muted);
 }
+
+/* On the espresso footer: muted cream for contrast (AA), camel when active. */
+.switcher[data-tone='dark'] {
+  border-color: rgb(245 239 229 / 0.25);
+}
+.switcher[data-tone='dark'] .option {
+  color: var(--color-on-dark-muted);
+}
+.switcher[data-tone='dark'] .option[aria-current='true'] {
+  background: var(--color-on-dark);
+  color: var(--color-ink);
+}
+.switcher[data-tone='dark'] .option:not([aria-current='true']):hover {
+  background: rgb(245 239 229 / 0.1);
+  color: var(--color-on-dark);
+}

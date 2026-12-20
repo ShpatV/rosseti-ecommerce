@@ -39,6 +39,42 @@ describe('security baseline', () => {
     expect(statuses[3]).toBe(429);
   });
 
+  it('lets the storefront server read the catalog past the per-IP limit with its token', async () => {
+    const token = 'internal-token-0123456789abcdef0123456789';
+    app = await buildTestApp(prisma, {
+      config: testConfig({
+        RATE_LIMIT_MAX: '2',
+        LOGIN_RATE_LIMIT_MAX: '1',
+        INTERNAL_API_TOKEN: token,
+      }),
+    });
+
+    const trusted: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      trusted.push(
+        (await request(app.server).get('/health').set('x-internal-token', token)).status,
+      );
+    }
+    expect(trusted).toEqual([200, 200, 200, 200]);
+
+    // A wrong token, or a write, still counts against the limit.
+    const forged: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      forged.push(
+        (await request(app.server).get('/health').set('x-internal-token', 'nope')).status,
+      );
+    }
+    expect(forged[2]).toBe(429);
+    const server = app.server;
+    const login = () =>
+      request(server)
+        .post('/v1/auth/login')
+        .set('x-internal-token', token)
+        .send({ email: 'a@b.co', password: 'wrong password' });
+    await login();
+    expect((await login()).status).toBe(429);
+  });
+
   it('only allows CORS from configured origins', async () => {
     app = await buildTestApp(prisma, {
       config: testConfig({ CORS_ORIGINS: 'https://rosseti-ks.com' }),
@@ -63,8 +99,15 @@ describe('security baseline', () => {
     const res = await request(app.server).get('/boom');
 
     expect(res.status).toBe(500);
-    expect(res.body).toEqual({ code: 'INTERNAL_ERROR', message: 'Internal Server Error' });
+    expect(res.body).toEqual({
+      code: 'INTERNAL_ERROR',
+      message: 'Internal Server Error',
+      requestId: res.headers['x-request-id'],
+    });
     expect(JSON.stringify(res.body)).not.toContain('secret');
+    // Counted for alerting.
+    const metrics = await request(app.server).get('/metrics');
+    expect(metrics.text).toContain('http_unhandled_errors_total 1');
   });
 
   describe('JWT auth in HttpOnly cookies', () => {

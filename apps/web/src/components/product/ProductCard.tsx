@@ -34,7 +34,9 @@ export function ProductCard({
         <div className={styles.media}>
           <Image
             src={product.imageUrl}
-            alt={product.name}
+            // The product name is already the link's text; repeating it in
+            // alt makes screen readers say it twice (WCAG H2).
+            alt=""
             fill
             sizes={CARD_SIZES}
             priority={priority}

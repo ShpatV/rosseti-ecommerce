@@ -3,6 +3,8 @@ import type { AppConfig } from './config/env.js';
 import type { PrismaClient } from './db/client.js';
 import type { JobPublisher } from './jobs/queue.js';
 import { securityPlugin } from './plugins/security.js';
+import { observabilityPlugin, requestIdFrom, REQUEST_ID_HEADER } from './plugins/observability.js';
+import { telemetryRoutes } from './modules/telemetry/telemetry.routes.js';
 import { authPlugin } from './plugins/auth.js';
 import { registerErrorHandler } from './plugins/error-handler.js';
 import { healthRoutes } from './modules/health/health.routes.js';
@@ -100,6 +102,8 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
     },
     trustProxy: config.TRUST_PROXY,
     bodyLimit: 100 * 1024,
+    // Same id in every log line of a request, echoed to the client and in 500s.
+    genReqId: (req) => requestIdFrom(req.headers[REQUEST_ID_HEADER]),
   });
 
   // Route table: lets tests check every endpoint (access control, coverage).
@@ -111,6 +115,7 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
     }
   });
 
+  await app.register(observabilityPlugin, { config, prisma });
   registerErrorHandler(app);
   await app.register(securityPlugin, { config });
   await app.register(authPlugin, {
@@ -171,6 +176,7 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
   const customers = new CustomersService(prisma, new CustomersRepository(), jobs);
 
   await app.register(healthRoutes(prisma));
+  await app.register(telemetryRoutes({ rateLimitMax: 60 }), { prefix: '/v1' });
   await app.register(catalogRoutes(catalog), { prefix: '/v1' });
   await app.register(stockAlertRoutes(stockAlerts, { rateLimitMax: config.LOGIN_RATE_LIMIT_MAX }), {
     prefix: '/v1',
