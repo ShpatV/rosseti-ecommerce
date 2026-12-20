@@ -242,3 +242,8 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+.emptyLink {
+  color: inherit;
+  text-underline-offset: 3px;
+}

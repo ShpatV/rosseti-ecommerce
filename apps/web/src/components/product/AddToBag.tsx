@@ -6,11 +6,13 @@ import { useCart } from '@/components/cart/CartProvider';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { format } from '@/i18n/dictionaries';
 import { VariantPicker } from './VariantPicker';
+import { AddedToBag, type AddedItem } from './AddedToBag';
 
 export function AddToBag({ product }: { product: ProductDetail }) {
-  const { add } = useCart();
+  const { add, count } = useCart();
   const { t } = useI18n();
   const [added, setAdded] = useState<string>();
+  const [panel, setPanel] = useState<AddedItem>();
   return (
     <>
       <VariantPicker
@@ -30,11 +32,19 @@ export function AddToBag({ product }: { product: ProductDetail }) {
             1,
           );
           setAdded(format(t.product.added, { name: product.name, size: v.size, color: v.color }));
+          setPanel({
+            name: product.name,
+            size: v.size,
+            color: v.color,
+            priceCents: v.priceCents,
+            imageUrl: product.images[0]?.url,
+          });
         }}
       />
       <p role="status" className="eyebrow">
         {added}
       </p>
+      {panel && <AddedToBag item={panel} count={count} onClose={() => setPanel(undefined)} />}
     </>
   );
 }

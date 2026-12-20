@@ -1,0 +1,15 @@
+.enter {
+  /* backwards, not both: a held animation would keep a stacking context after it ends. */
+  animation: enter 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes enter {
+  from {
+    /* Opacity only: a transform here would trap position: fixed children. */
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .enter {
+    animation: none;
+  }
+}

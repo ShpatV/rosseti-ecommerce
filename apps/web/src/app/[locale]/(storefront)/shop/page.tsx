@@ -4,7 +4,7 @@ import { CatalogView } from '@/components/catalog/CatalogView';
 import { format, getDictionary } from '@/i18n/dictionaries';
 import { localeFrom, type LocaleParams } from '@/i18n/params';
 import { alternatesFor, localizePath } from '@/i18n/paths';
-import { listProducts } from '@/lib/catalog';
+import { getCategoriesSafe, listProducts } from '@/lib/catalog';
 import { parseCatalogFilters } from '@/lib/filters';
 import { toURLSearchParams, type RawSearchParams } from '@/lib/search-params';
 
@@ -20,7 +20,10 @@ export default async function ShopPage(props: {
   const locale = await localeFrom(props.params);
   const t = getDictionary(locale);
   const filters = parseCatalogFilters(toURLSearchParams(await props.searchParams));
-  const data = await listProducts(filters);
+  const [data, categories] = await Promise.all([
+    listProducts(filters),
+    filters.q ? getCategoriesSafe() : Promise.resolve([]),
+  ]);
   return (
     <div className="container">
       <PageIntro
@@ -32,6 +35,7 @@ export default async function ShopPage(props: {
         filters={filters}
         basePath={localizePath('/shop', locale)}
         locale={locale}
+        categories={categories}
       />
     </div>
   );
