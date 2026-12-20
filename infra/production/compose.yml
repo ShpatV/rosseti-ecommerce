@@ -82,15 +82,17 @@ services:
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN}
     depends_on: [api]
 
-  # HTTPS with automatic Let's Encrypt certificates. Replaces the local nginx LB.
+  # HTTPS origin behind Cloudflare (Origin CA certificate from Terraform,
+  # copied by infra/terraform/push-secrets.sh). Replaces the local nginx LB.
   caddy:
     <<: *restart
     image: caddy:2.10-alpine
     environment:
       DOMAIN: ${DOMAIN:?}
-    ports: ['80:80', '443:443', '443:443/udp']
+    ports: ['443:443']
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on: [web, api]

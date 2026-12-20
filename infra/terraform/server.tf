@@ -1,5 +1,5 @@
 # One Lightsail server runs the whole shop with Docker Compose
-# (infra/production/compose.yml): Caddy (HTTPS) -> web + api -> Postgres.
+# (infra/production/compose.yml): Cloudflare -> Caddy (HTTPS) -> web + api -> Postgres.
 # Right size for 1-5 orders a day; see README "Scaling up" for the next steps.
 
 resource "aws_lightsail_key_pair" "deploy" {
@@ -36,20 +36,17 @@ resource "aws_lightsail_static_ip_attachment" "shop" {
   instance_name  = aws_lightsail_instance.shop.name
 }
 
-# Lightsail firewall: only HTTP(S) and SSH. Postgres is never exposed.
+# Lightsail firewall: HTTPS only from Cloudflare (nobody can skip the CDN/WAF
+# by hitting the IP), plus SSH. Postgres is never exposed.
 resource "aws_lightsail_instance_public_ports" "shop" {
   instance_name = aws_lightsail_instance.shop.name
 
   port_info {
-    protocol  = "tcp"
-    from_port = 80
-    to_port   = 80
-  }
-
-  port_info {
-    protocol  = "tcp"
-    from_port = 443
-    to_port   = 443
+    protocol   = "tcp"
+    from_port  = 443
+    to_port    = 443
+    cidrs      = data.cloudflare_ip_ranges.edge.ipv4_cidrs
+    ipv6_cidrs = data.cloudflare_ip_ranges.edge.ipv6_cidrs
   }
 
   port_info {

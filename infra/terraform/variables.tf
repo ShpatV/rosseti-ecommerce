@@ -14,6 +14,11 @@ variable "domain" {
   description = "Shop domain, e.g. rosseti-ks.com."
 }
 
+variable "cloudflare_account_id" {
+  type        = string
+  description = "Cloudflare account ID (dashboard → domain overview, right column)."
+}
+
 variable "notify_email" {
   type        = string
   description = "Inbox that receives new-order notifications (SHOP_NOTIFY_EMAIL)."
@@ -38,6 +43,12 @@ variable "ssh_allowed_cidrs" {
   type        = list(string)
   default     = ["0.0.0.0/0"]
   description = "Who may reach port 22. Key-only login; narrow to your office IP if it is fixed."
+}
+
+variable "r2_location" {
+  type        = string
+  default     = "EEUR"
+  description = "R2 location hint for product photos (EEUR = Eastern Europe)."
 }
 
 variable "snapshot_time_utc" {

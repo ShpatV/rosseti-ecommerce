@@ -1,6 +1,7 @@
 # Copy to terraform.tfvars (git-ignored) and fill in.
-account_id     = "123456789012"
-domain         = "rosseti-ks.com"
-notify_email   = "orders@rosseti-ks.com"
-ssh_public_key = "ssh-ed25519 AAAA... rosseti-deploy"
+account_id            = "123456789012"                     # AWS
+cloudflare_account_id = "0123456789abcdef0123456789abcdef" # Cloudflare
+domain                = "rosseti-ks.com"
+notify_email          = "orders@rosseti-ks.com"
+ssh_public_key        = "ssh-ed25519 AAAA... rosseti-deploy"
 # instance_bundle = "medium_3_0"   # 4 GB / $24 when the shop outgrows 2 GB

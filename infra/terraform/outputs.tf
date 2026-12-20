@@ -1,30 +1,10 @@
 output "server_ip" {
   value       = aws_lightsail_static_ip.shop.ip_address
-  description = "Point the domain's A records (@ and www) here."
+  description = "Behind Cloudflare: browsers never see it. SSH only."
 }
 
 output "ssh" {
-  value = "ssh ubuntu@${aws_lightsail_static_ip.shop.ip_address}"
-}
-
-output "dns_records" {
-  description = "Add these at your DNS host (Cloudflare, registrar, ...)."
-  value = concat(
-    [
-      { type = "A", name = var.domain, value = aws_lightsail_static_ip.shop.ip_address },
-      { type = "A", name = "www.${var.domain}", value = aws_lightsail_static_ip.shop.ip_address },
-      { type = "MX", name = "mail.${var.domain}", value = "10 feedback-smtp.${var.region}.amazonses.com" },
-      { type = "TXT", name = "mail.${var.domain}", value = "v=spf1 include:amazonses.com ~all" },
-      { type = "TXT", name = "_dmarc.${var.domain}", value = "v=DMARC1; p=none;" },
-    ],
-    [
-      for t in aws_sesv2_email_identity.domain.dkim_signing_attributes[0].tokens : {
-        type  = "CNAME"
-        name  = "${t}._domainkey.${var.domain}"
-        value = "${t}.dkim.amazonses.com"
-      }
-    ],
-  )
+  value = "ssh -i ~/.ssh/rosseti ubuntu@${aws_lightsail_static_ip.shop.ip_address}"
 }
 
 output "github_variables" {
@@ -40,5 +20,16 @@ output "github_variables" {
 output "server_env" {
   description = "Contents of /opt/rosseti/.env on the server."
   value       = local.server_env
+  sensitive   = true
+}
+
+output "origin_certificate" {
+  description = "Cloudflare Origin CA certificate for Caddy (/opt/rosseti/certs/origin.pem)."
+  value       = cloudflare_origin_ca_certificate.origin.certificate
+}
+
+output "origin_private_key" {
+  description = "Its private key (/opt/rosseti/certs/origin.key)."
+  value       = tls_private_key.origin.private_key_pem
   sensitive   = true
 }

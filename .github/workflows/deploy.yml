@@ -1,7 +1,7 @@
 name: Deploy
 
 # Manual. Builds the images, pushes them to GHCR, then rolls them out to the
-# Lightsail server created by infra/terraform (see infra/terraform/README.md).
+# Lightsail server (behind Cloudflare) created by infra/terraform (see infra/terraform/README.md).
 #
 # GitHub environment (staging / production) needs:
 #   vars:    PUBLIC_API_URL, PUBLIC_SITE_URL, IMAGE_REMOTE_HOSTS, DEPLOY_HOST
@@ -85,7 +85,7 @@ jobs:
           ssh "ubuntu@$HOST" "IMAGE_TAG=$IMAGE_TAG GH_USER=${{ github.actor }} GH_TOKEN=${{ secrets.GITHUB_TOKEN }} bash -s" <<'REMOTE'
           set -euo pipefail
           cd /opt/rosseti
-          test -f .env || { echo "/opt/rosseti/.env missing: see infra/terraform/README.md"; exit 1; }
+          test -f .env && test -f certs/origin.pem || { echo "Run infra/terraform/push-secrets.sh first (see its README)"; exit 1; }
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GH_USER" --password-stdin
           trap 'docker logout ghcr.io >/dev/null' EXIT
           # compose reads .env (Terraform) and .deployed (current image tag); the

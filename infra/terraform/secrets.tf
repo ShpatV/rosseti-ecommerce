@@ -1,5 +1,6 @@
 # App secrets are generated here and written into the server's .env
 # (terraform output -raw server_env). They live only in the encrypted state bucket.
+# R2 S3 credentials: access key = token id, secret = SHA-256 of the token value.
 
 resource "random_password" "postgres_owner" {
   length  = 32
@@ -28,7 +29,7 @@ resource "random_password" "metrics_token" {
 
 locals {
   site_url     = "https://${var.domain}"
-  media_host   = "${aws_s3_bucket.media.bucket}.s3.${var.region}.amazonaws.com"
+  media_host   = "media.${var.domain}"
   smtp_host    = "email-smtp.${var.region}.amazonaws.com"
   smtp_user    = aws_iam_access_key.app.id
   smtp_pass    = urlencode(aws_iam_access_key.app.ses_smtp_password_v4)
@@ -51,12 +52,14 @@ locals {
     SMTP_URL=smtp://${local.smtp_user}:${local.smtp_pass}@${local.smtp_host}:587
     MEDIA_STORAGE=s3
     MEDIA_PUBLIC_URL=https://${local.media_host}
-    S3_ENDPOINT=https://s3.${var.region}.amazonaws.com
-    S3_REGION=${var.region}
-    S3_BUCKET=${aws_s3_bucket.media.bucket}
-    S3_ACCESS_KEY_ID=${aws_iam_access_key.app.id}
-    S3_SECRET_ACCESS_KEY=${aws_iam_access_key.app.secret}
+    S3_ENDPOINT=https://${var.cloudflare_account_id}.r2.cloudflarestorage.com
+    S3_REGION=auto
+    S3_BUCKET=${cloudflare_r2_bucket.media.name}
+    S3_ACCESS_KEY_ID=${cloudflare_account_token.media.id}
+    S3_SECRET_ACCESS_KEY=${sha256(cloudflare_account_token.media.value)}
     BACKUP_BUCKET=${aws_s3_bucket.backups.bucket}
+    BACKUP_AWS_ACCESS_KEY_ID=${aws_iam_access_key.app.id}
+    BACKUP_AWS_SECRET_ACCESS_KEY=${aws_iam_access_key.app.secret}
     AWS_REGION=${var.region}
   EOT
 }
