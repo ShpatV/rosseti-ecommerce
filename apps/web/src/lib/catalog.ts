@@ -1,4 +1,6 @@
+import type { Locale } from '@/i18n/config';
 import { api } from './api';
+import { localizeCategory, localizeTree } from './category-names';
 import { toSearchParams, type CatalogFilters } from './filters';
 
 export interface Facet {
@@ -22,7 +24,7 @@ export interface ProductSummary {
   inStock: boolean;
   sizes: string[];
   colors: string[];
-  category: { slug: string; name: string } | null;
+  category: CategoryRef | null;
 }
 
 export interface ProductList {
@@ -52,14 +54,22 @@ export interface ProductDetail {
   /** Fabric & care, plain text. */
   details: string | null;
   priceCents: number;
-  category: { slug: string; name: string } | null;
+  category: CategoryRef | null;
   images: { url: string; alt: string }[];
   variants: Variant[];
+}
+
+/** `name` is already in the page's locale once fetched with one. */
+export interface CategoryRef {
+  slug: string;
+  name: string;
+  nameSq?: string | null;
 }
 
 export interface CategoryNode {
   slug: string;
   name: string;
+  nameSq?: string | null;
   imageUrl: string | null;
   children: CategoryNode[];
 }
@@ -67,22 +77,33 @@ export interface CategoryNode {
 /** Server-side fetches are cached for 60s (ISR), matching the API's CDN cache. */
 const REVALIDATE = { next: { revalidate: 60 } } as RequestInit;
 
-export function listProducts(filters: CatalogFilters, category?: string) {
+const localizeCards = (items: ProductSummary[], locale: Locale) =>
+  items.map((p) => ({ ...p, category: localizeCategory(p.category, locale) }));
+
+// The API returns both names so one CDN-cached response serves every locale;
+// these pick the right one for the page.
+
+export async function listProducts(filters: CatalogFilters, locale: Locale, category?: string) {
   const params = toSearchParams(filters);
   if (category) params.set('category', category);
-  return api<ProductList>(`/v1/products?${params}`, REVALIDATE);
+  const list = await api<ProductList>(`/v1/products?${params}`, REVALIDATE);
+  return { ...list, items: localizeCards(list.items, locale) };
 }
 
-export const getProduct = (slug: string) =>
-  api<ProductDetail>(`/v1/products/${encodeURIComponent(slug)}`, REVALIDATE);
+export async function getProduct(slug: string, locale: Locale) {
+  const p = await api<ProductDetail>(`/v1/products/${encodeURIComponent(slug)}`, REVALIDATE);
+  return { ...p, category: localizeCategory(p.category, locale) };
+}
 
-export const getCategories = () => api<CategoryNode[]>('/v1/categories', REVALIDATE);
+export const getCategories = async (locale: Locale) =>
+  localizeTree(await api<CategoryNode[]>('/v1/categories', REVALIDATE), locale);
 
 /** For chrome (header, footer, homepage): an API hiccup must not break the page. */
-export const getCategoriesSafe = () => getCategories().catch(() => [] as CategoryNode[]);
+export const getCategoriesSafe = (locale: Locale) =>
+  getCategories(locale).catch(() => [] as CategoryNode[]);
 
 /** "You may also like"; an API hiccup leaves the row out rather than breaking the page. */
-export const getRelated = (slug: string) =>
-  api<ProductSummary[]>(`/v1/products/${encodeURIComponent(slug)}/related`, REVALIDATE).catch(
-    () => [] as ProductSummary[],
-  );
+export const getRelated = (slug: string, locale: Locale) =>
+  api<ProductSummary[]>(`/v1/products/${encodeURIComponent(slug)}/related`, REVALIDATE)
+    .then((items) => localizeCards(items, locale))
+    .catch(() => [] as ProductSummary[]);

@@ -142,6 +142,8 @@ export interface AdminCategory {
   version: number;
   slug: string;
   name: string;
+  /** Shown under /sq; empty falls back to the English name. */
+  nameSq: string | null;
   parentId: string | null;
   sortOrder: number;
   imageUrl: string | null;

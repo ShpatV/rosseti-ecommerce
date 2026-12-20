@@ -33,7 +33,10 @@ export default async function ShopPage(props: {
   const locale = await localeFrom(props.params);
   const t = getDictionary(locale);
   const filters = parseCatalogFilters(toURLSearchParams(await props.searchParams));
-  const [data, categories] = await Promise.all([listProducts(filters), getCategoriesSafe()]);
+  const [data, categories] = await Promise.all([
+    listProducts(filters, locale),
+    getCategoriesSafe(locale),
+  ]);
   return (
     <div className="container">
       <PageIntro

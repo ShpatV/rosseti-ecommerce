@@ -20,7 +20,7 @@ const CARD_SELECT = {
   slug: true,
   name: true,
   priceCents: true,
-  category: { select: { slug: true, name: true } },
+  category: { select: { slug: true, name: true, nameSq: true } },
   images: { select: { url: true }, orderBy: { position: 'asc' }, take: 2 },
   variants: { select: { size: true, color: true, stockQty: true } },
 } satisfies Prisma.ProductSelect;
@@ -119,7 +119,7 @@ export class CatalogRepository {
         details: true,
         priceCents: true,
         categoryId: true,
-        category: { select: { slug: true, name: true } },
+        category: { select: { slug: true, name: true, nameSq: true } },
         images: { select: { url: true, alt: true }, orderBy: { position: 'asc' } },
         variants: {
           select: {
@@ -138,7 +138,7 @@ export class CatalogRepository {
   listCategories() {
     return this.prisma.category.findMany({
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-      select: { id: true, slug: true, name: true, parentId: true, imageUrl: true },
+      select: { id: true, slug: true, name: true, nameSq: true, parentId: true, imageUrl: true },
     });
   }
 }

@@ -205,6 +205,7 @@ export class AdminCatalogService {
     input: {
       slug: string;
       name: string;
+      nameSq?: string | null;
       parentId?: string | null;
       sortOrder: number;
       imageUrl?: string | null;
@@ -229,6 +230,7 @@ export class AdminCatalogService {
     input: {
       slug?: string;
       name?: string;
+      nameSq?: string | null;
       parentId?: string | null;
       sortOrder?: number;
       imageUrl?: string | null;

@@ -24,8 +24,8 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
     getHomeLayout(locale),
     getBanners('HERO', locale),
     getBanners('PROMO', locale),
-    getCategoriesSafe(),
-    listProducts(emptyFilters).catch(() => null),
+    getCategoriesSafe(locale),
+    listProducts(emptyFilters, locale).catch(() => null),
     getShopProfileSafe(),
   ]);
 

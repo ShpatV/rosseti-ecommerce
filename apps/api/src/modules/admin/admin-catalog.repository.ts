@@ -126,6 +126,7 @@ export class AdminCatalogRepository {
         id: true,
         slug: true,
         name: true,
+        nameSq: true,
         parentId: true,
         sortOrder: true,
         imageUrl: true,

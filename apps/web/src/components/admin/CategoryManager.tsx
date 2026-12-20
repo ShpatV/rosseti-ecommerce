@@ -24,9 +24,11 @@ export function CategoryManager() {
     const form = e.currentTarget;
     const f = new FormData(form);
     const name = String(f.get('name')).trim();
+    const nameSq = String(f.get('nameSq') ?? '').trim();
     try {
       await adminApi.createCategory({
         name,
+        nameSq: nameSq || null,
         slug: slugify(name),
         parentId: String(f.get('parentId')) || null,
         sortOrder: Number(f.get('sortOrder') || 0),
@@ -43,11 +45,9 @@ export function CategoryManager() {
     }
   }
 
-  async function onRename(c: AdminCategory) {
-    const name = window.prompt('New name', c.name)?.trim();
-    if (!name || name === c.name) return;
+  async function onRename(c: AdminCategory, name: string, nameSq: string | null) {
     try {
-      await adminApi.updateCategory(c.id, c.version, { name });
+      await adminApi.updateCategory(c.id, c.version, { name, nameSq });
       setError(undefined);
     } catch (err) {
       setError(
@@ -87,8 +87,12 @@ export function CategoryManager() {
         <h2>New category</h2>
         <div className={styles.toolbar}>
           <label className={styles.field}>
-            <span>Name</span>
-            <input name="name" required />
+            <span>Name (English)</span>
+            <input name="name" required maxLength={100} />
+          </label>
+          <label className={styles.field}>
+            <span>Name (Albanian)</span>
+            <input name="nameSq" maxLength={100} placeholder="Optional" />
           </label>
           <label className={styles.field}>
             <span>Inside</span>
@@ -148,12 +152,25 @@ export function CategoryManager() {
 function CategoryRow(props: {
   c: AdminCategory;
   canDelete: boolean;
-  onRename: (c: AdminCategory) => void;
+  onRename: (c: AdminCategory, name: string, nameSq: string | null) => Promise<void>;
   onDelete: (c: AdminCategory) => void;
   onPhoto: (c: AdminCategory, imageUrl: string | null) => Promise<void>;
 }) {
   const [photo, setPhoto] = useState<string | null | undefined>(undefined);
   const editing = photo !== undefined;
+  const [renaming, setRenaming] = useState(false);
+
+  async function saveNames(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const name = String(f.get('name')).trim();
+    const nameSq = String(f.get('nameSq') ?? '').trim() || null;
+    if (!name) return;
+    if (name !== props.c.name || nameSq !== props.c.nameSq) {
+      await props.onRename(props.c, name, nameSq);
+    }
+    setRenaming(false);
+  }
   return (
     <>
       <div
@@ -176,9 +193,17 @@ function CategoryRow(props: {
           }}
         />
         <strong>{props.c.name}</strong>
+        <span className={styles.muted} lang="sq">
+          {props.c.nameSq ? `Shqip: ${props.c.nameSq}` : 'No Albanian name'}
+        </span>
         <span className={styles.muted}>/{props.c.slug}</span>
-        <button type="button" className={styles.secondary} onClick={() => props.onRename(props.c)}>
-          Rename
+        <button
+          type="button"
+          className={styles.secondary}
+          aria-expanded={renaming}
+          onClick={() => setRenaming((r) => !r)}
+        >
+          Edit names
         </button>
         <button
           type="button"
@@ -194,6 +219,33 @@ function CategoryRow(props: {
           </button>
         )}
       </div>
+      {renaming && (
+        <form
+          className={styles.toolbar}
+          style={{ margin: 'var(--space-2) 0 var(--space-4)' }}
+          onSubmit={saveNames}
+        >
+          <label className={styles.field}>
+            <span>Name (English)</span>
+            <input name="name" required maxLength={100} defaultValue={props.c.name} />
+          </label>
+          <label className={styles.field}>
+            <span>Name (Albanian)</span>
+            <input
+              name="nameSq"
+              maxLength={100}
+              defaultValue={props.c.nameSq ?? ''}
+              placeholder="Uses the English name"
+            />
+          </label>
+          <button type="submit" className={styles.primary}>
+            Save names
+          </button>
+          <button type="button" className={styles.secondary} onClick={() => setRenaming(false)}>
+            Cancel
+          </button>
+        </form>
+      )}
       {editing && (
         <div
           style={{

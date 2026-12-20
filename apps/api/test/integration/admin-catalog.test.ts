@@ -267,6 +267,22 @@ describe('admin catalog management', () => {
       expect(res.body).toMatchObject({ name: 'Menswear', sortOrder: 5 });
     });
 
+    it('stores an Albanian name and clears it again', async () => {
+      const { body } = await staff
+        .post('/v1/admin/categories')
+        .send({ slug: 'suits', name: 'Suits', nameSq: 'Kostume' });
+      expect(body).toMatchObject({ name: 'Suits', nameSq: 'Kostume' });
+      const tree = await request(app.server).get('/v1/categories');
+      expect(tree.body[0]).toMatchObject({ name: 'Suits', nameSq: 'Kostume' });
+
+      const res = await staff
+        .patch(`/v1/admin/categories/${body.id}`)
+        .send({ nameSq: null, version: body.version });
+      expect(res.body.nameSq).toBeNull();
+      const list = await staff.get('/v1/admin/categories');
+      expect(list.body[0]).toHaveProperty('nameSq', null);
+    });
+
     it('refuses to make a category its own parent', async () => {
       const { body } = await staff.post('/v1/admin/categories').send({ slug: 'men', name: 'Men' });
 

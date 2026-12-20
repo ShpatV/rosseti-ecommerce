@@ -85,6 +85,7 @@ export const listAdminProductsSchema = z.strictObject({
 export const categoryInput = z.strictObject({
   slug,
   name: text(100),
+  nameSq: text(100).nullable().optional(),
   parentId: z.uuid().nullable().optional(),
   sortOrder: z.number().int().min(0).max(10_000).default(0),
   imageUrl: safeUrl.nullable().optional(),
@@ -94,6 +95,7 @@ export const updateCategorySchema = z
   .strictObject({
     slug: slug.optional(),
     name: text(100).optional(),
+    nameSq: text(100).nullable().optional(),
     parentId: z.uuid().nullable().optional(),
     sortOrder: z.number().int().min(0).max(10_000).optional(),
     imageUrl: safeUrl.nullable().optional(),

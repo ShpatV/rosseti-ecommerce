@@ -15,6 +15,7 @@ export interface Facet {
 export interface CategoryNode {
   slug: string;
   name: string;
+  nameSq: string | null;
   imageUrl: string | null;
   children: CategoryNode[];
 }
@@ -170,7 +171,13 @@ export class CatalogService {
     const nodes = new Map(
       rows.map((r) => [
         r.id,
-        { slug: r.slug, name: r.name, imageUrl: r.imageUrl, children: [] as CategoryNode[] },
+        {
+          slug: r.slug,
+          name: r.name,
+          nameSq: r.nameSq,
+          imageUrl: r.imageUrl,
+          children: [] as CategoryNode[],
+        },
       ]),
     );
     const roots: CategoryNode[] = [];
