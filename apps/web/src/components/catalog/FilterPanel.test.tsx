@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FilterPanel } from './FilterPanel';
 
@@ -58,5 +58,54 @@ describe('FilterPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: /clear all/i }));
 
     expect(push).toHaveBeenCalledWith('/shop', { scroll: false });
+  });
+
+  describe('categories', () => {
+    const categories = [
+      { slug: 'suits', name: 'Suits', imageUrl: null, children: [] },
+      {
+        slug: 'shirts',
+        name: 'Shirts',
+        imageUrl: null,
+        children: [{ slug: 'linen-shirts', name: 'Linen shirts', imageUrl: null, children: [] }],
+      },
+    ];
+
+    it('lists every category (with sub-categories) as links, keeping the sort', () => {
+      search = new URLSearchParams('size=S&sort=price-asc');
+      render(<FilterPanel facets={facets} categories={categories} activeCategory="shirts" />);
+      const nav = screen.getByRole('navigation', { name: 'Category' });
+      const link = (name: string) => within(nav).getByRole('link', { name });
+      expect(link('All products')).toHaveAttribute('href', '/shop?sort=price-asc');
+      expect(link('Suits')).toHaveAttribute('href', '/shop/suits?sort=price-asc');
+      expect(link('Linen shirts')).toHaveAttribute('href', '/shop/linen-shirts?sort=price-asc');
+      expect(link('Shirts')).toHaveAttribute('aria-current', 'page');
+      expect(link('Suits')).not.toHaveAttribute('aria-current');
+    });
+
+    it('marks All products current on the main shop page', () => {
+      render(<FilterPanel facets={facets} categories={categories} />);
+      const nav = screen.getByRole('navigation', { name: 'Category' });
+      expect(within(nav).getByRole('link', { name: 'All products' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+    });
+  });
+
+  it('shows the chosen filters as removable chips', async () => {
+    search = new URLSearchParams('size=S&color=Black');
+    render(<FilterPanel facets={facets} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Remove filter: Black' }));
+    expect(push).toHaveBeenCalledWith('/shop?size=S', { scroll: false });
+  });
+
+  it('groups filters in sections that show how many are chosen', () => {
+    search = new URLSearchParams('color=Black&color=White');
+    render(<FilterPanel facets={facets} />);
+    const colour = screen
+      .getAllByRole('group', { name: /color/i })
+      .find((g) => g.tagName === 'DETAILS')!;
+    expect(colour.querySelector('summary')).toHaveTextContent(/Color\s*2/);
   });
 });

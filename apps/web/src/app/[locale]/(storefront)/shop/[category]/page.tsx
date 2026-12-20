@@ -45,6 +45,8 @@ export default async function CategoryPage(props: {
         filters={filters}
         basePath={localizePath(`/shop/${category}`, locale)}
         locale={locale}
+        navCategories={categories}
+        activeCategory={category}
       />
     </div>
   );

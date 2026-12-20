@@ -25,8 +25,13 @@ describe('Hero', () => {
     expect(imgs).toHaveLength(2);
   });
 
-  it('falls back to a branded hero when no campaign is live', () => {
+  it('falls back to the house campaign photos when no campaign is live', () => {
     render(<Hero banners={[]} />);
+    const imgs = screen.getAllByAltText(/rosseti campaign/i);
+    expect(imgs).toHaveLength(2);
+    expect(imgs.map((i) => i.getAttribute('src')).join(' ')).toMatch(
+      /hero-mobile.*hero-desktop|hero-desktop.*hero-mobile/,
+    );
 
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /shop the collection/i })).toHaveAttribute(

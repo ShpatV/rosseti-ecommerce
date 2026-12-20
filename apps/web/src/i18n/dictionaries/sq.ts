@@ -31,6 +31,8 @@ export const sq: Dictionary = {
   home: {
     heroTitle: 'E qepur për sezonin',
     heroSubtitle: 'Kostume, pallto, triko dhe këpucë lëkure',
+    heroAlt: 'Fushata Rosseti: burrë me kostum të errët me vija',
+    storeAlt: 'Dyqani Rosseti në Albi Mall, Prishtinë',
     heroCta: 'Shiko koleksionin',
     shopNow: 'Bli tani',
     shopByCategory: 'Bli sipas kategorisë',
@@ -70,6 +72,9 @@ export const sq: Dictionary = {
     clearAll: 'Pastro të gjitha',
     size: 'Masa',
     color: 'Ngjyra',
+    category: 'Kategoria',
+    removeFilter: 'Hiq filtrin: {value}',
+    availability: 'Disponueshmëria',
     inStockOnly: 'Vetëm në stok',
     pagination: 'Faqet',
     previous: 'Mëparshme',

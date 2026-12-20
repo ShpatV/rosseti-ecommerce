@@ -20,10 +20,7 @@ export default async function ShopPage(props: {
   const locale = await localeFrom(props.params);
   const t = getDictionary(locale);
   const filters = parseCatalogFilters(toURLSearchParams(await props.searchParams));
-  const [data, categories] = await Promise.all([
-    listProducts(filters),
-    filters.q ? getCategoriesSafe() : Promise.resolve([]),
-  ]);
+  const [data, categories] = await Promise.all([listProducts(filters), getCategoriesSafe()]);
   return (
     <div className="container">
       <PageIntro
@@ -35,7 +32,8 @@ export default async function ShopPage(props: {
         filters={filters}
         basePath={localizePath('/shop', locale)}
         locale={locale}
-        categories={categories}
+        categories={filters.q ? categories : []}
+        navCategories={categories}
       />
     </div>
   );

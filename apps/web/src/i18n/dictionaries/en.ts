@@ -29,6 +29,8 @@ export const en = {
   home: {
     heroTitle: 'Tailored for the season',
     heroSubtitle: 'Suits, coats, knitwear and leather shoes',
+    heroAlt: 'Rosseti campaign: a man in a charcoal pinstripe suit',
+    storeAlt: 'Rosseti store front at Albi Mall, Prishtina',
     heroCta: 'Shop the collection',
     shopNow: 'Shop now',
     shopByCategory: 'Shop by category',
@@ -68,6 +70,9 @@ export const en = {
     clearAll: 'Clear all',
     size: 'Size',
     color: 'Color',
+    category: 'Category',
+    removeFilter: 'Remove filter: {value}',
+    availability: 'Availability',
     inStockOnly: 'In stock only',
     pagination: 'Pagination',
     previous: 'Previous',
