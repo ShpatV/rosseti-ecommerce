@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { rejectOptionalCookies } from './helpers';
+import { rejectOptionalCookies } from './helpers.js';
 
 // Desktop only: phones use the slide-in menu, covered in shopping.spec.ts.
 test.describe('header', () => {

@@ -56,7 +56,6 @@ export const en = {
     trackOrder: 'Track your order',
   },
   catalog: {
-    loading: 'Loading products',
     price: 'Price',
     priceMin: 'Minimum price (€)',
     priceMax: 'Maximum price (€)',
@@ -98,7 +97,6 @@ export const en = {
     next: 'Next',
   },
   product: {
-    loading: 'Loading product',
     descriptionTitle: 'Description',
     fabricCare: 'Fabric & care',
     sizeGuide: 'Size guide',

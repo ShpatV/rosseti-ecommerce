@@ -45,16 +45,25 @@
 .chips a:hover {
   border-color: var(--color-ink);
 }
-/* Cards rise in, slightly staggered, the first time a grid renders. */
+/* Cards fade in quickly (under a third of a second for a full row), so a
+   category switch feels instant rather than choreographed. */
 .item {
-  animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  animation-delay: calc(var(--i, 0) * 40ms);
+  animation: rise 220ms ease-out both;
+  animation-delay: calc(var(--i, 0) * 15ms);
 }
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(4px);
   }
+}
+/* While the next page loads, the current grid stays put but steps back a little. */
+:global(html[data-navigating]) .grid {
+  opacity: 0.55;
+  transition: opacity 200ms ease 120ms;
+}
+.grid {
+  transition: opacity 150ms ease;
 }
 @media (prefers-reduced-motion: reduce) {
   .item {

@@ -58,7 +58,6 @@ export const sq: Dictionary = {
     trackOrder: 'Gjurmo porosinë',
   },
   catalog: {
-    loading: 'Duke ngarkuar produktet',
     price: 'Çmimi',
     priceMin: 'Çmimi minimal (€)',
     priceMax: 'Çmimi maksimal (€)',
@@ -100,7 +99,6 @@ export const sq: Dictionary = {
     next: 'Tjetra',
   },
   product: {
-    loading: 'Duke ngarkuar produktin',
     descriptionTitle: 'Përshkrimi',
     fabricCare: 'Materiali dhe kujdesi',
     sizeGuide: 'Udhëzuesi i masave',
