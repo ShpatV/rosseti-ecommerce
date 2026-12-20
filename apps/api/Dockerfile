@@ -2,7 +2,7 @@
 # One image, two roles: API (default) and worker (`node dist/worker.js`).
 # Build from the repo root: docker build -f apps/api/Dockerfile .
 
-FROM node:22-alpine AS base
+FROM node:25-alpine AS base
 RUN corepack enable
 WORKDIR /repo
 
@@ -22,7 +22,7 @@ FROM build AS migrate
 WORKDIR /repo/apps/api
 CMD ["sh", "-c", "pnpm exec prisma migrate deploy && node --import tsx src/db/provision-cli.ts"]
 
-FROM node:22-alpine AS runtime
+FROM node:25-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 RUN apk add --no-cache tini
