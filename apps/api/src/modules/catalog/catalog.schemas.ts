@@ -67,3 +67,24 @@ export function sortSizes(sizes: string[]): string[] {
     return ga - gb || na - nb || sa.localeCompare(sb);
   });
 }
+
+/** Wishlist and recently viewed send at most 24 slugs, comma-separated. */
+export const productCardsQuerySchema = z.strictObject({
+  slugs: z
+    .string()
+    .trim()
+    .min(1)
+    .transform((v) => [...new Set(v.split(',').map((s) => s.trim()))])
+    .pipe(
+      z
+        .array(
+          z
+            .string()
+            .min(1)
+            .max(150)
+            .regex(/^[a-z0-9-]+$/),
+        )
+        .min(1)
+        .max(24),
+    ),
+});

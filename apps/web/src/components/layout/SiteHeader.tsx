@@ -4,6 +4,7 @@ import type { Locale } from '@/i18n/config';
 import { translator } from '@/i18n/server';
 import { Wordmark } from '@/components/brand/Wordmark';
 import { CartLink } from '@/components/cart/CartLink';
+import { SavedLink } from '@/components/product/SavedLink';
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher';
 import { MobileMenu } from './MobileMenu';
 import styles from './SiteHeader.module.css';
@@ -52,6 +53,7 @@ export function SiteHeader({
           <Link href={href('/account')} prefetch={false} className={styles.desktopOnly}>
             {t.nav.account}
           </Link>
+          <SavedLink className={styles.desktopOnly} />
           <CartLink />
         </div>
       </div>

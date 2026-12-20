@@ -7,6 +7,7 @@ export const sq: Dictionary = {
     description: 'Kostume, pallto, triko dhe këpucë lëkure. Rosseti KS, Prishtinë.',
   },
   nav: {
+    saved: 'Të preferuarat',
     skipToContent: 'Kalo te përmbajtja',
     home: 'Rosseti, ballina',
     main: 'Kryesore',
@@ -70,6 +71,20 @@ export const sq: Dictionary = {
     next: 'Tjetra',
   },
   product: {
+    descriptionTitle: 'Përshkrimi',
+    fabricCare: 'Materiali dhe kujdesi',
+    sizeGuide: 'Udhëzuesi i masave',
+    sizeGuideLink: 'Hapni udhëzuesin e plotë të masave',
+    deliveryReturns: 'Dërgesa dhe kthimet',
+    deliveryReturnsText:
+      'Dërgojmë në gjithë Kosovën, pagesa me para ose me kartelë në derë. Nuk ju rri mirë? Shihni si funksionojnë kthimet dhe ndërrimet.',
+    deliveryLink: 'Dërgesa dhe pagesa',
+    returnsLink: 'Kthimet dhe ndërrimet',
+    save: 'Ruaje {name} te të preferuarat',
+    unsave: 'Hiqe {name} nga të preferuarat',
+    savedToast: 'U ruajt',
+    youMayAlsoLike: 'Mund t’ju pëlqejë edhe',
+    recentlyViewed: 'Parë së fundmi',
     notifyMe: 'Më njoftoni kur të kthehet',
     notifyIntro:
       'Masa {size} është shitur. Lini emailin dhe do t’ju njoftojmë një herë kur të kthehet.',
@@ -209,6 +224,14 @@ export const sq: Dictionary = {
       DELIVERED: 'Dorëzuar',
       CANCELLED: 'Anuluar',
     },
+  },
+  wishlist: {
+    title: 'Të preferuarat',
+    empty: 'Ende nuk keni ruajtur asgjë. Prekni zemrën te një produkt për ta mbajtur këtu.',
+    browse: 'Shfletoni dyqanin',
+    gone: 'Artikujt që nuk shiten më u hoqën nga lista juaj.',
+    failed: 'Nuk mundëm t’i ngarkojmë të preferuarat. Ju lutem provoni përsëri.',
+    retry: 'Provo përsëri',
   },
   track: {
     title: 'Gjurmo porosinë',

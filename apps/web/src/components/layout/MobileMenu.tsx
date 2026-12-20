@@ -1,5 +1,6 @@
 'use client';
 
+import { SavedLink } from '@/components/product/SavedLink';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -74,6 +75,9 @@ export function MobileMenu({ categories }: { categories: CategoryNode[] }) {
                 <Link href={href('/account')} prefetch={false}>
                   {t.nav.account}
                 </Link>
+              </li>
+              <li>
+                <SavedLink />
               </li>
               <li>
                 <a

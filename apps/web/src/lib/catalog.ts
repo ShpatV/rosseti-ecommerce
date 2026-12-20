@@ -49,6 +49,8 @@ export interface ProductDetail {
   slug: string;
   name: string;
   description: string | null;
+  /** Fabric & care, plain text. */
+  details: string | null;
   priceCents: number;
   category: { slug: string; name: string } | null;
   images: { url: string; alt: string }[];
@@ -78,3 +80,9 @@ export const getCategories = () => api<CategoryNode[]>('/v1/categories', REVALID
 
 /** For chrome (header, footer, homepage): an API hiccup must not break the page. */
 export const getCategoriesSafe = () => getCategories().catch(() => [] as CategoryNode[]);
+
+/** "You may also like"; an API hiccup leaves the row out rather than breaking the page. */
+export const getRelated = (slug: string) =>
+  api<ProductSummary[]>(`/v1/products/${encodeURIComponent(slug)}/related`, REVALIDATE).catch(
+    () => [] as ProductSummary[],
+  );

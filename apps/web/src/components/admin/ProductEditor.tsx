@@ -35,6 +35,7 @@ export function ProductEditor({ id }: { id?: string }) {
   const [status, setStatus] = useState<ProductStatus>('DRAFT');
   const [categoryId, setCategoryId] = useState('');
   const [description, setDescription] = useState('');
+  const [details, setDetails] = useState('');
   const [images, setImages] = useState<ImageItem[]>([]);
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState<string>();
@@ -54,6 +55,7 @@ export function ProductEditor({ id }: { id?: string }) {
       setStatus(p.status);
       setCategoryId(p.category?.id ?? '');
       setDescription(p.description ?? '');
+      setDetails(p.details ?? '');
       setImages(p.images.map(({ url, alt }) => ({ url, alt })));
     });
   }, [id]);
@@ -71,6 +73,7 @@ export function ProductEditor({ id }: { id?: string }) {
       status,
       categoryId: categoryId || null,
       description: description.trim() || (id ? null : undefined),
+      details: details.trim() || (id ? null : undefined),
       images: images.map((i) => ({ url: i.url, alt: i.alt.trim() || name.trim() })),
     };
     try {
@@ -154,6 +157,17 @@ export function ProductEditor({ id }: { id?: string }) {
         <label className={styles.field}>
           <span>Description</span>
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} />
+        </label>
+        <label className={styles.field}>
+          <span>Fabric &amp; care</span>
+          <textarea
+            value={details}
+            maxLength={3000}
+            rows={4}
+            placeholder={'- 100% wool\n- Dry clean only'}
+            onChange={(e) => setDetails(e.target.value)}
+          />
+          <small className={styles.muted}>One point per line, starting with “- ”.</small>
         </label>
         <ImageManager images={images} defaultAlt={name.trim()} onChange={setImages} />
         {error && (

@@ -1,0 +1,55 @@
+.heart {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  cursor: pointer;
+  transition:
+    transform var(--motion-fast, 0.15s) ease,
+    border-color var(--motion-fast, 0.15s);
+}
+.heart:hover {
+  border-color: var(--color-ink);
+}
+.heart:active {
+  transform: scale(0.92);
+}
+.heart path {
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  transition: fill var(--motion-fast, 0.15s);
+}
+.heart[aria-pressed='true'] path {
+  fill: var(--color-ink);
+}
+.heart[aria-pressed='true'] svg {
+  animation: pop 0.3s ease-out;
+}
+.overlay {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+  z-index: 2;
+}
+@keyframes pop {
+  50% {
+    transform: scale(1.2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heart,
+  .heart path,
+  .heart svg {
+    transition: none;
+    animation: none;
+  }
+}

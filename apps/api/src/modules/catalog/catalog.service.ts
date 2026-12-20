@@ -31,6 +31,27 @@ function facet(rows: { productId: string; value: string }[]): Facet[] {
   return [...byValue.entries()].map(([value, ids]) => ({ value, count: ids.size }));
 }
 
+type CardRow = Awaited<ReturnType<CatalogRepository['cards']>>[number];
+
+/** The product card shape: availability only, never stock counts. */
+function toCard(p: CardRow) {
+  return {
+    id: p.id,
+    slug: p.slug,
+    name: p.name,
+    priceCents: p.priceCents,
+    imageUrl: p.images[0]?.url ?? null,
+    // Second photo for the hover swap on product cards.
+    hoverImageUrl: p.images[1]?.url ?? null,
+    inStock: p.variants.some((v) => v.stockQty > 0),
+    sizes: sortSizes(unique(p.variants.map((v) => v.size))),
+    colors: unique(p.variants.map((v) => v.color)).sort(),
+    category: p.category,
+  };
+}
+
+const RELATED_COUNT = 4;
+
 /**
  * Business rules for browsing: only ACTIVE products, never reveal exact stock
  * (only available / lowStock), sizes in shopper order.
@@ -59,19 +80,7 @@ export class CatalogService {
     const sizeOrder = sortSizes(sizeFacet.map((f) => f.value));
 
     return {
-      items: rows.map((p) => ({
-        id: p.id,
-        slug: p.slug,
-        name: p.name,
-        priceCents: p.priceCents,
-        imageUrl: p.images[0]?.url ?? null,
-        // Second photo for the hover swap on product cards.
-        hoverImageUrl: p.images[1]?.url ?? null,
-        inStock: p.variants.some((v) => v.stockQty > 0),
-        sizes: sortSizes(unique(p.variants.map((v) => v.size))),
-        colors: unique(p.variants.map((v) => v.color)).sort(),
-        category: p.category,
-      })),
+      items: rows.map(toCard),
       page: q.page,
       pageSize: q.pageSize,
       total,
@@ -115,11 +124,45 @@ export class CatalogService {
       slug: p.slug,
       name: p.name,
       description: p.description,
+      details: p.details,
       priceCents: p.priceCents,
       category: p.category,
       images: p.images,
       variants,
     };
+  }
+
+  /** "You may also like": same category newest first, topped up with other new arrivals. */
+  async related(slug: string) {
+    const p = await this.repo.findActiveBySlug(slug);
+    if (!p) throw new NotFoundError('Product not found');
+    const newest = [{ createdAt: 'desc' as const }, { id: 'asc' as const }];
+    const same = p.categoryId
+      ? await this.repo.cards(
+          { categoryId: p.categoryId, id: { not: p.id } },
+          RELATED_COUNT,
+          newest,
+        )
+      : [];
+    const others =
+      same.length < RELATED_COUNT
+        ? await this.repo.cards(
+            { id: { notIn: [p.id, ...same.map((s) => s.id)] } },
+            RELATED_COUNT - same.length,
+            newest,
+          )
+        : [];
+    return [...same, ...others].map(toCard);
+  }
+
+  /** Live cards for slugs kept in the browser (wishlist, recently viewed), in that order. */
+  async cardsBySlug(slugs: string[]) {
+    const rows = await this.repo.cards({ slug: { in: slugs } }, slugs.length);
+    const bySlug = new Map(rows.map((r) => [r.slug, r]));
+    return slugs.flatMap((s) => {
+      const row = bySlug.get(s);
+      return row ? [toCard(row)] : [];
+    });
   }
 
   async categoryTree(): Promise<CategoryNode[]> {

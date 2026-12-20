@@ -71,6 +71,7 @@ export class AdminCatalogService {
         slug: input.slug,
         name: input.name,
         description: input.description ?? null,
+        details: input.details ?? null,
         priceCents: input.priceCents,
         status: input.status,
         ...(input.categoryId ? { category: { connect: { id: input.categoryId } } } : {}),

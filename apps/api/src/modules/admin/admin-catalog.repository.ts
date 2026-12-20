@@ -5,6 +5,7 @@ const productSelect = {
   slug: true,
   name: true,
   description: true,
+  details: true,
   priceCents: true,
   status: true,
   createdAt: true,

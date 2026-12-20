@@ -1,5 +1,9 @@
 import type { FastifyPluginAsync, FastifyReply } from 'fastify';
-import { listProductsQuerySchema, productSlugParamsSchema } from './catalog.schemas.js';
+import {
+  listProductsQuerySchema,
+  productCardsQuerySchema,
+  productSlugParamsSchema,
+} from './catalog.schemas.js';
 import type { CatalogService } from './catalog.service.js';
 
 /**
@@ -24,6 +28,19 @@ export const catalogRoutes =
       const product = await catalog.getProduct(slug);
       cacheable(reply);
       return product;
+    });
+
+    app.get('/products/:slug/related', async (req, reply) => {
+      const { slug } = productSlugParamsSchema.parse(req.params);
+      const related = await catalog.related(slug);
+      cacheable(reply);
+      return related;
+    });
+
+    app.get('/product-cards', async (req, reply) => {
+      const { slugs } = productCardsQuerySchema.parse(req.query);
+      cacheable(reply);
+      return catalog.cardsBySlug(slugs);
     });
 
     app.get('/categories', async (_req, reply) => {
