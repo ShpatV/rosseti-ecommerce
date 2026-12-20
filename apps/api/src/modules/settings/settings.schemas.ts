@@ -24,3 +24,34 @@ export interface StoreSettings extends Settings {
   /** null while the env defaults are in use. */
   updatedAt: Date | null;
 }
+
+const optText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((v) => v || null)
+    .nullable()
+    .optional();
+const httpUrl = z
+  .url({ protocol: /^https?$/ })
+  .max(300)
+  .nullable()
+  .optional();
+
+/** Shop details shown in emails, invoices and the storefront footer. */
+export const shopProfileSchema = z.strictObject({
+  name: z.string().trim().min(1).max(80),
+  address: optText(200),
+  city: optText(100),
+  phone: optText(40),
+  email: z.email().max(254).nullable().optional(),
+  /** Kosovo NUI / VAT number, printed on invoices. */
+  vatNumber: optText(40),
+  /** Business registration number (NRB). */
+  businessNumber: optText(40),
+  website: httpUrl,
+  instagram: httpUrl,
+  facebook: httpUrl,
+});
+export type ShopProfileInput = z.infer<typeof shopProfileSchema>;

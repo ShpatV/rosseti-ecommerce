@@ -7,6 +7,9 @@ import { authPlugin } from './plugins/auth.js';
 import { registerErrorHandler } from './plugins/error-handler.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { ordersRoutes } from './modules/orders/orders.routes.js';
+import { EmailTemplatesRepository } from './modules/email-templates/email-templates.repository.js';
+import { adminEmailRoutes } from './modules/email-templates/email-templates.routes.js';
+import { EmailTemplatesService } from './modules/email-templates/email-templates.service.js';
 import { LoyaltyRepository } from './modules/loyalty/loyalty.repository.js';
 import { adminLoyaltyRoutes } from './modules/loyalty/loyalty.routes.js';
 import { LoyaltyService } from './modules/loyalty/loyalty.service.js';
@@ -88,6 +91,14 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
     loyaltyMinOrders: DEFAULT_LOYALTY_MIN_ORDERS,
   });
   const orders = new OrderService(prisma, inventory, jobs, settings, promotions);
+  const emailTemplates = new EmailTemplatesService(
+    prisma,
+    new EmailTemplatesRepository(),
+    settings,
+    new AuditRepository(),
+    jobs,
+    config.SHOP_URL,
+  );
   const catalog = new CatalogService(new CatalogRepository(prisma));
   const auth = new AuthService(new StaffRepository(prisma));
   const requireStaff = makeRequireStaff(app, auth);
@@ -125,9 +136,17 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
   await app.register(adminCatalogRoutes(adminCatalog, requireStaff), { prefix: '/v1/admin' });
   await app.register(adminOrdersRoutes(adminOrders, requireStaff), { prefix: '/v1/admin' });
   await app.register(adminSettingsRoutes(settings, requireStaff), { prefix: '/v1/admin' });
+  await app.register(adminEmailRoutes(emailTemplates, requireStaff), { prefix: '/v1/admin' });
   await app.register(
     adminLoyaltyRoutes(
-      new LoyaltyService(prisma, new LoyaltyRepository(), settings, new AuditRepository(), jobs),
+      new LoyaltyService(
+        prisma,
+        new LoyaltyRepository(),
+        settings,
+        new AuditRepository(),
+        jobs,
+        emailTemplates,
+      ),
       requireStaff,
     ),
     { prefix: '/v1/admin' },

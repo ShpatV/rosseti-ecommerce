@@ -1,4 +1,4 @@
-import type { PrismaClient, TransactionClient } from '../../db/client.js';
+import type { Prisma, PrismaClient, TransactionClient } from '../../db/client.js';
 import type { Settings } from './settings.schemas.js';
 
 const SINGLETON = 1;
@@ -19,6 +19,29 @@ export class SettingsRepository {
     const rows = await tx.$queryRaw<Settings[]>`
       SELECT "deliveryFeeCents", "freeDeliveryFromCents", "loyaltyMinOrders" FROM "StoreSettings" WHERE id = ${SINGLETON} FOR UPDATE`;
     return rows[0] ?? null;
+  }
+
+  /** One JSON section (shop profile, email look) of the settings row. */
+  async findSection(db: PrismaClient | TransactionClient, field: 'shopProfile' | 'emailLook') {
+    const row = await db.storeSettings.findUnique({
+      where: { id: SINGLETON },
+      select: { [field]: true } as { shopProfile: true } | { emailLook: true },
+    });
+    return (row as Record<string, unknown> | null)?.[field] ?? null;
+  }
+
+  saveSection(
+    tx: TransactionClient,
+    field: 'shopProfile' | 'emailLook',
+    value: Prisma.InputJsonValue,
+    defaults: Settings,
+  ) {
+    return tx.storeSettings.upsert({
+      where: { id: SINGLETON },
+      create: { id: SINGLETON, ...defaults, [field]: value },
+      update: { [field]: value },
+      select: { id: true },
+    });
   }
 
   save(tx: TransactionClient, data: Settings) {

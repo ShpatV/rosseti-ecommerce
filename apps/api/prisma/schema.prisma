@@ -296,5 +296,20 @@ model StoreSettings {
   freeDeliveryFromCents Int
   /// Orders (not cancelled) a customer needs before the admin is told to reward them.
   loyaltyMinOrders      Int      @default(3)
+  /// Shop details for emails, invoices and the storefront (validated by shopProfileSchema).
+  shopProfile           Json?
+  /// Email look: design, accent colour, footer note, switched-off emails (emailLookSchema).
+  emailLook             Json?
   updatedAt             DateTime @updatedAt
+}
+
+/// Admin wording for one customer email in one language. No row = built-in text.
+model EmailTemplate {
+  kind      String
+  locale    String
+  subject   String
+  body      String
+  updatedAt DateTime @updatedAt
+
+  @@id([kind, locale])
 }

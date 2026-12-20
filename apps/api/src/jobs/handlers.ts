@@ -5,20 +5,50 @@ import type { PrismaClient } from '../db/client.js';
 import { LogMailer, SmtpMailer } from '../modules/notifications/mailer.js';
 import { NotificationService } from '../modules/notifications/notification.service.js';
 import { JOBS } from './queue.js';
+import { AuditRepository } from '../modules/audit/audit.repository.js';
+import { EmailTemplatesRepository } from '../modules/email-templates/email-templates.repository.js';
+import { EmailTemplatesService } from '../modules/email-templates/email-templates.service.js';
+import type { CustomerEmailKind, Locale } from '../modules/notifications/templates.js';
+import { SettingsRepository } from '../modules/settings/settings.repository.js';
+import { DEFAULT_LOYALTY_MIN_ORDERS } from '../modules/settings/settings.schemas.js';
+import { SettingsService } from '../modules/settings/settings.service.js';
 
 type Log = Pick<Logger, 'info' | 'error'>;
 
 export function createNotificationService(
-  config: Pick<AppConfig, 'SMTP_URL' | 'MAIL_FROM' | 'SHOP_URL' | 'SHOP_NOTIFY_EMAIL'>,
+  config: Pick<
+    AppConfig,
+    | 'SMTP_URL'
+    | 'MAIL_FROM'
+    | 'SHOP_URL'
+    | 'SHOP_NOTIFY_EMAIL'
+    | 'DELIVERY_FEE_CENTS'
+    | 'FREE_DELIVERY_FROM_CENTS'
+  >,
   prisma: PrismaClient,
   log: Log,
 ): NotificationService {
   const mailer = config.SMTP_URL
     ? new SmtpMailer(config.SMTP_URL, config.MAIL_FROM)
     : new LogMailer(log);
+  const settings = new SettingsService(prisma, new SettingsRepository(), new AuditRepository(), {
+    deliveryFeeCents: config.DELIVERY_FEE_CENTS,
+    freeDeliveryFromCents: config.FREE_DELIVERY_FROM_CENTS,
+    loyaltyMinOrders: DEFAULT_LOYALTY_MIN_ORDERS,
+  });
+  // Read side only: workers render with the admin's wording, they never queue tests.
+  const emails = new EmailTemplatesService(
+    prisma,
+    new EmailTemplatesRepository(),
+    settings,
+    new AuditRepository(),
+    null,
+    config.SHOP_URL,
+  );
   return new NotificationService(prisma, mailer, {
     shopUrl: config.SHOP_URL,
     shopEmail: config.SHOP_NOTIFY_EMAIL,
+    emails,
   });
 }
 
@@ -54,4 +84,13 @@ export async function registerJobHandlers(
     await notifications.loyaltyReward(job.data.promotionId);
     log.info(job.data, 'loyalty.reward processed');
   });
+
+  await boss.work<{ kind: CustomerEmailKind; locale: Locale; to: string }>(
+    JOBS.emailTest,
+    async ([job]) => {
+      if (!job) return;
+      await notifications.testEmail(job.data.kind, job.data.locale, job.data.to);
+      log.info({ kind: job.data.kind, locale: job.data.locale }, 'email.test processed');
+    },
+  );
 }

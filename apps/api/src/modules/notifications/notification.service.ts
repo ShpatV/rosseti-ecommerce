@@ -5,9 +5,16 @@ import type { Mailer } from './mailer.js';
 import {
   renderOrderEmail,
   renderRewardEmail,
+  type CustomerEmailKind,
   type EmailKind,
   type EmailOrder,
+  type Locale,
+  type RenderOptions,
 } from './templates.js';
+import type {
+  EmailCustomizations,
+  ResolvedEmail,
+} from '../email-templates/email-templates.service.js';
 
 const STATUS_EMAIL: Partial<Record<string, EmailKind>> = {
   SHIPPED: 'ORDER_SHIPPED',
@@ -24,8 +31,20 @@ export class NotificationService {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly mailer: Mailer,
-    private readonly opts: { shopUrl: string; shopEmail?: string },
+    private readonly opts: { shopUrl: string; shopEmail?: string; emails?: EmailCustomizations },
   ) {}
+
+  /** Admin wording, look and on/off for one email; built-ins when none is wired. */
+  private async custom(kind: CustomerEmailKind, locale: Locale): Promise<ResolvedEmail> {
+    return (await this.opts.emails?.resolve(kind, locale)) ?? { enabled: true };
+  }
+
+  /** "Send me a test" from the email builder: a sample order, marked as a test. */
+  async testEmail(kind: CustomerEmailKind, locale: Locale, to: string): Promise<void> {
+    if (!this.opts.emails) return;
+    const m = await this.opts.emails.renderSample(kind, locale);
+    await this.mailer.send({ to, ...m, subject: `[Test] ${m.subject}` });
+  }
 
   async orderCreated(orderId: string): Promise<void> {
     const order = await this.load(orderId);
@@ -62,6 +81,9 @@ export class NotificationService {
         )
       : null;
     const name = last?.customerName ?? '';
+    const locale: Locale = p.locale === 'sq' ? 'sq' : 'en';
+    // Sent because an admin asked for it, so the on/off switch does not apply.
+    const custom: RenderOptions = await this.custom('LOYALTY_REWARD', locale);
     try {
       await this.mailer.send({
         to: p.emailTo,
@@ -72,9 +94,10 @@ export class NotificationService {
             value: p.value,
             endsAt: p.endsAt,
             customerName: name,
-            locale: p.locale === 'sq' ? 'sq' : 'en',
+            locale,
           },
           this.opts.shopUrl,
+          custom,
         ),
       });
     } catch (err) {
@@ -130,6 +153,12 @@ export class NotificationService {
   }
 
   private async deliver(kind: EmailKind, to: string, order: EmailOrder) {
+    const { enabled, ...custom } =
+      kind === 'SHOP_NEW_ORDER'
+        ? // The shop alert keeps its fixed English text but wears the shop's look.
+          { ...(await this.custom('ORDER_CONFIRMATION', 'en')), texts: undefined, enabled: true }
+        : await this.custom(kind, order.locale);
+    if (!enabled) return; // switched off in the email builder
     const claimed = await this.system(
       (tx) =>
         tx.$executeRaw`INSERT INTO "Notification" ("id", "orderId", "kind")
@@ -138,7 +167,7 @@ export class NotificationService {
     );
     if (claimed === 0) return; // already sent
     try {
-      await this.mailer.send({ to, ...renderOrderEmail(kind, order, this.opts.shopUrl) });
+      await this.mailer.send({ to, ...renderOrderEmail(kind, order, this.opts.shopUrl, custom) });
     } catch (err) {
       await this.system((tx) => tx.notification.deleteMany({ where: { orderId: order.id, kind } }));
       throw err;
