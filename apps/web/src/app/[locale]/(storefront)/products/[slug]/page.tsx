@@ -12,6 +12,7 @@ import { ProductDetails } from '@/components/product/ProductDetails';
 import { ProductCard } from '@/components/product/ProductCard';
 import { RecentlyViewed } from '@/components/product/SavedProducts';
 import { WishlistButton } from '@/components/product/WishlistButton';
+import { StickyBuyBar } from '@/components/product/StickyBuyBar';
 import grid from '@/components/catalog/ProductGrid.module.css';
 import { isLocale } from '@/i18n/config';
 import { getDictionary, format } from '@/i18n/dictionaries';
@@ -87,7 +88,9 @@ export default async function ProductPage({ params }: { params: Params }) {
             <WishlistButton slug={p.slug} name={p.name} />
           </div>
           <p className={styles.price}>{formatPrice(p.priceCents)}</p>
-          <AddToBag product={p} />
+          <div id="buy">
+            <AddToBag product={p} />
+          </div>
           <p className="eyebrow">{t.product.delivery}</p>
           <ProductDetails
             description={p.description}
@@ -128,6 +131,7 @@ export default async function ProductPage({ params }: { params: Params }) {
       <div className="container">
         <RecentlyViewed current={p.slug} />
       </div>
+      {inStock && <StickyBuyBar targetId="buy" name={p.name} priceCents={p.priceCents} />}
     </>
   );
 }

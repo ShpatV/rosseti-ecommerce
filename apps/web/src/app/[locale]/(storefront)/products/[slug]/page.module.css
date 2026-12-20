@@ -48,3 +48,26 @@
   font-size: var(--text-lg);
   margin: 0 0 var(--space-6);
 }
+.skeleton {
+  background: linear-gradient(
+    100deg,
+    var(--color-surface-muted) 40%,
+    var(--color-surface) 50%,
+    var(--color-surface-muted) 60%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+.skeletonImage {
+  aspect-ratio: 3 / 4;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}

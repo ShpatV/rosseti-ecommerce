@@ -49,6 +49,9 @@ export const sq: Dictionary = {
     trackOrder: 'Gjurmo porosinë',
   },
   catalog: {
+    noResults: 'Asnjë rezultat për “{q}”',
+    noResultsHint: 'Kontrolloni drejtshkrimin ose shfletoni një kategori:',
+    clearFilters: 'Hiqi të gjitha filtrat',
     shop: 'Bli',
     resultsFor: 'Rezultatet për “{q}”',
     productsLabel: 'Produktet',
@@ -101,6 +104,9 @@ export const sq: Dictionary = {
     images: 'Fotot: {name}',
   },
   bag: {
+    addedTitle: 'U shtua në shportë',
+    viewBag: 'Shiko shportën ({count})',
+    close: 'Mbyll',
     title: 'Shporta juaj',
     empty: 'Shporta juaj është bosh.',
     continueShopping: 'Vazhdo blerjet',

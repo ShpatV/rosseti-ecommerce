@@ -30,6 +30,12 @@ export function BagView() {
         <Link href={href('/shop')} className="btn btn-dark">
           {t.bag.continueShopping}
         </Link>
+        <Link href={href('/shop?sort=newest')} className={styles.emptyLink}>
+          {t.nav.newIn}
+        </Link>
+        <Link href={href('/wishlist')} className={styles.emptyLink}>
+          {t.wishlist.title}
+        </Link>
       </div>
     );
   }

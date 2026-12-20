@@ -7,6 +7,7 @@ import { CartLink } from '@/components/cart/CartLink';
 import { SavedLink } from '@/components/product/SavedLink';
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher';
 import { MobileMenu } from './MobileMenu';
+import { ScrollState } from './ScrollState';
 import styles from './SiteHeader.module.css';
 
 /** Phones: menu | logo | bag. Desktop: categories | logo | search, language, account, bag. */
@@ -20,6 +21,7 @@ export function SiteHeader({
   const { t, href } = translator(locale);
   return (
     <header className={styles.header}>
+      <ScrollState />
       <a href="#main" className="visually-hidden">
         {t.nav.skipToContent}
       </a>

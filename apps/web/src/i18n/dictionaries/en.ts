@@ -47,6 +47,9 @@ export const en = {
     trackOrder: 'Track your order',
   },
   catalog: {
+    noResults: 'No results for “{q}”',
+    noResultsHint: 'Check the spelling, or browse a category:',
+    clearFilters: 'Clear all filters',
     shop: 'Shop',
     resultsFor: 'Results for “{q}”',
     productsLabel: 'Products',
@@ -99,6 +102,9 @@ export const en = {
     images: '{name} images',
   },
   bag: {
+    addedTitle: 'Added to your bag',
+    viewBag: 'View bag ({count})',
+    close: 'Close',
     title: 'Your bag',
     empty: 'Your bag is empty.',
     continueShopping: 'Continue shopping',
