@@ -63,6 +63,8 @@ model Product {
   slug        String           @unique
   name        String
   description String?
+  /// Fabric & care: plain text, "- " lines become a list.
+  details     String?
   priceCents  Int // price in euro cents
   status      ProductStatus    @default(DRAFT)
   categoryId  String?          @db.Uuid

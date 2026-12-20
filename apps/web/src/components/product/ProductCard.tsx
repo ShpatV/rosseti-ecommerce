@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { formatPrice } from '@/lib/money';
 import type { Locale } from '@/i18n/config';
 import { translator } from '@/i18n/server';
+import { WishlistButton } from './WishlistButton';
 import styles from './ProductCard.module.css';
 
 export interface ProductCardData {
@@ -55,6 +56,8 @@ export function ProductCard({
         </div>
         <h3 className={styles.name}>{product.name}</h3>
       </Link>
+      {/* Outside the link: a button may not sit inside an anchor. */}
+      <WishlistButton slug={product.slug} name={product.name} variant="overlay" />
       <p className={styles.price}>{formatPrice(product.priceCents)}</p>
     </article>
   );

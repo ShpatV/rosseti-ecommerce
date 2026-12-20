@@ -22,10 +22,18 @@ export const variantInput = z.strictObject({
   priceCents: cents.optional(),
 });
 
+/** Fabric & care: plain text only, rendered as text on the product page. */
+const details = z
+  .string()
+  .trim()
+  .max(3000)
+  .refine((v) => !/<\s*\/?\s*[a-z!?]/i.test(v), 'Use plain text: HTML tags are not allowed');
+
 export const createProductSchema = z.strictObject({
   slug,
   name: text(200),
   description: z.string().trim().max(5000).optional(),
+  details: details.optional(),
   priceCents: cents,
   status: z.enum(['DRAFT', 'ACTIVE', 'ARCHIVED']).default('DRAFT'),
   categoryId: z.uuid().nullable().optional(),
@@ -38,6 +46,7 @@ export const updateProductSchema = z
     slug: slug.optional(),
     name: text(200).optional(),
     description: z.string().trim().max(5000).nullable().optional(),
+    details: details.nullable().optional(),
     priceCents: cents.optional(),
     status: z.enum(['DRAFT', 'ACTIVE', 'ARCHIVED']).optional(),
     categoryId: z.uuid().nullable().optional(),

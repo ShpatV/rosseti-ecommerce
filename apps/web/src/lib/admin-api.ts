@@ -85,6 +85,7 @@ export interface AdminProduct {
   slug: string;
   name: string;
   description: string | null;
+  details: string | null;
   priceCents: number;
   status: ProductStatus;
   category: { id: string; slug: string; name: string } | null;

@@ -5,6 +5,7 @@ export const en = {
     description: 'Suits, coats, knitwear and leather shoes. Rosseti KS, Prishtina.',
   },
   nav: {
+    saved: 'Saved',
     skipToContent: 'Skip to content',
     home: 'Rosseti home',
     main: 'Main',
@@ -68,6 +69,20 @@ export const en = {
     next: 'Next',
   },
   product: {
+    descriptionTitle: 'Description',
+    fabricCare: 'Fabric & care',
+    sizeGuide: 'Size guide',
+    sizeGuideLink: 'Open the full size guide',
+    deliveryReturns: 'Delivery & returns',
+    deliveryReturnsText:
+      'Delivered across Kosovo, paid in cash or by card at the door. Not the right fit? See how returns and exchanges work.',
+    deliveryLink: 'Delivery & payment',
+    returnsLink: 'Returns & exchanges',
+    save: 'Save {name} to your wishlist',
+    unsave: 'Remove {name} from your wishlist',
+    savedToast: 'Saved',
+    youMayAlsoLike: 'You may also like',
+    recentlyViewed: 'Recently viewed',
     notifyMe: 'Email me when it’s back',
     notifyIntro:
       'Size {size} is sold out. Leave your email and we will tell you once when it is back.',
@@ -206,6 +221,14 @@ export const en = {
       DELIVERED: 'Delivered',
       CANCELLED: 'Cancelled',
     },
+  },
+  wishlist: {
+    title: 'Saved items',
+    empty: 'Nothing saved yet. Tap the heart on a product to keep it here.',
+    browse: 'Browse the shop',
+    gone: 'Items that are no longer for sale were removed from your list.',
+    failed: 'Could not load your saved items. Please try again.',
+    retry: 'Try again',
   },
   track: {
     title: 'Track your order',

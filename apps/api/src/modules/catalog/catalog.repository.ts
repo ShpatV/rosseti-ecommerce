@@ -15,6 +15,16 @@ const ORDER_BY: Record<ListProductsQuery['sort'], Prisma.ProductOrderByWithRelat
  * the indexes declared in schema.prisma (status/category/createdAt, price,
  * size, color, trigram on name).
  */
+const CARD_SELECT = {
+  id: true,
+  slug: true,
+  name: true,
+  priceCents: true,
+  category: { select: { slug: true, name: true } },
+  images: { select: { url: true }, orderBy: { position: 'asc' }, take: 2 },
+  variants: { select: { size: true, color: true, stockQty: true } },
+} satisfies Prisma.ProductSelect;
+
 export class CatalogRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
@@ -53,6 +63,20 @@ export class CatalogRepository {
     return where;
   }
 
+  /** Active products for "you may also like" and cards by slug. */
+  cards(
+    where: Prisma.ProductWhereInput,
+    take: number,
+    orderBy: Prisma.ProductOrderByWithRelationInput[] = [],
+  ) {
+    return this.prisma.product.findMany({
+      where: { ...where, status: 'ACTIVE' },
+      orderBy,
+      take,
+      select: CARD_SELECT,
+    });
+  }
+
   async list(where: Prisma.ProductWhereInput, q: ListProductsQuery) {
     const [rows, total] = await Promise.all([
       this.prisma.product.findMany({
@@ -60,15 +84,7 @@ export class CatalogRepository {
         orderBy: ORDER_BY[q.sort],
         skip: (q.page - 1) * q.pageSize,
         take: q.pageSize,
-        select: {
-          id: true,
-          slug: true,
-          name: true,
-          priceCents: true,
-          category: { select: { slug: true, name: true } },
-          images: { select: { url: true }, orderBy: { position: 'asc' }, take: 2 },
-          variants: { select: { size: true, color: true, stockQty: true } },
-        },
+        select: CARD_SELECT,
       }),
       this.prisma.product.count({ where }),
     ]);
@@ -100,7 +116,9 @@ export class CatalogRepository {
         slug: true,
         name: true,
         description: true,
+        details: true,
         priceCents: true,
+        categoryId: true,
         category: { select: { slug: true, name: true } },
         images: { select: { url: true, alt: true }, orderBy: { position: 'asc' } },
         variants: {
