@@ -43,6 +43,17 @@ describe('buildSitemap', () => {
   });
 });
 
+describe('buildSitemap images', () => {
+  it('attaches the main photo to each product as an absolute URL', () => {
+    const m = buildSitemap(SITE, {
+      products: [{ slug: 'navy-wool-suit', image: '/images/products/navy-wool-suit.webp' }],
+      categories: [],
+    });
+    expect(m.at(-1)!.images).toEqual([`${SITE}/images/products/navy-wool-suit.webp`]);
+    expect(m[0]!.images).toBeUndefined();
+  });
+});
+
 describe('buildRobots', () => {
   it('keeps private and per-visitor pages out of search in both languages', () => {
     const r = buildRobots(SITE);

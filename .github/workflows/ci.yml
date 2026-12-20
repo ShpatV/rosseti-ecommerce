@@ -27,6 +27,23 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test:unit
 
+  security:
+    name: Dependency audit and secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      # Fails on any high or critical advisory in production dependencies.
+      - run: pnpm audit --prod --audit-level high
+      # Scans the whole git history for committed keys, tokens and passwords.
+      - name: gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.3 \
+            git /repo --config /repo/.gitleaks.toml --redact --verbose
+
   integration:
     name: Integration tests (Postgres via Testcontainers)
     runs-on: ubuntu-latest
@@ -38,6 +55,86 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # No TEST_DATABASE_URL: global setup starts postgres:16-alpine with Docker.
       - run: pnpm test:integration
+
+  e2e:
+    name: E2E, Lighthouse and load smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_DB: rosseti, POSTGRES_USER: rosseti, POSTGRES_PASSWORD: rosseti }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U rosseti -d rosseti" --health-interval 5s
+          --health-timeout 3s --health-retries 10
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      K6_NO_USAGE_REPORT: 'true'
+      OWNER_URL: postgresql://rosseti:rosseti@localhost:5432/rosseti
+      E2E_STAFF_EMAIL: e2e-admin@rosseti-ks.com
+    steps:
+      # Throwaway secrets, new on every run (nothing secret lives in the repo).
+      - name: Generate run secrets
+        run: |
+          for name in APP_DB_PASSWORD INTERNAL_API_TOKEN METRICS_TOKEN JWT_SECRET E2E_STAFF_PASSWORD; do
+            value=$(openssl rand -hex 24)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Database (migrate, provision, seed, staff)
+        working-directory: apps/api
+        env: { DATABASE_URL: '${{ env.OWNER_URL }}' }
+        run: |
+          pnpm exec prisma migrate deploy
+          pnpm db:provision
+          pnpm db:seed
+          STAFF_EMAIL="$E2E_STAFF_EMAIL" STAFF_PASSWORD="$E2E_STAFF_PASSWORD" pnpm staff:create
+      - run: pnpm --filter @rosseti/api --filter @rosseti/web build
+      - name: Start API and web
+        run: |
+          (cd apps/api && PORT=4000 LOG_LEVEL=warn \
+            DATABASE_URL="postgresql://rosseti_app:$APP_DB_PASSWORD@localhost:5432/rosseti" \
+            CORS_ORIGINS=http://localhost:3000 \
+            RATE_LIMIT_MAX=100000 CHECKOUT_RATE_LIMIT_MAX=100000 \
+            nohup node dist/server.js > /tmp/api.log 2>&1 &)
+          (cd apps/web && nohup pnpm start > /tmp/web.log 2>&1 &)
+          for i in $(seq 1 60); do
+            curl -sf localhost:4000/ready && curl -sf -o /dev/null localhost:3000/ && exit 0
+            sleep 2
+          done
+          cat /tmp/api.log /tmp/web.log; exit 1
+      - name: Playwright
+        working-directory: e2e
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm e2e
+      - name: Lighthouse budgets
+        run: npx -y @lhci/cli@0.15.1 autorun
+      - uses: grafana/setup-k6-action@v1
+      - name: Load smoke test (k6)
+        run: k6 run --quiet perf/storefront.k6.js
+      - name: Metrics endpoint answers
+        run: |
+          curl -sf -H "authorization: Bearer $METRICS_TOKEN" localhost:4000/metrics \
+            | grep -E '^http_request_duration_seconds_count\{method="POST",route="/v1/orders"'
+      - if: failure()
+        run: tail -n 200 /tmp/api.log /tmp/web.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-reports
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+            .lighthouseci
+          if-no-files-found: ignore
+          retention-days: 7
 
   build:
     name: Build apps

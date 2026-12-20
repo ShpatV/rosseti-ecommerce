@@ -27,6 +27,11 @@ const envSchema = z
       ),
     RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
     RATE_LIMIT_WINDOW: z.string().default('1 minute'),
+    // Shared secret the storefront server sends on catalog reads (SSR shares one IP).
+    INTERNAL_API_TOKEN: z.string().min(32).optional(),
+    // Bearer token for GET /metrics (Prometheus). Unset: open in development and
+    // test, switched off (404) in staging and production.
+    METRICS_TOKEN: z.string().min(32).optional(),
     LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
     /** Staff sessions last a working day; customers use JWT_EXPIRES_IN. */
     STAFF_SESSION_HOURS: z.coerce.number().int().positive().max(24).default(8),

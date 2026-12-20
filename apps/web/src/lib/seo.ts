@@ -16,20 +16,32 @@ const flatten = (cats: CategoryRef[]): string[] =>
  */
 export function buildSitemap(
   siteUrl: string,
-  data: { products: string[]; categories: CategoryRef[]; pages?: string[] },
+  data: {
+    products: (string | { slug: string; image?: string | null })[];
+    categories: CategoryRef[];
+    pages?: string[];
+  },
 ): MetadataRoute.Sitemap {
   const base = siteUrl.replace(/\/$/, '');
-  const abs = (path: string) => `${base}${path}`;
+  const abs = (path: string) => (/^https?:\/\//.test(path) ? path : `${base}${path}`);
+  const products = data.products.map((p) => (typeof p === 'string' ? { slug: p } : p));
+  const images = new Map(
+    products.flatMap((p) =>
+      'image' in p && p.image ? [[`/products/${encodeURIComponent(p.slug)}`, p.image]] : [],
+    ),
+  );
   const paths = [
     '/',
     '/shop',
     ...flatten(data.categories).map((s) => `/shop/${encodeURIComponent(s)}`),
-    ...data.products.map((s) => `/products/${encodeURIComponent(s)}`),
+    ...products.map((p) => `/products/${encodeURIComponent(p.slug)}`),
     ...(data.pages ?? []).map((s) => `/pages/${encodeURIComponent(s)}`),
   ];
   return paths.map((path) => {
     const { canonical, languages } = alternatesFor(path, defaultLocale);
+    const image = images.get(path);
     return {
+      ...(image ? { images: [abs(image)] } : {}),
       url: abs(canonical),
       changeFrequency: path.startsWith('/pages/')
         ? 'monthly'

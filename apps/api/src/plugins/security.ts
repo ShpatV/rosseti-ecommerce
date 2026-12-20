@@ -2,6 +2,7 @@ import fp from 'fastify-plugin';
 import helmet from '@fastify/helmet';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
+import { timingSafeEqual } from 'node:crypto';
 import type { AppConfig } from '../config/env.js';
 /** Custom header required for multipart uploads (forces a CORS preflight cross-site). */
 export const UPLOAD_HEADER = 'x-rks-upload';
@@ -11,6 +12,26 @@ declare module 'fastify' {
     /** Route accepts multipart/form-data (with the upload header). */
     multipart?: boolean;
   }
+}
+
+export const INTERNAL_TOKEN_HEADER = 'x-internal-token';
+
+/**
+ * The storefront renders pages on its server, so every shopper's catalog read
+ * arrives from the same IP. Those reads carry a shared secret and skip the
+ * per-IP limit; writes (login, checkout) never do.
+ */
+export function isTrustedRead(
+  token: string | undefined,
+  method: string,
+  header: string | string[] | undefined,
+): boolean {
+  if (!token || (method !== 'GET' && method !== 'HEAD') || typeof header !== 'string') {
+    return false;
+  }
+  const a = Buffer.from(header);
+  const b = Buffer.from(token);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export const securityPlugin = fp<{ config: AppConfig }>(async (app, { config }) => {
@@ -53,6 +74,8 @@ export const securityPlugin = fp<{ config: AppConfig }>(async (app, { config }) 
   await app.register(rateLimit, {
     global: true,
     max: config.RATE_LIMIT_MAX,
+    allowList: (req) =>
+      isTrustedRead(config.INTERNAL_API_TOKEN, req.method, req.headers[INTERNAL_TOKEN_HEADER]),
     timeWindow: config.RATE_LIMIT_WINDOW,
     errorResponseBuilder: (_req, ctx) => ({
       statusCode: 429,

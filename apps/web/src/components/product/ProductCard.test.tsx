@@ -24,10 +24,11 @@ describe('ProductCard', () => {
     expect(screen.getByText(/sold out/i)).toBeInTheDocument();
   });
 
-  it('has alt text for the image', () => {
-    render(<ProductCard product={product} />);
+  it('names the link once: the photo is decorative next to the product name', () => {
+    const { container } = render(<ProductCard product={product} />);
 
-    expect(screen.getByRole('img', { name: 'Oversized Tee' })).toBeInTheDocument();
+    expect(container.querySelector('img')).toHaveAttribute('alt', '');
+    expect(screen.getByRole('link', { name: /oversized tee/i })).toBeInTheDocument();
   });
 
   it('preloads a second photo for the hover swap when there is one', () => {
@@ -39,6 +40,6 @@ describe('ProductCard', () => {
     expect(imgs).toHaveLength(2);
     // Decorative duplicate of the same product: hidden from screen readers.
     expect(imgs[1]).toHaveAttribute('alt', '');
-    expect(screen.getAllByRole('img')).toHaveLength(1);
+    expect(imgs[0]).toHaveAttribute('alt', '');
   });
 });

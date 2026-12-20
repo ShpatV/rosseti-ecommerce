@@ -43,7 +43,11 @@ export function CatalogView(props: {
           activeCategory={activeCategory}
         />
       </Suspense>
-      <section aria-label={t.catalog.productsLabel}>
+      <section aria-labelledby="catalog-products">
+        {/* Keeps the outline h1 > h2 > h3 (product names) for assistive tech. */}
+        <h2 id="catalog-products" className="visually-hidden">
+          {t.catalog.productsLabel}
+        </h2>
         <p className="eyebrow" aria-live="polite">
           {plural(data.total, t.catalog.productsOne, t.catalog.productsOther)}
         </p>

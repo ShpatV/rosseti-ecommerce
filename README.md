@@ -68,6 +68,8 @@ Nothing below costs money to run locally; each is one setting in production.
 | `SMTP_URL`, `MAIL_FROM`, `SHOP_NOTIFY_EMAIL`     | Real order emails through any SMTP provider                                                |
 | `DELIVERY_FEE_CENTS`, `FREE_DELIVERY_FROM_CENTS` | Starting delivery price and free-delivery threshold; change them later in Admin > Settings |
 | `NEXT_PUBLIC_SITE_URL`, `SHOP_URL`               | Public address used in sitemap, canonical links and email                                  |
+| `INTERNAL_API_TOKEN` (API and web)               | Server-rendered catalog reads skip the per-IP rate limit (they all come from one IP)       |
+| `METRICS_TOKEN`                                  | Turns on `GET /metrics` for Prometheus; see [docs/monitoring.md](docs/monitoring.md)       |
 
 ## Tests (TDD)
 
@@ -80,8 +82,17 @@ pnpm test               # everything
 No Docker? Point integration tests at any Postgres:
 `TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/rosseti_test pnpm test:integration`
 
+End to end, performance and load (against a running, seeded stack):
+
+```bash
+pnpm --filter @rosseti/e2e e2e          # Playwright: shopping, consent, SEO, admin
+npx @lhci/cli autorun                   # Lighthouse budgets (lighthouserc.json)
+k6 run perf/storefront.k6.js            # load smoke test; PROFILE=load or stress for more
+```
+
 Workflow: write a failing test, make it pass, refactor. CI runs lint, typecheck,
-unit, integration, builds, and Docker images on every pull request.
+unit, integration, a dependency audit and secret scan, Playwright end-to-end tests,
+Lighthouse budgets, a k6 load smoke test, builds, and Docker images on every pull request.
 
 ## Features
 

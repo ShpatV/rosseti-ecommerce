@@ -8,6 +8,9 @@ import { localeFrom, type LocaleParams } from '@/i18n/params';
 import { getBanners } from '@/lib/banners';
 import { getCategoriesSafe, listProducts } from '@/lib/catalog';
 import { emptyFilters } from '@/lib/filters';
+import { getShopProfileSafe } from '@/lib/shop';
+import { siteUrl, storeJsonLd, websiteJsonLd } from '@/lib/structured-data';
+import { JsonLd } from '@/components/seo/JsonLd';
 
 // Rendered per request; banner, category and product data are cached for 60s.
 export const dynamic = 'force-dynamic';
@@ -15,11 +18,12 @@ export const dynamic = 'force-dynamic';
 export default async function HomePage({ params }: { params: LocaleParams }) {
   const locale = await localeFrom(params);
   const t = getDictionary(locale);
-  const [heroes, promos, categories, latest] = await Promise.all([
+  const [heroes, promos, categories, latest, shop] = await Promise.all([
     getBanners('HERO'),
     getBanners('PROMO'),
     getCategoriesSafe(),
     listProducts(emptyFilters).catch(() => null),
+    getShopProfileSafe(),
   ]);
   return (
     <>
@@ -33,6 +37,7 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
       />
       <CategoryTiles categories={categories} locale={locale} />
       <PromoStrip banner={promos[0]} locale={locale} />
+      <JsonLd data={[storeJsonLd(siteUrl(), shop), websiteJsonLd(siteUrl(), locale)]} />
     </>
   );
 }

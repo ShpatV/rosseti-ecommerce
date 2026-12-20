@@ -196,5 +196,47 @@ if ((await prisma.banner.count()) === 0) {
   });
 }
 
+// Privacy and cookie policy, linked from the consent banner's footer settings. Created
+// once; later edits belong to the admin (Pages).
+await prisma.infoPage.upsert({
+  where: { slug: 'privacy' },
+  update: {},
+  create: {
+    slug: 'privacy',
+    titleEn: 'Privacy & cookies',
+    titleSq: 'Privatësia dhe cookies',
+    bodyEn: [
+      'We only use your details to take, deliver and support your orders, and never sell them. We keep cookies to a minimum. You can change your choice at any time from "Cookie settings" at the bottom of every page.',
+      '',
+      '## Strictly necessary (always on)',
+      '- rks_locale: remembers your language (1 year)',
+      '- rks_consent: remembers your cookie choice (180 days)',
+      '- Sign-in session for your account (HTTP-only, secure)',
+      '- Your bag and saved items are kept in your browser storage, not sent to anyone',
+      '',
+      '## Analytics (only with your permission)',
+      'Anonymous visit statistics that help us improve the shop.',
+      '',
+      '## Marketing (only with your permission)',
+      'Offers and ads that match your interests.',
+    ].join('\n'),
+    bodySq: [
+      'Të dhënat tuaja i përdorim vetëm për të marrë, dorëzuar dhe mbështetur porositë tuaja dhe nuk i shesim kurrë. I mbajmë cookies në minimum. Mund ta ndryshoni zgjedhjen në çdo kohë nga "Cilësimet e cookies" në fund të çdo faqeje.',
+      '',
+      '## Të domosdoshme (gjithmonë aktive)',
+      '- rks_locale: mban mend gjuhën tuaj (1 vit)',
+      '- rks_consent: mban mend zgjedhjen tuaj për cookies (180 ditë)',
+      '- Sesioni i hyrjes në llogari (HTTP-only, i sigurt)',
+      '- Shporta dhe artikujt e ruajtur mbahen në shfletuesin tuaj, nuk i dërgohen askujt',
+      '',
+      '## Analitika (vetëm me lejen tuaj)',
+      'Statistika anonime të vizitave që na ndihmojnë ta përmirësojmë dyqanin.',
+      '',
+      '## Marketing (vetëm me lejen tuaj)',
+      'Oferta dhe reklama sipas interesave tuaja.',
+    ].join('\n'),
+  },
+});
+
 console.warn(`Seeded ${categories.length} categories and ${products.length} products`);
 await prisma.$disconnect();

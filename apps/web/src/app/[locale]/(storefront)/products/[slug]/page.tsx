@@ -17,6 +17,8 @@ import grid from '@/components/catalog/ProductGrid.module.css';
 import { isLocale } from '@/i18n/config';
 import { getDictionary, format } from '@/i18n/dictionaries';
 import { alternatesFor, localizePath } from '@/i18n/paths';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { breadcrumbJsonLd, productJsonLd, siteUrl } from '@/lib/structured-data';
 import styles from './page.module.css';
 
 type Params = Promise<{ locale: string; slug: string }>;
@@ -35,11 +37,18 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
   const p = await load(slug);
+  const t = getDictionary(locale);
+  const description =
+    p.description ?? format(t.seo.categoryDescription, { name: p.category?.name ?? p.name });
   return {
     title: p.name,
-    description: p.description ?? undefined,
+    description,
     alternates: alternatesFor(`/products/${p.slug}`, locale),
-    openGraph: { title: p.name, images: p.images.slice(0, 1).map((i) => i.url) },
+    openGraph: {
+      title: p.name,
+      description,
+      images: p.images.slice(0, 1).map((i) => ({ url: i.url, alt: i.alt || p.name })),
+    },
   };
 }
 
@@ -54,20 +63,16 @@ export default async function ProductPage({ params }: { params: Params }) {
   ]);
   const inStock = p.variants.some((v) => v.available);
 
-  // Structured data so Google shows price and availability in results.
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: p.name,
-    image: p.images.map((i) => i.url),
-    description: p.description ?? undefined,
-    offers: {
-      '@type': 'Offer',
-      priceCurrency: 'EUR',
-      price: (p.priceCents / 100).toFixed(2),
-      availability: `https://schema.org/${inStock ? 'InStock' : 'OutOfStock'}`,
-    },
-  };
+  // Structured data so Google shows price, availability and the category trail.
+  const site = siteUrl();
+  const url = `${site.replace(/\/$/, '')}${localizePath(`/products/${p.slug}`, locale)}`;
+  const crumbs = [
+    { name: t.seo.home, path: localizePath('/', locale) },
+    ...(p.category
+      ? [{ name: p.category.name, path: localizePath(`/shop/${p.category.slug}`, locale) }]
+      : []),
+    { name: p.name, path: localizePath(`/products/${p.slug}`, locale) },
+  ];
 
   return (
     <>
@@ -99,10 +104,7 @@ export default async function ProductPage({ params }: { params: Params }) {
             locale={locale}
           />
         </div>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
-        />
+        <JsonLd data={[productJsonLd(p, { siteUrl: site, url }), breadcrumbJsonLd(site, crumbs)]} />
       </div>
       {related.length > 0 && (
         <section className={`container ${styles.more}`} aria-labelledby="also-like">

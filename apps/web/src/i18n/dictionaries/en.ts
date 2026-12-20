@@ -279,6 +279,29 @@ export const en = {
   info: {
     updated: 'Last updated {date}',
   },
+  seo: {
+    home: 'Home',
+    shopDescription:
+      'Shop suits, coats, knitwear, shirts and leather shoes at Rosseti, Prishtina. Cash or card on delivery across Kosovo.',
+    categoryDescription:
+      '{name} for men at Rosseti, Prishtina. Cash or card on delivery across Kosovo.',
+  },
+  consent: {
+    title: 'Cookies at Rosseti',
+    text: 'We use strictly necessary cookies to keep your bag, sign-in and language. With your permission we would also like to measure visits and show relevant offers.',
+    acceptAll: 'Accept all',
+    rejectAll: 'Reject optional',
+    choose: 'Choose',
+    save: 'Save choices',
+    necessary: 'Strictly necessary',
+    necessaryHint: 'Bag, sign-in, language and security. Always on.',
+    analytics: 'Analytics',
+    analyticsHint: 'Anonymous visit statistics that help us improve the shop.',
+    marketing: 'Marketing',
+    marketingHint: 'Offers and ads that match your interests.',
+    policy: 'Privacy & cookie policy',
+    settings: 'Cookie settings',
+  },
   pages: {
     cart: 'Cart',
     cartTitle: 'Your bag',

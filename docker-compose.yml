@@ -12,6 +12,8 @@ x-api-env: &api-env
   LOG_LEVEL: info
   DATABASE_URL: postgresql://rosseti_app:${APP_DB_PASSWORD:-rosseti_app_local}@postgres:5432/rosseti
   JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-me-0123456789abcdef}
+  INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-local-internal-token-change-me-0123456789}
+  METRICS_TOKEN: ${METRICS_TOKEN:-local-metrics-token-change-me-0123456789}
   CORS_ORIGINS: http://localhost:8080
   TRUST_PROXY: 'true'
   DELIVERY_FEE_CENTS: ${DELIVERY_FEE_CENTS:-0}
@@ -80,6 +82,7 @@ services:
       args: { NEXT_PUBLIC_API_URL: 'http://localhost:8080/api' }
     environment:
       INTERNAL_API_URL: http://api:4000
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-local-internal-token-change-me-0123456789}
     deploy: { replicas: 2 }
     restart: unless-stopped
 
@@ -87,6 +90,40 @@ services:
   mailpit:
     image: axllent/mailpit:v1.35
     ports: ['8025:8025']
+    restart: unless-stopped
+
+  # Monitoring (free, self-hosted): docker compose --profile monitoring up
+  # Prometheus http://localhost:9090, Grafana http://localhost:3001 (admin/admin).
+  prometheus:
+    profiles: [monitoring]
+    image: prom/prometheus:v3.5.0
+    environment:
+      METRICS_TOKEN: ${METRICS_TOKEN:-local-metrics-token-change-me-0123456789}
+    # The token goes into a file so it never sits in the config.
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - printf %s "$$METRICS_TOKEN" > /tmp/metrics_token &&
+        exec /bin/prometheus --config.file=/etc/prometheus/prometheus.yml
+        --storage.tsdb.retention.time=15d
+    volumes:
+      - ./infra/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus:/prometheus
+    ports: ['9090:9090']
+    depends_on: [api]
+    restart: unless-stopped
+
+  grafana:
+    profiles: [monitoring]
+    image: grafana/grafana-oss:12.1.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+    volumes:
+      - ./infra/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ['3001:3000']
+    depends_on: [prometheus]
     restart: unless-stopped
 
   lb:
@@ -99,3 +136,4 @@ services:
 volumes:
   pgdata:
   media:
+  prometheus:

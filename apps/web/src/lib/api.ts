@@ -8,6 +8,10 @@ const API_URL =
   process.env.NEXT_PUBLIC_API_URL ??
   'http://localhost:4000';
 
+// Server-side only: lets catalog reads from this server skip the API's per-IP
+// limit (every shopper's page render comes from the same IP). Never public.
+const INTERNAL_TOKEN = typeof window === 'undefined' ? process.env.INTERNAL_API_TOKEN : undefined;
+
 /** Absolute URL of an API path, e.g. for a plain download link. */
 export const apiUrl = (path: string) => `${API_URL}${path}`;
 
@@ -30,6 +34,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers: {
       accept: 'application/json',
       ...(init.body ? { 'content-type': 'application/json' } : {}),
+      ...(INTERNAL_TOKEN ? { 'x-internal-token': INTERNAL_TOKEN } : {}),
       ...init.headers,
     },
   });

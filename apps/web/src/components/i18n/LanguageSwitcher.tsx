@@ -10,11 +10,22 @@ import styles from './LanguageSwitcher.module.css';
  * EN / SQ links to the same page in the other language. Plain links (full
  * page load) so <html lang> and metadata switch too; the query string is kept.
  */
-export function LanguageSwitcher({ className }: { className?: string }) {
+export function LanguageSwitcher({
+  className,
+  tone = 'light',
+}: {
+  className?: string;
+  /** "dark" on espresso surfaces such as the footer. */
+  tone?: 'light' | 'dark';
+}) {
   const { locale, t } = useI18n();
   const { path } = stripLocale(usePathname() ?? '/');
   return (
-    <nav aria-label={t.nav.language} className={`${styles.switcher} ${className ?? ''}`}>
+    <nav
+      aria-label={t.nav.language}
+      data-tone={tone}
+      className={`${styles.switcher} ${className ?? ''}`}
+    >
       {locales.map((l) => {
         const href = localizePath(path, l);
         return (
@@ -23,7 +34,6 @@ export function LanguageSwitcher({ className }: { className?: string }) {
             href={href}
             hrefLang={l}
             lang={l}
-            aria-label={localeNames[l]}
             aria-current={l === locale ? 'true' : undefined}
             className={styles.option}
             onClick={(e) => {
@@ -31,7 +41,10 @@ export function LanguageSwitcher({ className }: { className?: string }) {
               e.currentTarget.href = href + window.location.search;
             }}
           >
-            {l.toUpperCase()}
+            {/* Visible "EN", spoken "English": the accessible name has no
+                aria-label to drift from the visible text. */}
+            <span aria-hidden="true">{l.toUpperCase()}</span>
+            <span className="visually-hidden">{localeNames[l]}</span>
           </a>
         );
       })}

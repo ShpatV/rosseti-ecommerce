@@ -1,3 +1,4 @@
+import { CookieSettingsButton } from '@/components/consent/ConsentBanner';
 import Link from 'next/link';
 import type { CategoryNode } from '@/lib/catalog';
 import type { Locale } from '@/i18n/config';
@@ -29,7 +30,7 @@ export function SiteFooter({
         <div className={styles.brand}>
           <Wordmark />
           <p>{t.footer.tagline}</p>
-          <LanguageSwitcher />
+          <LanguageSwitcher tone="dark" />
         </div>
         <nav aria-label={t.footer.shop} className={styles.col}>
           <h2>{t.footer.shop}</h2>
@@ -74,6 +75,7 @@ export function SiteFooter({
       </div>
       <div className={styles.legal}>
         <span>© {new Date().getFullYear()} Rosseti – 1 SH.P.K.</span>
+        <CookieSettingsButton className={styles.cookieButton} />
       </div>
     </footer>
   );

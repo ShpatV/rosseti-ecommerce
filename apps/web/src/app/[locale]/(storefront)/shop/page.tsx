@@ -7,10 +7,23 @@ import { alternatesFor, localizePath } from '@/i18n/paths';
 import { getCategoriesSafe, listProducts } from '@/lib/catalog';
 import { parseCatalogFilters } from '@/lib/filters';
 import { toURLSearchParams, type RawSearchParams } from '@/lib/search-params';
+import { isFilteredListing } from '@/lib/structured-data';
 
-export async function generateMetadata({ params }: { params: LocaleParams }): Promise<Metadata> {
-  const locale = await localeFrom(params);
-  return { title: getDictionary(locale).catalog.shop, alternates: alternatesFor('/shop', locale) };
+export async function generateMetadata(props: {
+  params: LocaleParams;
+  searchParams: Promise<RawSearchParams>;
+}): Promise<Metadata> {
+  const locale = await localeFrom(props.params);
+  const t = getDictionary(locale);
+  return {
+    title: t.catalog.shop,
+    description: t.seo.shopDescription,
+    alternates: alternatesFor('/shop', locale),
+    // Searches and filter combinations are thin duplicates of the listing.
+    robots: isFilteredListing(await props.searchParams)
+      ? { index: false, follow: true }
+      : undefined,
+  };
 }
 
 export default async function ShopPage(props: {
