@@ -66,6 +66,12 @@ export const en = {
     next: 'Next',
   },
   product: {
+    notifyMe: 'Email me when it’s back',
+    notifyIntro:
+      'Size {size} is sold out. Leave your email and we will tell you once when it is back.',
+    yourEmail: 'Your email',
+    notifyDone: 'Done. We will email {email} when {size} is back.',
+    backInStock: 'Good news: this size is back. Refresh the page to add it.',
     soldOut: 'Sold out',
     sizeSoldOut: '{size}, sold out',
     selectSize: 'Select a size',

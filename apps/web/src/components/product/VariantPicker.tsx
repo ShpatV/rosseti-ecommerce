@@ -5,13 +5,15 @@ import type { Variant } from '@/lib/catalog';
 import { formatPrice } from '@/lib/money';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { format } from '@/i18n/dictionaries';
+import { NotifyMe } from './NotifyMe';
 import styles from './VariantPicker.module.css';
 
 const unique = <T,>(xs: T[]) => [...new Set(xs)];
 
 /**
  * Color first, then size (sizes already arrive in shopper order from the API).
- * Sold-out sizes stay visible but disabled, so shoppers see the full range.
+ * Sold-out sizes stay visible and selectable: choosing one offers an email
+ * when it is back instead of the bag button.
  */
 export function VariantPicker({
   variants,
@@ -77,7 +79,7 @@ export function VariantPicker({
                   name="size"
                   value={s}
                   checked={size === s}
-                  disabled={soldOut}
+                  disabled={!v}
                   aria-label={soldOut ? format(t.product.sizeSoldOut, { size: s }) : s}
                   onChange={() => setSize(s)}
                 />
@@ -92,14 +94,18 @@ export function VariantPicker({
         {selected?.lowStock ? t.product.fewLeft : ''}
       </p>
 
-      <button
-        type="button"
-        className={styles.add}
-        disabled={!selected?.available}
-        onClick={() => selected && onAdd(selected)}
-      >
-        {selected ? t.product.addToBag : t.product.selectSize}
-      </button>
+      {selected && !selected.available ? (
+        <NotifyMe key={selected.id} variantId={selected.id} size={selected.size} />
+      ) : (
+        <button
+          type="button"
+          className={styles.add}
+          disabled={!selected}
+          onClick={() => selected && onAdd(selected)}
+        >
+          {selected ? t.product.addToBag : t.product.selectSize}
+        </button>
+      )}
     </div>
   );
 }

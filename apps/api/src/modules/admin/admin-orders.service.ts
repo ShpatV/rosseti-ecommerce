@@ -1,3 +1,4 @@
+import type { RestockNotifier } from '../stock-alerts/stock-alerts.service.js';
 import type { PrismaClient, TransactionClient } from '../../db/client.js';
 import { setRlsContext } from '../../db/rls.js';
 import { InvalidTransitionError, NotFoundError } from '../../lib/errors.js';
@@ -36,6 +37,7 @@ export class AdminOrdersService {
     private readonly jobs: JobPublisher,
     private readonly promotions?: PromotionsService,
     private readonly stock?: StockPolicy,
+    private readonly restock?: RestockNotifier,
   ) {}
 
   private asStaff<T>(actor: StaffActor, fn: (tx: TransactionClient) => Promise<T>) {
@@ -90,6 +92,10 @@ export class AdminOrdersService {
           tx,
           order.items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
         );
+        await this.restock?.afterRestock(
+          tx,
+          order.items.map((i) => i.variantId),
+        );
         if (order.promotionId) await this.promotions?.release(tx, order.promotionId);
       }
       await this.audit.record(tx, {
@@ -104,8 +110,11 @@ export class AdminOrdersService {
     });
   }
 
-  async listInventory(q: ListInventoryQuery) {
-    const { rows, total, counts } = await this.repo.listInventory(q, await lowStockOf(this.stock));
+  async listInventory(q: ListInventoryQuery, actor: StaffActor) {
+    const lowStockAt = await lowStockOf(this.stock);
+    const { rows, total, counts } = await this.asStaff(actor, (tx) =>
+      this.repo.listInventory(q, lowStockAt, tx),
+    );
     return {
       items: rows.map(({ product, ...v }) => ({
         ...v,

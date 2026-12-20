@@ -71,3 +71,53 @@
   background: var(--color-ink-muted);
   cursor: not-allowed;
 }
+.notify {
+  display: grid;
+  gap: var(--space-3);
+  animation: reveal var(--motion-fast) ease-out;
+}
+.notify input {
+  min-height: 52px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font: inherit;
+  font-size: max(16px, var(--text-md));
+}
+.notify input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+.notifyIntro {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}
+.notifyError {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+.notifyDone {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--color-success);
+  background: var(--color-surface-muted);
+  font-size: var(--text-sm);
+  animation: reveal var(--motion-fast) ease-out;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notify,
+  .notifyDone {
+    animation: none;
+  }
+}

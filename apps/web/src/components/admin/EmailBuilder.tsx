@@ -20,6 +20,7 @@ const KIND_LABELS: Record<CustomerEmailKind, string> = {
   LOYALTY_REWARD: 'Loyalty code',
   WELCOME: 'Welcome',
   PASSWORD_RESET: 'Password reset',
+  BACK_IN_STOCK: 'Back in stock',
 };
 
 /** Emails that cannot be switched off: a code the admin sends by hand, and reset links. */

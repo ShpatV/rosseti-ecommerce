@@ -47,7 +47,7 @@ export const changeStatusSchema = z.strictObject({
 
 export const listInventorySchema = z.strictObject({
   q: z.string().trim().max(100).optional(),
-  filter: z.enum(['all', 'low', 'out']).default('all'),
+  filter: z.enum(['all', 'low', 'out', 'wanted']).default('all'),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(200).default(50),
 });

@@ -9,6 +9,7 @@ export const JOBS = {
   stockDigest: 'stock.digest',
   customerWelcome: 'customer.welcome',
   customerPasswordReset: 'customer.password-reset',
+  backInStock: 'stock.back-in-stock',
 } as const;
 
 export type JobName = (typeof JOBS)[keyof typeof JOBS];

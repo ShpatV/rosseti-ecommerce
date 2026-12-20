@@ -95,3 +95,11 @@ export class InvalidResetLinkError extends AppError {
     super('This reset link is invalid or has expired. Ask for a new one.');
   }
 }
+
+export class InStockError extends AppError {
+  readonly statusCode = 409;
+  readonly code = 'IN_STOCK';
+  constructor() {
+    super('This size is in stock: add it to your bag.');
+  }
+}

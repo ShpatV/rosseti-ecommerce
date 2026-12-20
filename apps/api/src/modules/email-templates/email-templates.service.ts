@@ -9,6 +9,7 @@ import {
   defaultTexts,
   renderOrderEmail,
   renderAccountEmail,
+  renderBackInStockEmail,
   renderRewardEmail,
   type CustomerEmailKind,
   type EmailOrder,
@@ -133,6 +134,19 @@ export class EmailTemplatesService implements EmailCustomizations {
         ...opts,
         resetToken: 'sample',
       });
+    }
+    if (kind === 'BACK_IN_STOCK') {
+      return renderBackInStockEmail(
+        {
+          productName: 'Navy Wool Suit',
+          slug: 'navy-wool-suit',
+          size: '50',
+          color: locale === 'sq' ? 'Blu e errët' : 'Navy',
+          locale,
+        },
+        this.shopUrl,
+        opts,
+      );
     }
     if (kind === 'LOYALTY_REWARD') {
       return renderRewardEmail(

@@ -96,6 +96,7 @@ model ProductVariant {
   updatedAt  DateTime    @updatedAt
   product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
   orderItems OrderItem[]
+  stockAlerts StockAlert[]
 
   @@unique([productId, size, color])
   @@index([productId])
@@ -344,4 +345,18 @@ model EmailTemplate {
   updatedAt DateTime @updatedAt
 
   @@id([kind, locale])
+}
+
+/// "Email me when it's back": one row per (size, email). notifiedAt set once told.
+model StockAlert {
+  id         String         @id @default(uuid()) @db.Uuid
+  variantId  String         @db.Uuid
+  variant    ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  email      String // stored lower-case
+  locale     String         @default("en")
+  createdAt  DateTime       @default(now())
+  notifiedAt DateTime?
+
+  @@unique([variantId, email])
+  @@index([variantId, notifiedAt])
 }

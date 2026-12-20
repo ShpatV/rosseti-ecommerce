@@ -122,4 +122,10 @@ export async function registerJobHandlers(
       log.info({ customerId: job.data.customerId }, 'customer.password-reset processed');
     },
   );
+
+  await boss.work<{ variantId: string }>(JOBS.backInStock, async ([job]) => {
+    if (!job) return;
+    await notifications.backInStock(job.data.variantId);
+    log.info(job.data, 'stock.back-in-stock processed');
+  });
 }

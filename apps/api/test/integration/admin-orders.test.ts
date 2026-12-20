@@ -181,7 +181,7 @@ describe('admin orders and inventory', () => {
     expect(all.body.total).toBe(3);
     // Lowest stock first, so problems are at the top.
     expect(all.body.items.map((v: { stockQty: number }) => v.stockQty)).toEqual([0, 2, 40]);
-    expect(all.body.counts).toEqual({ all: 3, low: 1, out: 1 });
+    expect(all.body.counts).toEqual({ all: 3, low: 1, out: 1, wanted: 0 });
 
     const low = await staff.get('/v1/admin/inventory').query({ filter: 'low' });
     expect(low.body.items.map((v: { stockQty: number }) => v.stockQty)).toEqual([2]);

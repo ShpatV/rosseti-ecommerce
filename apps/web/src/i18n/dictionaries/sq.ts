@@ -68,6 +68,12 @@ export const sq: Dictionary = {
     next: 'Tjetra',
   },
   product: {
+    notifyMe: 'Më njoftoni kur të kthehet',
+    notifyIntro:
+      'Masa {size} është shitur. Lini emailin dhe do t’ju njoftojmë një herë kur të kthehet.',
+    yourEmail: 'Emaili juaj',
+    notifyDone: 'U krye. Do t’i shkruajmë {email} kur masa {size} të kthehet.',
+    backInStock: 'Lajm i mirë: kjo masë u kthye. Rifreskoni faqen për ta shtuar.',
     soldOut: 'Pa stok',
     sizeSoldOut: '{size}, pa stok',
     selectSize: 'Zgjidhni masën',

@@ -13,6 +13,9 @@ import { EmailTemplatesService } from './modules/email-templates/email-templates
 import { adminInvoiceRoutes, customerInvoiceRoutes } from './modules/invoices/invoice.routes.js';
 import { InvoiceService } from './modules/invoices/invoice.service.js';
 import { LoyaltyRepository } from './modules/loyalty/loyalty.repository.js';
+import { StockAlertsRepository } from './modules/stock-alerts/stock-alerts.repository.js';
+import { stockAlertRoutes } from './modules/stock-alerts/stock-alerts.routes.js';
+import { StockAlertsService } from './modules/stock-alerts/stock-alerts.service.js';
 import { AlertsRepository } from './modules/alerts/alerts.repository.js';
 import { adminAlertRoutes } from './modules/alerts/alerts.routes.js';
 import { AlertsService } from './modules/alerts/alerts.service.js';
@@ -108,11 +111,13 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
   const catalog = new CatalogService(new CatalogRepository(prisma), settings);
   const auth = new AuthService(new StaffRepository(prisma));
   const requireStaff = makeRequireStaff(app, auth);
+  const stockAlerts = new StockAlertsService(prisma, new StockAlertsRepository(), jobs);
   const adminCatalog = new AdminCatalogService(
     prisma,
     new AdminCatalogRepository(prisma),
     inventory,
     new AuditRepository(),
+    stockAlerts,
   );
   const adminOrders = new AdminOrdersService(
     prisma,
@@ -122,11 +127,15 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
     jobs,
     promotions,
     settings,
+    stockAlerts,
   );
   const banners = new BannersService(prisma, new BannersRepository(prisma), new AuditRepository());
 
   await app.register(healthRoutes(prisma));
   await app.register(catalogRoutes(catalog), { prefix: '/v1' });
+  await app.register(stockAlertRoutes(stockAlerts, { rateLimitMax: config.LOGIN_RATE_LIMIT_MAX }), {
+    prefix: '/v1',
+  });
   await app.register(publicSettingsRoutes(settings), { prefix: '/v1' });
   await app.register(
     ordersRoutes(orders, { checkoutRateLimitMax: config.CHECKOUT_RATE_LIMIT_MAX }),
