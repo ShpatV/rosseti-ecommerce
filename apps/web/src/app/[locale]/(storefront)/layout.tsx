@@ -18,7 +18,7 @@ export default async function StorefrontLayout(props: {
   const { locale } = await props.params;
   if (!isLocale(locale)) notFound();
   const [categories, announcements, shop, pages] = await Promise.all([
-    getCategoriesSafe(),
+    getCategoriesSafe(locale),
     getBanners('ANNOUNCEMENT'),
     getShopProfileSafe(),
     listInfoPages(locale),

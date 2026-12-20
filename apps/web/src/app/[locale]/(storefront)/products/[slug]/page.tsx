@@ -14,7 +14,7 @@ import { RecentlyViewed } from '@/components/product/SavedProducts';
 import { WishlistButton } from '@/components/product/WishlistButton';
 import { StickyBuyBar } from '@/components/product/StickyBuyBar';
 import grid from '@/components/catalog/ProductGrid.module.css';
-import { isLocale } from '@/i18n/config';
+import { isLocale, type Locale } from '@/i18n/config';
 import { getDictionary, format } from '@/i18n/dictionaries';
 import { alternatesFor, localizePath } from '@/i18n/paths';
 import { JsonLd } from '@/components/seo/JsonLd';
@@ -24,9 +24,9 @@ import styles from './page.module.css';
 type Params = Promise<{ locale: string; slug: string }>;
 
 // One API call per request, shared by metadata and the page.
-const load = cache(async (slug: string) => {
+const load = cache(async (slug: string, locale: Locale) => {
   try {
-    return await getProduct(slug);
+    return await getProduct(slug, locale);
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) notFound();
     throw err;
@@ -36,7 +36,7 @@ const load = cache(async (slug: string) => {
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
-  const p = await load(slug);
+  const p = await load(slug, locale);
   const t = getDictionary(locale);
   const description =
     p.description ?? format(t.seo.categoryDescription, { name: p.category?.name ?? p.name });
@@ -56,9 +56,9 @@ export default async function ProductPage({ params }: { params: Params }) {
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
   const t = getDictionary(locale);
-  const p = await load(slug);
+  const p = await load(slug, locale);
   const [related, sizeGuide] = await Promise.all([
-    getRelated(p.slug),
+    getRelated(p.slug, locale),
     getInfoPage('size-guide', locale).catch(() => null),
   ]);
   const inStock = p.variants.some((v) => v.available);

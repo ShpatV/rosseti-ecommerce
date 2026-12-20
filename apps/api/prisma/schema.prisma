@@ -46,6 +46,8 @@ model Category {
   id        String     @id @default(uuid()) @db.Uuid
   slug      String     @unique
   name      String
+  /// Albanian name for /sq; the English name is used when it is empty.
+  nameSq    String?
   parentId  String?    @db.Uuid
   sortOrder Int        @default(0)
   imageUrl  String? // collection tile image on the homepage

@@ -9,16 +9,41 @@ const prisma = createPrismaClient(process.env.DATABASE_URL ?? '');
 const img = (slug: string) => `/images/products/${slug}.webp`;
 
 const categories = [
-  { slug: 'suits', name: 'Suits', sortOrder: 1, imageUrl: img('burgundy-wool-suit') },
+  {
+    slug: 'suits',
+    name: 'Suits',
+    nameSq: 'Kostume',
+    sortOrder: 1,
+    imageUrl: img('burgundy-wool-suit'),
+  },
   {
     slug: 'coats-jackets',
     name: 'Coats & Jackets',
+    nameSq: 'Pallto & xhaketa',
     sortOrder: 2,
     imageUrl: img('burgundy-velvet-blazer'),
   },
-  { slug: 'knitwear', name: 'Knitwear', sortOrder: 3, imageUrl: img('striped-knit-polo') },
-  { slug: 'shirts', name: 'Shirts', sortOrder: 4, imageUrl: img('striped-cotton-shirt') },
-  { slug: 'shoes', name: 'Shoes', sortOrder: 5, imageUrl: img('horsebit-loafer') },
+  {
+    slug: 'knitwear',
+    name: 'Knitwear',
+    nameSq: 'Triko',
+    sortOrder: 3,
+    imageUrl: img('striped-knit-polo'),
+  },
+  {
+    slug: 'shirts',
+    name: 'Shirts',
+    nameSq: 'Këmisha',
+    sortOrder: 4,
+    imageUrl: img('striped-cotton-shirt'),
+  },
+  {
+    slug: 'shoes',
+    name: 'Shoes',
+    nameSq: 'Këpucë',
+    sortOrder: 5,
+    imageUrl: img('horsebit-loafer'),
+  },
 ];
 
 const products = [
@@ -137,6 +162,11 @@ for (const c of categories) {
   await prisma.category.updateMany({
     where: { slug: c.slug, imageUrl: null },
     data: { imageUrl: c.imageUrl },
+  });
+  // Same for the Albanian name: fill it in, never overwrite an admin's.
+  await prisma.category.updateMany({
+    where: { slug: c.slug, nameSq: null },
+    data: { nameSq: c.nameSq },
   });
 }
 

@@ -28,7 +28,7 @@ export async function generateMetadata(props: {
   const { locale, category } = await props.params;
   if (!isLocale(locale)) notFound();
   const t = getDictionary(locale);
-  const node = findNode(await getCategories(), category);
+  const node = findNode(await getCategories(locale), category);
   const name = node?.name ?? category;
   const description = format(t.seo.categoryDescription, { name });
   return {
@@ -53,7 +53,10 @@ export default async function CategoryPage(props: {
   const { locale, category } = await props.params;
   if (!isLocale(locale)) notFound();
   const filters = parseCatalogFilters(toURLSearchParams(await props.searchParams));
-  const [data, categories] = await Promise.all([listProducts(filters, category), getCategories()]);
+  const [data, categories] = await Promise.all([
+    listProducts(filters, locale, category),
+    getCategories(locale),
+  ]);
   const t = getDictionary(locale);
   const name = findNode(categories, category)?.name ?? category;
   const crumbs = [

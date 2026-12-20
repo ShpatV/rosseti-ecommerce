@@ -54,7 +54,7 @@ describe('catalog API', () => {
       data: { slug: 'tops', name: 'Tops', sortOrder: 1, imageUrl: 'https://cdn.example/tops.jpg' },
     });
     tees = await admin.category.create({
-      data: { slug: 'tees', name: 'T-shirts', parentId: tops.id },
+      data: { slug: 'tees', name: 'T-shirts', nameSq: 'Bluza', parentId: tops.id },
     });
     dresses = await admin.category.create({
       data: { slug: 'dresses', name: 'Dresses', sortOrder: 2 },
@@ -127,7 +127,7 @@ describe('catalog API', () => {
         inStock: true,
         sizes: ['S', 'M'],
         colors: ['Black', 'White'],
-        category: { slug: 'tees', name: 'T-shirts' },
+        category: { slug: 'tees', name: 'T-shirts', nameSq: 'Bluza' },
       });
       const dress = res.body.items.find((i: { slug: string }) => i.slug === 'linen-dress');
       expect(dress.inStock).toBe(false);
@@ -244,7 +244,7 @@ describe('catalog API', () => {
         slug: 'basic-tee',
         name: 'Basic Tee',
         priceCents: 1500,
-        category: { slug: 'tees', name: 'T-shirts' },
+        category: { slug: 'tees', name: 'T-shirts', nameSq: 'Bluza' },
         images: [
           { url: 'https://cdn.example/basic-1.webp', alt: 'Basic Tee' },
           { url: 'https://cdn.example/basic-2.webp', alt: 'Basic Tee' },
@@ -275,10 +275,13 @@ describe('catalog API', () => {
         {
           slug: 'tops',
           name: 'Tops',
+          nameSq: null,
           imageUrl: 'https://cdn.example/tops.jpg',
-          children: [{ slug: 'tees', name: 'T-shirts', imageUrl: null, children: [] }],
+          children: [
+            { slug: 'tees', name: 'T-shirts', nameSq: 'Bluza', imageUrl: null, children: [] },
+          ],
         },
-        { slug: 'dresses', name: 'Dresses', imageUrl: null, children: [] },
+        { slug: 'dresses', name: 'Dresses', nameSq: null, imageUrl: null, children: [] },
       ]);
     });
   });

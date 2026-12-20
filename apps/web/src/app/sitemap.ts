@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 async function allProducts() {
   const slugs: { slug: string; image: string | null }[] = [];
   for (let page = 1; page <= 200; page++) {
-    const list = await listProducts({ ...emptyFilters, page }).catch(() => null);
+    const list = await listProducts({ ...emptyFilters, page }, 'en').catch(() => null);
     if (!list) break;
     slugs.push(...list.items.map((p) => ({ slug: p.slug, image: p.imageUrl })));
     if (page >= list.totalPages) break;
@@ -23,7 +23,7 @@ async function allProducts() {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [products, categories, pages] = await Promise.all([
     allProducts(),
-    getCategoriesSafe(),
+    getCategoriesSafe('en'),
     listInfoPages('en'),
   ]);
   return buildSitemap(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000', {
