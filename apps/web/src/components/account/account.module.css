@@ -158,3 +158,17 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+.forgot {
+  justify-self: start;
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}
+
+.notice {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--color-success);
+  background: var(--color-surface-muted);
+  font-size: var(--text-sm);
+}

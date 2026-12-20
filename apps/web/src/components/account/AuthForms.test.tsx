@@ -74,6 +74,7 @@ describe('AuthForms', () => {
       name: 'Arta Krasniqi',
       email: 'arta@example.com',
       password: 'short and longer',
+      locale: 'en',
     });
   });
 
@@ -90,5 +91,25 @@ describe('AuthForms', () => {
     await userEvent.click(screen.getByRole('button', { name: /create account/i }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/already has an account/i);
+  });
+
+  it('links to the forgot-password page and sends the shop language on sign-up', async () => {
+    const fetchMock = vi.fn((_u: string, _i?: RequestInit) =>
+      reply({ id: 'c1', email: 'arta@example.com', name: 'Arta' }, 201),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    render(<AuthForms />);
+    expect(screen.getByRole('link', { name: 'Forgot password?' })).toHaveAttribute(
+      'href',
+      '/forgot-password',
+    );
+    await userEvent.click(screen.getByRole('tab', { name: 'Create account' }));
+    expect(screen.queryByRole('link', { name: 'Forgot password?' })).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText(/full name/i), 'Arta');
+    await userEvent.type(screen.getByLabelText(/^email$/i), 'arta@example.com');
+    await userEvent.type(screen.getByLabelText(/^password$/i), 'a long enough password');
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect(JSON.parse(String(init!.body)).locale).toBe('en');
   });
 });

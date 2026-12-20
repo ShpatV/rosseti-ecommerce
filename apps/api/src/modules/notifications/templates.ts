@@ -15,6 +15,8 @@ export const CUSTOMER_EMAIL_KINDS = [
   'ORDER_DELIVERED',
   'ORDER_CANCELLED',
   'LOYALTY_REWARD',
+  'WELCOME',
+  'PASSWORD_RESET',
 ] as const;
 export type CustomerEmailKind = (typeof CUSTOMER_EMAIL_KINDS)[number];
 
@@ -57,6 +59,8 @@ export const PLACEHOLDERS: Record<CustomerEmailKind, readonly string[]> = {
   ORDER_DELIVERED: ORDER_PLACEHOLDERS,
   ORDER_CANCELLED: ORDER_PLACEHOLDERS,
   LOYALTY_REWARD: ['name', 'offer', 'code', 'until', 'shop'],
+  WELCOME: ['name', 'shop'],
+  PASSWORD_RESET: ['name', 'shop'],
 };
 
 export const DEFAULT_LOOK: EmailLook = { design: 'classic', accentColor: '#141414' };
@@ -130,6 +134,14 @@ const DEFAULT_TEXTS: Record<Locale, Record<CustomerEmailKind, EmailTexts>> = {
       subject: 'A thank-you from {shop}: {offer}',
       body: 'Thank you for shopping with {shop}, {name}. Here is {offer} on your next order with code {code}{until}. Use it at checkout with this phone number.',
     },
+    WELCOME: {
+      subject: 'Welcome to {shop}',
+      body: 'Welcome, {name}. Your account is ready: your details fill in at checkout and you can follow every order from your account.',
+    },
+    PASSWORD_RESET: {
+      subject: 'Reset your {shop} password',
+      body: 'Hello {name}, we got a request to reset your password. Choose a new one with the button below. If it was not you, ignore this email: your password stays the same.',
+    },
   },
   sq: {
     ORDER_CONFIRMATION: {
@@ -152,6 +164,14 @@ const DEFAULT_TEXTS: Record<Locale, Record<CustomerEmailKind, EmailTexts>> = {
       subject: 'Një falënderim nga {shop}: {offer}',
       body: 'Faleminderit që blini te {shop}, {name}. Për porosinë e radhës keni {offer} me kodin {code}{until}. Përdoreni në pagesë me këtë numër telefoni.',
     },
+    WELCOME: {
+      subject: 'Mirë se vini te {shop}',
+      body: 'Mirë se vini, {name}. Llogaria juaj është gati: të dhënat plotësohen vetë në pagesë dhe çdo porosi e ndiqni nga llogaria.',
+    },
+    PASSWORD_RESET: {
+      subject: 'Ndryshoni fjalëkalimin te {shop}',
+      body: 'Përshëndetje {name}, morëm një kërkesë për të ndryshuar fjalëkalimin. Zgjidhni një të ri me butonin më poshtë. Nëse nuk ishit ju, injorojeni këtë email: fjalëkalimi mbetet i njëjtë.',
+    },
   },
 };
 
@@ -172,6 +192,9 @@ const COPY = {
     shopCta: 'Shop now',
     until: ', valid until {date}',
     off: '{v} off',
+    resetCta: 'Choose a new password',
+    resetNote: 'The link works for 1 hour and only once.',
+    accountCta: 'Start shopping',
   },
   sq: {
     subtotal: 'Nëntotali',
@@ -186,6 +209,9 @@ const COPY = {
     shopCta: 'Blini tani',
     until: ', i vlefshëm deri më {date}',
     off: '{v} zbritje',
+    resetCta: 'Zgjidhni fjalëkalim të ri',
+    resetNote: 'Lidhja vlen 1 orë dhe përdoret vetëm një herë.',
+    accountCta: 'Filloni blerjet',
   },
 } as const;
 
@@ -473,6 +499,53 @@ ${more > 0 ? `<p style="margin:0;font-size:13px;color:#77736b">and ${more} more.
     ...(more > 0 ? [`and ${more} more.`] : []),
     '',
     link,
+  ].join('\n');
+  return { subject, html, text };
+}
+
+export interface AccountDetails {
+  customerName: string;
+  locale: Locale;
+}
+
+/** Welcome and password reset emails. `resetToken` only for PASSWORD_RESET. */
+export function renderAccountEmail(
+  kind: 'WELCOME' | 'PASSWORD_RESET',
+  a: AccountDetails,
+  shopUrl: string,
+  opts: RenderOptions & { resetToken?: string } = {},
+): RenderedEmail {
+  const c = COPY[a.locale];
+  const base = `${shopUrl.replace(/\/$/, '')}${a.locale === 'sq' ? '/sq' : ''}`;
+  const texts = opts.texts ?? defaultTexts(kind, a.locale);
+  const vars = { name: a.customerName, shop: opts.shop?.name || 'Rosseti' };
+  const subject = fill(texts.subject, vars);
+  const body = fill(texts.body, vars);
+  const reset = kind === 'PASSWORD_RESET';
+  const link = reset
+    ? `${base}/reset-password?token=${encodeURIComponent(opts.resetToken ?? '')}`
+    : `${base}/shop`;
+  const cta = reset ? c.resetCta : c.accountCta;
+  const note = reset
+    ? `<p style="margin:16px 0 0;font-size:13px;color:#77736b">${escapeHtml(c.resetNote)}</p>`
+    : '';
+  const html = layout(
+    a.locale,
+    subject,
+    `${heading(subject)}
+${paragraph(body)}${button(link, cta, accentOf(opts))}${note}`,
+    opts,
+  );
+  const text = [
+    subject,
+    '',
+    body,
+    '',
+    `${cta}: ${link}`,
+    ...(reset ? ['', c.resetNote] : []),
+    '',
+    ...(opts.look?.footerNote ? [opts.look.footerNote] : []),
+    footerLine(a.locale, opts.shop),
   ].join('\n');
   return { subject, html, text };
 }

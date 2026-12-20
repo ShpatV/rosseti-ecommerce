@@ -107,7 +107,15 @@ describe('email builder', () => {
       footerNote: null,
       disabled: [],
     });
-    expect(res.body.templates).toHaveLength(10);
+    expect(res.body.templates).toHaveLength(14);
+    expect(res.body.templates).toContainEqual({
+      kind: 'PASSWORD_RESET',
+      locale: 'en',
+      subject: 'Reset your {shop} password',
+      body: expect.stringContaining('{name}'),
+      custom: false,
+      placeholders: ['name', 'shop'],
+    });
     expect(res.body.templates).toContainEqual({
       kind: 'ORDER_SHIPPED',
       locale: 'sq',

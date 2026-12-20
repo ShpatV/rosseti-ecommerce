@@ -87,3 +87,11 @@ export class PaymentMethodUnavailableError extends AppError {
     super('This payment method is not available right now');
   }
 }
+
+export class InvalidResetLinkError extends AppError {
+  readonly statusCode = 400;
+  readonly code = 'INVALID_RESET_LINK';
+  constructor() {
+    super('This reset link is invalid or has expired. Ask for a new one.');
+  }
+}

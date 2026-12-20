@@ -26,6 +26,7 @@ export class CustomersRepository {
         email: input.email,
         name: input.name,
         phone: input.phone ?? null,
+        locale: input.locale ?? 'en',
         passwordHash,
         lastLoginAt: new Date(), // registering starts a session
       },
@@ -107,6 +108,40 @@ export class CustomersRepository {
           },
         },
       },
+    });
+  }
+
+  /** Cancels any open links for the customer, then stores the new one's hash. */
+  async createResetToken(
+    tx: TransactionClient,
+    customerId: string,
+    tokenHash: string,
+    expiresAt: Date,
+  ) {
+    await tx.passwordResetToken.updateMany({
+      where: { customerId, usedAt: null },
+      data: { usedAt: new Date() },
+    });
+    await tx.passwordResetToken.create({ data: { customerId, tokenHash, expiresAt } });
+  }
+
+  /** Marks a live token used; returns its customer, or null if invalid/used/expired. */
+  async consumeResetToken(tx: TransactionClient, tokenHash: string) {
+    const rows = await tx.$queryRaw<{ customerId: string }[]>`
+      UPDATE "PasswordResetToken" SET "usedAt" = now()
+      WHERE "tokenHash" = ${tokenHash} AND "usedAt" IS NULL AND "expiresAt" > now()
+      RETURNING "customerId"`;
+    return rows[0]?.customerId ?? null;
+  }
+
+  async setPassword(tx: TransactionClient, id: string, passwordHash: string) {
+    await tx.customer.update({
+      where: { id },
+      data: { passwordHash, failedLogins: 0, lockedUntil: null, lastLoginAt: new Date() },
+    });
+    await tx.passwordResetToken.updateMany({
+      where: { customerId: id, usedAt: null },
+      data: { usedAt: new Date() },
     });
   }
 }

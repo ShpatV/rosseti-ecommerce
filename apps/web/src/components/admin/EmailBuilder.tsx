@@ -18,7 +18,12 @@ const KIND_LABELS: Record<CustomerEmailKind, string> = {
   ORDER_DELIVERED: 'Order delivered',
   ORDER_CANCELLED: 'Order cancelled',
   LOYALTY_REWARD: 'Loyalty code',
+  WELCOME: 'Welcome',
+  PASSWORD_RESET: 'Password reset',
 };
+
+/** Emails that cannot be switched off: a code the admin sends by hand, and reset links. */
+const ALWAYS_ON: CustomerEmailKind[] = ['LOYALTY_REWARD', 'PASSWORD_RESET'];
 
 const DESIGNS: { id: EmailDesign; label: string; hint: string }[] = [
   { id: 'classic', label: 'Classic', hint: 'Warm paper background, framed card' },
@@ -259,12 +264,12 @@ export function EmailBuilder() {
                 {(Object.keys(KIND_LABELS) as CustomerEmailKind[]).map((k) => (
                   <option key={k} value={k}>
                     {KIND_LABELS[k]}
-                    {look.disabled.includes(k) && k !== 'LOYALTY_REWARD' ? ' (off)' : ''}
+                    {look.disabled.includes(k) && !ALWAYS_ON.includes(k) ? ' (off)' : ''}
                   </option>
                 ))}
               </select>
             </div>
-            {kind !== 'LOYALTY_REWARD' && (
+            {!ALWAYS_ON.includes(kind) && (
               <label className={styles.checkbox}>
                 <input
                   type="checkbox"
@@ -282,7 +287,7 @@ export function EmailBuilder() {
               </label>
             )}
           </div>
-          {kind !== 'LOYALTY_REWARD' && !enabled && (
+          {!ALWAYS_ON.includes(kind) && !enabled && (
             <p className={styles.muted}>
               Switched off: customers won&apos;t get this email. Save the look to apply.
             </p>
