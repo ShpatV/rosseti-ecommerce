@@ -198,3 +198,43 @@ h3 {
     clip-path: inset(0 50% 0 50%);
   }
 }
+
+/* Editorial serif headline, used for page titles across the shop. */
+.display {
+  margin: var(--space-2) 0;
+  font-family: var(--font-serif);
+  font-size: clamp(2.25rem, 4.5vw, 3.25rem);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+/* 404 and error pages. */
+.status-page {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  padding-block: var(--space-24);
+  text-align: center;
+}
+.status-mark {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(5rem, 16vw, 10rem);
+  font-style: italic;
+  line-height: 0.9;
+  color: var(--color-accent);
+}
+.status-text {
+  max-width: 44ch;
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+.status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}

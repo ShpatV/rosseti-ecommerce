@@ -30,7 +30,7 @@
 }
 
 .tab[aria-selected='true'] {
-  border-bottom-color: var(--color-ink);
+  border-bottom-color: var(--color-accent);
   color: var(--color-ink);
 }
 

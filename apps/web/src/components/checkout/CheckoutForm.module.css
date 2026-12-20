@@ -98,13 +98,21 @@
   cursor: pointer;
 }
 
+.option {
+  transition:
+    border-color 350ms var(--ease-silk),
+    box-shadow 350ms var(--ease-silk),
+    background 350ms var(--ease-silk);
+}
 .option:has(input:checked) {
-  border-color: var(--color-ink);
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface));
+  box-shadow: inset 3px 0 0 var(--color-accent);
 }
 
 .option input {
   margin-top: 0.2rem;
-  accent-color: var(--color-ink);
+  accent-color: var(--color-primary);
 }
 
 .option > span {

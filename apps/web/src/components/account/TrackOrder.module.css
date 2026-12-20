@@ -30,7 +30,7 @@
 }
 .steps li[data-state='done']::before,
 .steps li[data-state='current']::before {
-  background: var(--color-ink);
+  background: var(--color-accent);
 }
 .steps li[data-state='current'] {
   color: var(--color-ink);
