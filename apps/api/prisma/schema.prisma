@@ -300,6 +300,10 @@ model StoreSettings {
   freeDeliveryFromCents Int
   /// Orders (not cancelled) a customer needs before the admin is told to reward them.
   loyaltyMinOrders      Int      @default(3)
+  /// Variants at or below this many units show "only a few left" and count as low stock.
+  lowStockThreshold     Int      @default(3)
+  codEnabled            Boolean  @default(true)
+  cardOnDeliveryEnabled Boolean  @default(true)
   /// Shop details for emails, invoices and the storefront (validated by shopProfileSchema).
   shopProfile           Json?
   /// Email look: design, accent colour, footer note, switched-off emails (emailLookSchema).

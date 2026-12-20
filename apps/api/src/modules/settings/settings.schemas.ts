@@ -11,6 +11,10 @@ export const updateSettingsSchema = z.strictObject({
   freeDeliveryFromCents: z.number().int().min(0).max(MAX_FREE_DELIVERY_FROM_CENTS),
   /** Orders a customer needs before the admin is told to reward them. */
   loyaltyMinOrders: z.number().int().min(1).max(100).optional(),
+  /** Units at or below which a size shows "only a few left". */
+  lowStockThreshold: z.number().int().min(1).max(50).optional(),
+  codEnabled: z.boolean().optional(),
+  cardOnDeliveryEnabled: z.boolean().optional(),
 });
 export type UpdateSettingsInput = z.infer<typeof updateSettingsSchema>;
 
@@ -18,7 +22,25 @@ export interface Settings {
   deliveryFeeCents: number;
   freeDeliveryFromCents: number;
   loyaltyMinOrders: number;
+  lowStockThreshold: number;
+  codEnabled: boolean;
+  cardOnDeliveryEnabled: boolean;
 }
+
+export const DEFAULT_LOW_STOCK_THRESHOLD = 3;
+
+/** Defaults for the settings row, from env where the env has a value. */
+export const settingsDefaults = (env: {
+  DELIVERY_FEE_CENTS: number;
+  FREE_DELIVERY_FROM_CENTS: number;
+}): Settings => ({
+  deliveryFeeCents: env.DELIVERY_FEE_CENTS,
+  freeDeliveryFromCents: env.FREE_DELIVERY_FROM_CENTS,
+  loyaltyMinOrders: DEFAULT_LOYALTY_MIN_ORDERS,
+  lowStockThreshold: DEFAULT_LOW_STOCK_THRESHOLD,
+  codEnabled: true,
+  cardOnDeliveryEnabled: true,
+});
 
 export interface StoreSettings extends Settings {
   /** null while the env defaults are in use. */

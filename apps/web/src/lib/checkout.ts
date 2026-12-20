@@ -66,6 +66,12 @@ export type FieldError = 'required' | 'phone' | 'email';
 const toItems = (cart: Cart) =>
   cart.lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity }));
 
+/** Delivery prices and the payment methods offered right now (CDN-cached). */
+export const checkoutOptions = () =>
+  api<{ feeCents: number; freeFromCents: number; paymentMethods: PaymentMethod[] }>(
+    '/v1/settings/checkout',
+  );
+
 export const quoteCart = (cart: Cart, code?: string | null) =>
   api<Quote>('/v1/cart/quote', {
     method: 'POST',

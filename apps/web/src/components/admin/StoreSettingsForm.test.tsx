@@ -9,6 +9,9 @@ const saved = {
   deliveryFeeCents: 200,
   freeDeliveryFromCents: 5000,
   loyaltyMinOrders: 3,
+  lowStockThreshold: 3,
+  codEnabled: true,
+  cardOnDeliveryEnabled: true,
   updatedAt: null,
 };
 
@@ -50,6 +53,9 @@ describe('StoreSettingsForm', () => {
       deliveryFeeCents: 350,
       freeDeliveryFromCents: 0,
       loyaltyMinOrders: 3,
+      lowStockThreshold: 3,
+      codEnabled: true,
+      cardOnDeliveryEnabled: true,
     });
     expect(await screen.findByRole('status')).toHaveTextContent('Saved');
   });
@@ -69,6 +75,39 @@ describe('StoreSettingsForm', () => {
 
     const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT');
     expect(JSON.parse(String(put![1]!.body)).loyaltyMinOrders).toBe(5);
+  });
+
+  it('switches a payment method off and changes the low-stock level', async () => {
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) =>
+      init?.method === 'PUT' ? reply({ ...saved, ...JSON.parse(String(init.body)) }) : reply(saved),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    render(<StoreSettingsForm />);
+    await userEvent.click(await screen.findByLabelText('Card on delivery'));
+    await userEvent.clear(screen.getByLabelText('Low-stock level (units)'));
+    await userEvent.type(screen.getByLabelText('Low-stock level (units)'), '5');
+    await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+
+    const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT');
+    expect(JSON.parse(String(put![1]!.body))).toEqual(
+      expect.objectContaining({
+        cardOnDeliveryEnabled: false,
+        codEnabled: true,
+        lowStockThreshold: 5,
+      }),
+    );
+  });
+
+  it('keeps at least one payment method on', async () => {
+    const fetchMock = vi.fn(() => reply(saved));
+    vi.stubGlobal('fetch', fetchMock);
+    render(<StoreSettingsForm />);
+    await userEvent.click(await screen.findByLabelText('Card on delivery'));
+    await userEvent.click(screen.getByLabelText('Cash on delivery'));
+    await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('at least one payment method');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('rejects an amount that is not in euros without calling the API', async () => {

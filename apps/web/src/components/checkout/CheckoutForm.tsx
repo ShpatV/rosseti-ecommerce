@@ -13,10 +13,12 @@ import { ApiError } from '@/lib/api';
 import {
   KOSOVO_CITIES,
   LAST_ORDER_KEY,
+  checkoutOptions,
   placeOrder,
   validateCheckoutForm,
   type CheckoutFormValues,
   type FieldError,
+  type PaymentMethod,
 } from '@/lib/checkout';
 import { formatPrice } from '@/lib/money';
 import { promoErrorText } from '@/components/cart/PromoCodeField';
@@ -49,6 +51,27 @@ export function CheckoutForm() {
   const [submitting, setSubmitting] = useState(false);
   const idempotencyKey = useRef<string>(crypto.randomUUID());
   const [signedIn, setSignedIn] = useState<boolean>();
+  const [methods, setMethods] = useState<PaymentMethod[]>(['COD', 'CARD_POS']);
+
+  // Only the payment methods the shop offers right now.
+  useEffect(() => {
+    let live = true;
+    checkoutOptions()
+      .then((o) => {
+        const offered = Array.isArray(o?.paymentMethods)
+          ? o.paymentMethods.filter((m): m is PaymentMethod => m === 'COD' || m === 'CARD_POS')
+          : [];
+        if (!live || !offered.length) return;
+        setMethods(offered);
+        setValues((v) =>
+          offered.includes(v.paymentMethod) ? v : { ...v, paymentMethod: offered[0]! },
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
 
   // A signed-in shopper gets their saved details; anything already typed wins.
   useEffect(() => {
@@ -132,6 +155,8 @@ export function CheckoutForm() {
         });
       } else if (err instanceof ApiError && err.code === 'PROMOTION_INVALID') {
         setFailure({ message: promoErrorText(t, String(err.details.reason ?? 'NOT_FOUND')) });
+      } else if (err instanceof ApiError && err.code === 'PAYMENT_METHOD_UNAVAILABLE') {
+        setFailure({ message: t.checkout.methodUnavailable });
       } else if (err instanceof ApiError && err.status === 429) {
         setFailure({ message: t.checkout.tooMany });
       } else if (err instanceof ApiError) {
@@ -223,21 +248,23 @@ export function CheckoutForm() {
               ['COD', t.checkout.cod, t.checkout.codHint],
               ['CARD_POS', t.checkout.card, t.checkout.cardHint],
             ] as const
-          ).map(([value, label, hint]) => (
-            <label key={value} className={styles.option}>
-              <input
-                type="radio"
-                name="paymentMethod"
-                value={value}
-                checked={values.paymentMethod === value}
-                onChange={() => set('paymentMethod', value)}
-              />
-              <span>
-                <span className={styles.optionLabel}>{label}</span>
-                <span className={styles.hint}>{hint}</span>
-              </span>
-            </label>
-          ))}
+          )
+            .filter(([value]) => methods.includes(value))
+            .map(([value, label, hint]) => (
+              <label key={value} className={styles.option}>
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  value={value}
+                  checked={values.paymentMethod === value}
+                  onChange={() => set('paymentMethod', value)}
+                />
+                <span>
+                  <span className={styles.optionLabel}>{label}</span>
+                  <span className={styles.hint}>{hint}</span>
+                </span>
+              </label>
+            ))}
         </fieldset>
       </div>
 

@@ -98,6 +98,8 @@ export const sq: Dictionary = {
     paymentNote: 'Paguani me para ose me kartelë kur t’ju vijë porosia.',
   },
   checkout: {
+    methodUnavailable:
+      'Kjo mënyrë pagese nuk është në dispozicion tani. Ju lutem zgjidhni një tjetër.',
     haveAccount: 'Keni llogari?',
     details: 'Të dhënat tuaja',
     fullName: 'Emri dhe mbiemri',

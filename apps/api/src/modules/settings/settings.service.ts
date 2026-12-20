@@ -1,7 +1,8 @@
 import type { PrismaClient } from '../../db/client.js';
 import type { AuditRepository } from '../audit/audit.repository.js';
 import type { Actor } from '../admin/admin-catalog.service.js';
-import type { DeliveryPolicy } from '../orders/orders.schemas.js';
+import { BadRequestError } from '../../lib/errors.js';
+import type { DeliveryPolicy, PaymentMethod } from '../orders/orders.schemas.js';
 import type { SettingsRepository } from './settings.repository.js';
 import {
   shopProfileSchema,
@@ -35,6 +36,28 @@ export class SettingsService {
     return row ?? { ...this.defaults, updatedAt: null };
   }
 
+  async paymentMethods(): Promise<PaymentMethod[]> {
+    const s = await this.get();
+    return [
+      ...(s.codEnabled ? (['COD'] as const) : []),
+      ...(s.cardOnDeliveryEnabled ? (['CARD_POS'] as const) : []),
+    ];
+  }
+
+  async lowStockThreshold(): Promise<number> {
+    return (await this.get()).lowStockThreshold;
+  }
+
+  /** What the checkout page needs, in one cacheable read. */
+  async checkout() {
+    const s = await this.get();
+    return {
+      feeCents: s.deliveryFeeCents,
+      freeFromCents: s.freeDeliveryFromCents,
+      paymentMethods: await this.paymentMethods(),
+    };
+  }
+
   async delivery(): Promise<DeliveryPolicy> {
     const s = await this.get();
     return { feeCents: s.deliveryFeeCents, freeFromCents: s.freeDeliveryFromCents };
@@ -44,6 +67,9 @@ export class SettingsService {
     return this.prisma.$transaction(async (tx) => {
       const current = (await this.repo.findForUpdate(tx)) ?? this.defaults;
       const next: Settings = { ...current, ...input };
+      if (!next.codEnabled && !next.cardOnDeliveryEnabled) {
+        throw new BadRequestError('Keep at least one payment method switched on.');
+      }
       const saved = await this.repo.save(tx, next);
       const keys = Object.keys(input) as (keyof Settings)[];
       await this.audit.record(tx, {

@@ -4,16 +4,21 @@ import type { Locale } from '@/i18n/config';
 import { translator } from '@/i18n/server';
 import { Wordmark } from '@/components/brand/Wordmark';
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher';
+import { telLink, type PublicShopProfile } from '@/lib/shop';
 import styles from './SiteFooter.module.css';
 
 export function SiteFooter({
   categories,
   locale,
+  shop,
 }: {
   categories: CategoryNode[];
   locale?: Locale;
+  /** From Admin > Settings > Shop details; built-in details when not saved. */
+  shop?: PublicShopProfile | null;
 }) {
   const { t, href } = translator(locale);
+  const instagram = shop ? shop.instagram : 'https://www.instagram.com/rosseti.ks/';
   return (
     <footer className={styles.footer}>
       <div className={styles.inner}>
@@ -33,16 +38,25 @@ export function SiteFooter({
         </nav>
         <div className={styles.col}>
           <h2>{t.footer.store}</h2>
-          <p>Albi Mall, Kati III</p>
-          <p>{t.footer.city}</p>
+          <p>{shop?.address || 'Albi Mall, Kati III'}</p>
+          <p>{shop?.city || t.footer.city}</p>
+          {shop?.phone && <a href={telLink(shop.phone)}>{shop.phone}</a>}
+          {shop?.email && <a href={`mailto:${shop.email}`}>{shop.email}</a>}
         </div>
         <div className={styles.col}>
           <h2>{t.footer.deliveryPayment}</h2>
           <p>{t.footer.cash}</p>
           <p>{t.footer.card}</p>
-          <a href="https://www.instagram.com/rosseti.ks/" target="_blank" rel="noopener noreferrer">
-            Instagram @rosseti.ks
-          </a>
+          {instagram && (
+            <a href={instagram} target="_blank" rel="noopener noreferrer">
+              Instagram
+            </a>
+          )}
+          {shop?.facebook && (
+            <a href={shop.facebook} target="_blank" rel="noopener noreferrer">
+              Facebook
+            </a>
+          )}
         </div>
       </div>
       <div className={styles.legal}>

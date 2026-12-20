@@ -182,6 +182,7 @@ describe('CheckoutForm', () => {
     const fetch = vi.fn((url: string, _init?: RequestInit) => {
       if (url.endsWith('/quote')) return json(quote);
       if (url.endsWith('/auth/session')) return json({ customer: null });
+      if (url.endsWith('/settings/checkout')) return json({ paymentMethods: ['COD', 'CARD_POS'] });
       attempts += 1;
       return attempts === 1 ? Promise.reject(new TypeError('network')) : json(order, 201);
     });
@@ -251,5 +252,41 @@ describe('CheckoutForm', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/fully used/i);
     const [, init] = fetch.mock.calls.find(([u]) => String(u).endsWith('/orders'))!;
     expect(JSON.parse(String(init!.body)).code).toBe('FIRST3');
+  });
+
+  it('offers only the payment methods the shop has switched on', async () => {
+    seed();
+    const fetch = vi.fn((url: string, _init?: RequestInit) =>
+      url.endsWith('/quote')
+        ? json(quote)
+        : url.endsWith('/settings/checkout')
+          ? json({ feeCents: 0, freeFromCents: 0, paymentMethods: ['CARD_POS'] })
+          : json(order, 201),
+    );
+    vi.stubGlobal('fetch', fetch);
+    renderForm();
+
+    expect(await screen.findByRole('radio', { name: /card on delivery/i })).toBeChecked();
+    expect(screen.queryByRole('radio', { name: /cash on delivery/i })).not.toBeInTheDocument();
+  });
+
+  it('explains when a payment method was switched off meanwhile', async () => {
+    seed();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, _init?: RequestInit) =>
+        url.endsWith('/quote')
+          ? json(quote)
+          : url.endsWith('/orders')
+            ? json({ code: 'PAYMENT_METHOD_UNAVAILABLE', message: 'x' }, 422)
+            : json({}),
+      ),
+    );
+    renderForm();
+    expect(await screen.findByText('200,00 €', { selector: 'strong' })).toBeInTheDocument();
+    await fillForm();
+    await userEvent.click(screen.getByRole('button', { name: /place order/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/not available right now/i);
   });
 });

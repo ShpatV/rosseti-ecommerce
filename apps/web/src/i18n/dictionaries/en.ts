@@ -96,6 +96,7 @@ export const en = {
     paymentNote: 'Pay in cash or by card when your order arrives.',
   },
   checkout: {
+    methodUnavailable: 'This payment method is not available right now. Please choose another.',
     haveAccount: 'Have an account?',
     details: 'Your details',
     fullName: 'Full name',

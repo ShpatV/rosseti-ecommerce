@@ -133,7 +133,7 @@ export class AdminOrdersRepository {
     });
   }
 
-  async listInventory(q: ListInventoryQuery) {
+  async listInventory(q: ListInventoryQuery, lowStockAt = LOW_STOCK_THRESHOLD) {
     const base: Prisma.ProductVariantWhereInput = {
       product: { status: { not: 'ARCHIVED' } },
       ...(q.q
@@ -146,7 +146,7 @@ export class AdminOrdersRepository {
         : {}),
     };
     const low: Prisma.ProductVariantWhereInput = {
-      stockQty: { gt: 0, lte: LOW_STOCK_THRESHOLD },
+      stockQty: { gt: 0, lte: lowStockAt },
     };
     const out: Prisma.ProductVariantWhereInput = { stockQty: 0 };
     const where =
