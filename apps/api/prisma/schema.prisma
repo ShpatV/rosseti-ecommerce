@@ -32,6 +32,16 @@ enum PaymentMethod {
   CARD_POS
 }
 
+/// Money side of an order, tracked apart from its delivery progress.
+enum PaymentStatus {
+  AWAITING // nothing collected yet
+  ATTEMPTING // card being processed (terminal or, later, online)
+  FAILED // declined, bank error, refused at the door
+  PAID
+  REFUNDED
+  CANCELLED // order cancelled before any money was taken
+}
+
 model Category {
   id        String     @id @default(uuid()) @db.Uuid
   slug      String     @unique
@@ -173,11 +183,39 @@ model Order {
   /// Set once, when the first invoice for the order is issued (invoice_number_seq).
   invoiceNumber   Int?      @unique
   invoiceIssuedAt DateTime?
+  paymentStatus   PaymentStatus  @default(AWAITING)
+  paidAt          DateTime?
+  payments        PaymentAttempt[]
 
   @@index([status, createdAt])
   @@index([customerId, createdAt(sort: Desc)])
   @@index([customerPhoneKey, createdAt])
   @@index([promotionId])
+  @@index([paymentStatus, createdAt])
+}
+
+/// Every payment event on an order: staff records at the door, or provider webhooks later.
+model PaymentAttempt {
+  id          String        @id @default(uuid()) @db.Uuid
+  orderId     String        @db.Uuid
+  order       Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status      PaymentStatus
+  /// COD, CARD_POS, or CARD_ONLINE for a future payment provider.
+  method      String
+  amountCents Int
+  reason      String?
+  /// Terminal slip, provider payment id, etc.
+  reference   String?
+  /// Set for provider events; (provider, eventId) makes webhooks idempotent.
+  provider    String?
+  eventId     String?
+  /// Staff member who recorded it (null for provider events).
+  actorId     String?       @db.Uuid
+  createdAt   DateTime      @default(now())
+
+  @@unique([provider, eventId])
+  @@index([orderId, createdAt])
+  @@index([status, createdAt])
 }
 
 model OrderItem {

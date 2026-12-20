@@ -29,6 +29,7 @@ export interface AlertFeed {
     }[];
   };
   loyalty: { suggested: number };
+  payments: { failed: number; stuck: number };
 }
 
 export interface AlertSettings {
@@ -95,6 +96,21 @@ export interface AdminCategory {
 export type OrderStatus =
   'PENDING_PAYMENT' | 'CONFIRMED' | 'PAID' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
 
+export type PaymentStatus =
+  'AWAITING' | 'ATTEMPTING' | 'FAILED' | 'PAID' | 'REFUNDED' | 'CANCELLED';
+
+export interface PaymentRecord {
+  id: string;
+  status: PaymentStatus;
+  method: 'COD' | 'CARD_POS' | 'CARD_ONLINE';
+  amountCents: number;
+  reason: string | null;
+  reference: string | null;
+  provider: string | null;
+  actor: string | null;
+  createdAt: string;
+}
+
 export interface AdminOrderSummary {
   id: string;
   orderNumber: string;
@@ -106,6 +122,7 @@ export interface AdminOrderSummary {
   shippingCity: string;
   itemCount: number;
   createdAt: string;
+  paymentStatus: PaymentStatus;
 }
 
 export interface AdminOrder {
@@ -135,6 +152,9 @@ export interface AdminOrder {
     quantity: number;
     unitPriceCents: number;
   }[];
+  paymentStatus: PaymentStatus;
+  paidAt: string | null;
+  payments: PaymentRecord[];
   nextStatuses: OrderStatus[];
   history: {
     from: OrderStatus | null;
@@ -415,10 +435,21 @@ export const adminApi = {
     ),
 
   listOrders: (params: URLSearchParams) =>
-    api<Paged<AdminOrderSummary> & { counts: Record<OrderStatus, number> }>(
-      `/v1/admin/orders?${params}`,
-      { cache: 'no-store' },
-    ),
+    api<
+      Paged<AdminOrderSummary> & {
+        counts: Record<OrderStatus, number>;
+        paymentCounts: Record<PaymentStatus, number>;
+      }
+    >(`/v1/admin/orders?${params}`, { cache: 'no-store' }),
+  recordPayment: (
+    id: string,
+    body: {
+      status: 'ATTEMPTING' | 'FAILED' | 'PAID' | 'REFUNDED';
+      amountCents?: number;
+      reason?: string;
+      reference?: string;
+    },
+  ) => api<AdminOrder>(`/v1/admin/orders/${id}/payments`, json('POST', body)),
   getOrder: (id: string) => api<AdminOrder>(`/v1/admin/orders/${id}`, { cache: 'no-store' }),
   changeOrderStatus: (id: string, status: OrderStatus, note?: string) =>
     api<AdminOrder>(

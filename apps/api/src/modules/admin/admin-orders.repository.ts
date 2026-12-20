@@ -11,6 +11,8 @@ const orderDetail = {
   number: true,
   status: true,
   paymentMethod: true,
+  paymentStatus: true,
+  paidAt: true,
   subtotalCents: true,
   discountCents: true,
   deliveryCents: true,
@@ -69,7 +71,7 @@ export class AdminOrdersRepository {
     page: number,
     pageSize: number,
   ) {
-    const [rows, total, grouped] = await Promise.all([
+    const [rows, total, grouped, paymentGrouped] = await Promise.all([
       tx.order.findMany({
         where,
         orderBy: [{ createdAt: 'desc' }, { number: 'desc' }],
@@ -80,6 +82,7 @@ export class AdminOrdersRepository {
           number: true,
           status: true,
           paymentMethod: true,
+          paymentStatus: true,
           totalCents: true,
           customerName: true,
           customerPhone: true,
@@ -90,8 +93,9 @@ export class AdminOrdersRepository {
       }),
       tx.order.count({ where }),
       tx.order.groupBy({ by: ['status'], _count: { _all: true } }),
+      tx.order.groupBy({ by: ['paymentStatus'], _count: { _all: true } }),
     ]);
-    return { rows, total, grouped };
+    return { rows, total, grouped, paymentGrouped };
   }
 
   findOrder(tx: TransactionClient, id: string) {

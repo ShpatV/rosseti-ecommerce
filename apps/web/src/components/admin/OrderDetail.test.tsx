@@ -32,6 +32,9 @@ const order = (over = {}) => ({
   ],
   nextStatuses: ['SHIPPED', 'CANCELLED'],
   history: [],
+  paymentStatus: 'AWAITING',
+  paidAt: null,
+  payments: [],
   ...over,
 });
 

@@ -1,3 +1,4 @@
+import { PAYMENT_STATUSES } from '../payments/payments.schemas.js';
 import { z } from 'zod';
 
 export const ORDER_STATUSES = [
@@ -35,6 +36,7 @@ export const listOrdersSchema = z.strictObject({
   q: z.string().trim().max(100).optional(),
   status: z.enum(ORDER_STATUSES).optional(),
   group: z.enum(['open', 'shipped', 'delivered', 'cancelled']).optional(),
+  payment: z.enum(PAYMENT_STATUSES).optional(),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
 });

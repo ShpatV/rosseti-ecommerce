@@ -16,6 +16,8 @@ import { LoyaltyRepository } from './modules/loyalty/loyalty.repository.js';
 import { StockAlertsRepository } from './modules/stock-alerts/stock-alerts.repository.js';
 import { stockAlertRoutes } from './modules/stock-alerts/stock-alerts.routes.js';
 import { StockAlertsService } from './modules/stock-alerts/stock-alerts.service.js';
+import { PaymentsRepository } from './modules/payments/payments.repository.js';
+import { PaymentsService } from './modules/payments/payments.service.js';
 import { AlertsRepository } from './modules/alerts/alerts.repository.js';
 import { adminAlertRoutes } from './modules/alerts/alerts.routes.js';
 import { AlertsService } from './modules/alerts/alerts.service.js';
@@ -111,6 +113,7 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
   const catalog = new CatalogService(new CatalogRepository(prisma), settings);
   const auth = new AuthService(new StaffRepository(prisma));
   const requireStaff = makeRequireStaff(app, auth);
+  const payments = new PaymentsService(prisma, new PaymentsRepository(), new AuditRepository());
   const stockAlerts = new StockAlertsService(prisma, new StockAlertsRepository(), jobs);
   const adminCatalog = new AdminCatalogService(
     prisma,
@@ -128,6 +131,7 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
     promotions,
     settings,
     stockAlerts,
+    payments,
   );
   const banners = new BannersService(prisma, new BannersRepository(prisma), new AuditRepository());
 
@@ -169,7 +173,13 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
   );
   await app.register(
     adminAlertRoutes(
-      new AlertsService(prisma, new AlertsRepository(), new LoyaltyRepository(), settings),
+      new AlertsService(
+        prisma,
+        new AlertsRepository(),
+        new LoyaltyRepository(),
+        settings,
+        new PaymentsRepository(),
+      ),
       requireStaff,
     ),
     { prefix: '/v1/admin' },

@@ -15,6 +15,7 @@ const page = {
       shippingCity: 'Prizren',
       itemCount: 2,
       createdAt: '2026-12-19T10:00:00.000Z',
+      paymentStatus: 'FAILED',
     },
   ],
   total: 1,
@@ -28,6 +29,7 @@ const page = {
     DELIVERED: 5,
     CANCELLED: 0,
   },
+  paymentCounts: { AWAITING: 6, ATTEMPTING: 0, FAILED: 1, PAID: 4, REFUNDED: 0, CANCELLED: 0 },
 };
 
 describe('OrderList', () => {
@@ -59,5 +61,20 @@ describe('OrderList', () => {
 
     await userEvent.type(screen.getByRole('searchbox'), 'besnik');
     await waitFor(() => expect(String(fetch.mock.calls.at(-1)?.[0])).toContain('q=besnik'));
+  });
+
+  it('shows the payment status and filters by it, starting from the link', async () => {
+    render(<OrderList initialPayment="FAILED" />);
+    await screen.findByRole('link', { name: 'RKS-10002' });
+    expect(String(fetch.mock.calls[0]?.[0])).toContain('payment=FAILED');
+    expect(screen.getByText('Payment failed')).toBeInTheDocument();
+
+    const select = screen.getByLabelText('Payment');
+    expect(select).toHaveValue('FAILED');
+    expect(screen.getByRole('option', { name: 'Awaiting payment (6)' })).toBeInTheDocument();
+    await userEvent.selectOptions(select, 'PAID');
+    await waitFor(() => expect(String(fetch.mock.calls.at(-1)?.[0])).toContain('payment=PAID'));
+    await userEvent.selectOptions(select, '');
+    await waitFor(() => expect(String(fetch.mock.calls.at(-1)?.[0])).not.toContain('payment='));
   });
 });

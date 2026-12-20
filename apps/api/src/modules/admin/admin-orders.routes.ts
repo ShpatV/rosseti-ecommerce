@@ -1,3 +1,4 @@
+import { recordPaymentSchema } from '../payments/payments.schemas.js';
 import type { FastifyPluginAsync } from 'fastify';
 import type { RequireStaff } from '../auth/guards.js';
 import { idParams } from './admin-catalog.schemas.js';
@@ -29,6 +30,14 @@ export const adminOrdersRoutes =
       const { status, note } = changeStatusSchema.parse(req.body);
       return orders.changeStatus(req.staff!, idParams.parse(req.params).id, status, note);
     });
+
+    app.post('/orders/:id/payments', anyStaff, async (req) =>
+      orders.recordPayment(
+        req.staff!,
+        idParams.parse(req.params).id,
+        recordPaymentSchema.parse(req.body),
+      ),
+    );
 
     app.get('/inventory', anyStaff, async (req) =>
       orders.listInventory(listInventorySchema.parse(req.query), req.staff!),
