@@ -1,10 +1,10 @@
-import { PageIntro } from '@/components/layout/PageIntro';
+import { AdminHeader } from '@/components/admin/AdminHeader';
 import { PromotionManager } from '@/components/admin/PromotionManager';
 
 export default function AdminPromotionsPage() {
   return (
     <>
-      <PageIntro eyebrow="Admin" title="Discount codes" />
+      <AdminHeader title="Discount codes" />
       <PromotionManager />
     </>
   );

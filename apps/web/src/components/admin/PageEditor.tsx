@@ -6,6 +6,7 @@ import { ApiError } from '@/lib/api';
 import { adminApi, type AdminInfoPage } from '@/lib/admin-api';
 import { InfoText } from '@/components/info/InfoText';
 import styles from './admin.module.css';
+import { DetailSkeleton } from './TableSkeleton';
 
 type Lang = 'En' | 'Sq';
 const LANGS: [Lang, string][] = [
@@ -47,7 +48,7 @@ export function PageEditor({ slug }: { slug: string }) {
       </p>
     );
   }
-  if (!page || !draft) return <p className={styles.muted}>Loading…</p>;
+  if (!page || !draft) return <DetailSkeleton />;
 
   const set = (patch: Partial<AdminInfoPage>) => {
     setDraft({ ...draft, ...patch });

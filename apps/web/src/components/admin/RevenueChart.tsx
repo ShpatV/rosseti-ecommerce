@@ -55,6 +55,12 @@ export function RevenueChart({ days }: { days: Day[] }) {
         viewBox={`0 0 ${width} ${HEIGHT}`}
         onPointerLeave={() => setHover(undefined)}
       >
+        <defs>
+          <linearGradient id="revenue-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#8a6642" />
+            <stop offset="100%" stopColor="#c9a37c" stopOpacity="0.85" />
+          </linearGradient>
+        </defs>
         {ticks.map((t) => (
           <g key={t}>
             <line
@@ -77,6 +83,7 @@ export function RevenueChart({ days }: { days: Day[] }) {
               <path
                 d={columnPath(cx - barW / 2, PAD.top + plotH - h, barW, h)}
                 className={hover === i ? `${styles.bar} ${styles.barActive}` : styles.bar}
+                style={{ '--i': i } as React.CSSProperties}
               />
               {i % labelEvery === 0 && (
                 <text x={cx} y={HEIGHT - 8} className={styles.tick} textAnchor="middle">
@@ -96,6 +103,11 @@ export function RevenueChart({ days }: { days: Day[] }) {
           );
         })}
       </svg>
+      {total === 0 && (
+        <div className={styles.empty}>
+          <span>No sales in this period yet</span>
+        </div>
+      )}
       {hovered && hover !== undefined && (
         <div
           className={styles.tooltip}

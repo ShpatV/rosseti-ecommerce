@@ -55,6 +55,8 @@ export function FilterPanel({
 
   const go = (next: CatalogFilters) => {
     const qs = toSearchParams(next).toString();
+    // Same URL: nothing to load, and a progress bar would wait for a change that never comes.
+    if (qs === toSearchParams(filters).toString()) return;
     startNavigationProgress();
     startTransition(() => router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false }));
   };
@@ -389,9 +391,12 @@ function PriceRange(props: {
     const n = Number(v.replace(',', '.'));
     return v.trim() && Number.isFinite(n) && n > 0 ? Math.round(n * 100) : undefined;
   };
-  const apply = () => {
-    let lo = cents(min);
-    let hi = cents(max);
+  // Read the boxes themselves: text typed before the page became interactive
+  // is in the DOM but never reached React state.
+  const apply = (form: HTMLFormElement) => {
+    const box = (name: string) => (form.elements.namedItem(name) as HTMLInputElement).value;
+    let lo = cents(box('min'));
+    let hi = cents(box('max'));
     if (lo !== undefined && hi !== undefined && lo > hi) [lo, hi] = [hi, lo];
     props.onApply(lo, hi);
   };
@@ -409,12 +414,13 @@ function PriceRange(props: {
         className={styles.price}
         onSubmit={(e) => {
           e.preventDefault();
-          apply();
+          apply(e.currentTarget);
         }}
       >
         <div className={styles.priceInputs}>
           <label>
             <input
+              name="min"
               inputMode="decimal"
               aria-label={t.catalog.priceMin}
               placeholder={`€${floor}`}
@@ -425,6 +431,7 @@ function PriceRange(props: {
           <span aria-hidden>–</span>
           <label>
             <input
+              name="max"
               inputMode="decimal"
               aria-label={t.catalog.priceMax}
               placeholder={`€${ceil}`}

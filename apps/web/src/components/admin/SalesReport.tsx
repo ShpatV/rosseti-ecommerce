@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { Download } from 'lucide-react';
+import { adminKeys, useAdminQuery } from '@/lib/admin-query';
 import { apiUrl, ApiError } from '@/lib/api';
 import { adminApi, type SalesReportData } from '@/lib/admin-api';
 import { PAYMENT_LABELS } from '@/lib/admin-orders';
@@ -14,31 +16,20 @@ import styles from './charts.module.css';
 /** Sales for a period (Kosovo time), compared with the period before it. */
 export function SalesReport({ initial = '30d' }: { initial?: Preset }) {
   const [preset, setPreset] = useState<Preset>(initial);
-  const [data, setData] = useState<SalesReportData>();
-  const [error, setError] = useState<string>();
   const range = presetRange(preset);
-
-  useEffect(() => {
-    let cancelled = false;
-    adminApi
-      .salesReport(presetRange(preset))
-      .then((d) => {
-        if (cancelled) return;
-        setData(d);
-        setError(undefined);
-      })
-      .catch((e) => {
-        if (cancelled) return;
-        setError(
-          e instanceof ApiError && e.status === 403
-            ? 'Only admins can see sales figures.'
-            : 'Could not load the sales report.',
-        );
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [preset]);
+  const {
+    data,
+    error: failure,
+    isFetching,
+    isPlaceholderData,
+  } = useAdminQuery<SalesReportData>(adminKeys.sales(preset), () =>
+    adminApi.salesReport(presetRange(preset)),
+  );
+  const error = failure
+    ? failure instanceof ApiError && failure.status === 403
+      ? 'Only admins can see sales figures.'
+      : 'Could not load the sales report.'
+    : undefined;
 
   if (error) return <p className={admin.muted}>{error}</p>;
 
@@ -47,7 +38,8 @@ export function SalesReport({ initial = '30d' }: { initial?: Preset }) {
 
   return (
     <section aria-label="Sales">
-      <div className={admin.toolbar} style={{ alignItems: 'center' }}>
+      <div className={styles.salesHead}>
+        <h2 className={styles.sectionTitle}>Sales</h2>
         <div className={admin.tabs} role="tablist" aria-label="Period" style={{ margin: 0 }}>
           {PRESETS.map((p) => (
             <button
@@ -66,14 +58,19 @@ export function SalesReport({ initial = '30d' }: { initial?: Preset }) {
           {formatDay(range.from)} – {formatDay(range.to)}
         </span>
         <a href={csv} className={admin.secondary} download>
+          <Download size={16} aria-hidden />
           Download CSV
         </a>
       </div>
 
       {!data ? (
-        <p className={admin.muted}>Loading…</p>
+        <div className={styles.tiles} aria-hidden>
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className={`${styles.tile} ${styles.tileLoading}`} />
+          ))}
+        </div>
       ) : (
-        <>
+        <div className={isFetching && isPlaceholderData ? admin.refreshing : undefined}>
           <div className={styles.tiles}>
             <StatTile
               label="Revenue"
@@ -174,7 +171,7 @@ export function SalesReport({ initial = '30d' }: { initial?: Preset }) {
               </table>
             </section>
           </div>
-        </>
+        </div>
       )}
     </section>
   );

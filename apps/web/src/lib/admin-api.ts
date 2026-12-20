@@ -1,4 +1,19 @@
-import { api, ApiError, apiUrl } from './api';
+import { api as baseApi, ApiError, apiUrl } from './api';
+
+type MutationListener = (path: string) => void;
+const mutationListeners = new Set<MutationListener>();
+/** Called after every successful admin write (anything but GET), with its path. */
+export function onAdminMutation(listener: MutationListener) {
+  mutationListeners.add(listener);
+  return () => mutationListeners.delete(listener);
+}
+
+async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const result = await baseApi<T>(path, init);
+  const method = init?.method?.toUpperCase();
+  if (method && method !== 'GET') for (const l of mutationListeners) l(path);
+  return result;
+}
 
 export type ProductStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
 

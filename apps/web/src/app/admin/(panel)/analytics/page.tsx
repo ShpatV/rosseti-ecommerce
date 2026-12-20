@@ -1,10 +1,10 @@
-import { PageIntro } from '@/components/layout/PageIntro';
+import { AdminHeader } from '@/components/admin/AdminHeader';
 import { SalesReport } from '@/components/admin/SalesReport';
 
 export default function AdminAnalyticsPage() {
   return (
     <>
-      <PageIntro eyebrow="Admin" title="Sales reports" />
+      <AdminHeader title="Sales reports" />
       <SalesReport initial="30d" />
     </>
   );

@@ -1,7 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { adminKeys, adminQueryClient, useAdminQuery } from '@/lib/admin-query';
+import { DetailSkeleton } from './TableSkeleton';
 import { ApiError } from '@/lib/api';
 import { adminApi, type AdminOrder, type OrderStatus } from '@/lib/admin-api';
 import { ACTION_LABELS, formatDateTime, STATUS_LABELS, telHref } from '@/lib/admin-orders';
@@ -12,27 +14,26 @@ import styles from './admin.module.css';
 
 /** One order: who, where, what, and the next steps staff can take. */
 export function OrderDetail({ id }: { id: string }) {
-  const [order, setOrder] = useState<AdminOrder>();
-  const [loadError, setLoadError] = useState<string>();
+  const { data: order, error: queryError } = useAdminQuery(adminKeys.order(id), () =>
+    adminApi.getOrder(id),
+  );
+  const setOrder = (next: AdminOrder) =>
+    adminQueryClient().setQueryData<AdminOrder>(adminKeys.order(id), next);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [confirmCancel, setConfirmCancel] = useState(false);
   const staff = useStaff();
 
-  useEffect(() => {
-    adminApi
-      .getOrder(id)
-      .then(setOrder)
-      .catch((e) =>
-        setLoadError(
-          e instanceof ApiError && e.status === 404 ? 'Order not found.' : 'Could not load order.',
-        ),
-      );
-  }, [id]);
+  const loadError =
+    queryError && !order
+      ? queryError instanceof ApiError && queryError.status === 404
+        ? 'Order not found.'
+        : 'Could not load order.'
+      : undefined;
 
   if (loadError) return <p className={styles.error}>{loadError}</p>;
-  if (!order) return <p className={styles.muted}>Loading…</p>;
+  if (!order) return <DetailSkeleton />;
 
   async function move(status: OrderStatus) {
     setBusy(true);

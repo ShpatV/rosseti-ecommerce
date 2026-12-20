@@ -1,12 +1,12 @@
-import { PageIntro } from '@/components/layout/PageIntro';
+import { AdminHeader } from '@/components/admin/AdminHeader';
 import { PagesList } from '@/components/admin/PagesList';
 
 export default function AdminPagesPage() {
   return (
     <>
-      <PageIntro eyebrow="Admin" title="Pages">
+      <AdminHeader title="Pages">
         <p>About, delivery, returns, size guide and legal pages, in English and Albanian.</p>
-      </PageIntro>
+      </AdminHeader>
       <PagesList />
     </>
   );

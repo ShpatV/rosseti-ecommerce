@@ -1,10 +1,10 @@
-import { PageIntro } from '@/components/layout/PageIntro';
+import { AdminHeader } from '@/components/admin/AdminHeader';
 import { CategoryManager } from '@/components/admin/CategoryManager';
 
 export default function AdminCategoriesPage() {
   return (
     <>
-      <PageIntro eyebrow="Admin" title="Categories" />
+      <AdminHeader title="Categories" />
       <CategoryManager />
     </>
   );

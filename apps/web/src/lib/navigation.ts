@@ -25,3 +25,17 @@ export const adminNav: NavItem[] = [
   { href: '/admin/analytics', label: 'Analytics' },
   { href: '/admin/settings', label: 'Settings' },
 ];
+
+const pick = (...hrefs: string[]) => hrefs.map((h) => adminNav.find((i) => i.href === h)!);
+
+/** The sidebar, grouped the way staff think about the work. */
+export const adminNavGroups: { label: string; items: NavItem[] }[] = [
+  { label: 'Overview', items: pick('/admin', '/admin/analytics') },
+  { label: 'Catalog', items: pick('/admin/products', '/admin/categories', '/admin/inventory') },
+  {
+    label: 'Sales',
+    items: pick('/admin/orders', '/admin/customers', '/admin/promotions', '/admin/loyalty'),
+  },
+  { label: 'Content', items: pick('/admin/home', '/admin/pages') },
+  { label: 'Store', items: pick('/admin/settings') },
+];

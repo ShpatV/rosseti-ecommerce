@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { adminApi, type AdminCustomerSummary, type Paged } from '@/lib/admin-api';
+import { useState } from 'react';
+import { adminApi } from '@/lib/admin-api';
 import { formatDateTime, telHref } from '@/lib/admin-orders';
 import { formatPrice } from '@/lib/money';
+import { adminKeys, useAdminQuery, useDebounced } from '@/lib/admin-query';
+import { TableSkeleton } from './TableSkeleton';
 import styles from './admin.module.css';
 
 const SORTS = [
@@ -18,23 +20,14 @@ export function CustomerList() {
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<(typeof SORTS)[number]['id']>('recent');
   const [page, setPage] = useState(1);
-  const [data, setData] = useState<Paged<AdminCustomerSummary>>();
-  const [error, setError] = useState<string>();
-
-  useEffect(() => {
-    const t = setTimeout(() => {
-      const params = new URLSearchParams({ sort, page: String(page) });
-      if (q.trim()) params.set('q', q.trim());
-      adminApi
-        .listCustomers(params)
-        .then((d) => {
-          setData(d);
-          setError(undefined);
-        })
-        .catch(() => setError('Could not load customers.'));
-    }, 250);
-    return () => clearTimeout(t);
-  }, [q, sort, page]);
+  const search = useDebounced(q.trim());
+  const params = new URLSearchParams({ sort, page: String(page) });
+  if (search) params.set('q', search);
+  const { data, isError, isFetching, isPlaceholderData } = useAdminQuery(
+    adminKeys.customers(params.toString()),
+    () => adminApi.listCustomers(params),
+  );
+  const error = isError ? 'Could not load customers.' : undefined;
 
   return (
     <>
@@ -70,10 +63,13 @@ export function CustomerList() {
         </label>
       </div>
       {error && <p className={styles.error}>{error}</p>}
+      {!data && !error && <TableSkeleton columns={5} />}
       {data && (
-        <div className={styles.tableWrap}>
-          <p className={styles.muted}>{data.total} customers</p>
-          <table className={styles.table}>
+        <div
+          className={`${styles.tableWrap} ${isFetching && isPlaceholderData ? styles.refreshing : ''}`}
+        >
+          <p className={styles.tableCount}>{data.total} customers</p>
+          <table className={`${styles.table} ${styles.stackTable}`}>
             <thead>
               <tr>
                 <th>Name</th>
@@ -89,16 +85,20 @@ export function CustomerList() {
             <tbody>
               {data.items.map((c) => (
                 <tr key={c.id}>
-                  <td>
+                  <td data-label="Name">
                     <Link href={`/admin/customers/${c.id}`}>{c.name}</Link>
                   </td>
-                  <td>{c.email}</td>
-                  <td>{c.phone ? <a href={telHref(c.phone)}>{c.phone}</a> : '—'}</td>
-                  <td>{c.city ?? '—'}</td>
-                  <td>{c.orderCount}</td>
-                  <td>{formatPrice(c.spentCents)}</td>
-                  <td>{c.lastOrderAt ? formatDateTime(c.lastOrderAt) : '—'}</td>
-                  <td>{formatDateTime(c.createdAt)}</td>
+                  <td data-label="Email">{c.email}</td>
+                  <td data-label="Phone">
+                    {c.phone ? <a href={telHref(c.phone)}>{c.phone}</a> : '—'}
+                  </td>
+                  <td data-label="City">{c.city ?? '—'}</td>
+                  <td data-label="Orders">{c.orderCount}</td>
+                  <td data-label="Spent">{formatPrice(c.spentCents)}</td>
+                  <td data-label="Last order">
+                    {c.lastOrderAt ? formatDateTime(c.lastOrderAt) : '—'}
+                  </td>
+                  <td data-label="Joined">{formatDateTime(c.createdAt)}</td>
                 </tr>
               ))}
             </tbody>

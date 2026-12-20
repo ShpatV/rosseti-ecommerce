@@ -1,11 +1,11 @@
-import { PageIntro } from '@/components/layout/PageIntro';
+import { AdminHeader } from '@/components/admin/AdminHeader';
 import { InvoiceBuilder } from '@/components/admin/InvoiceBuilder';
 import { SettingsTabs } from '@/components/admin/SettingsTabs';
 
 export default function AdminInvoiceSettingsPage() {
   return (
     <>
-      <PageIntro eyebrow="Admin" title="Settings" />
+      <AdminHeader title="Settings" />
       <SettingsTabs />
       <InvoiceBuilder />
     </>

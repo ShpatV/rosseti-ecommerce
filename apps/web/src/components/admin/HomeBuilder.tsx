@@ -11,6 +11,8 @@ import {
 } from '@/lib/admin-api';
 import styles from './HomeBuilder.module.css';
 import admin from './admin.module.css';
+import { TableSkeleton } from './TableSkeleton';
+import { adminKeys, adminQueryClient } from '@/lib/admin-query';
 
 const INFO: Record<
   HomeSectionKey,
@@ -51,8 +53,13 @@ export function HomeBuilder() {
   const [notice, setNotice] = useState<string>();
   const [error, setError] = useState<string>();
 
-  const load = () => adminApi.getHome().then(setLayout);
+  const load = () =>
+    adminQueryClient()
+      .fetchQuery({ queryKey: adminKeys.home, queryFn: adminApi.getHome, staleTime: 0 })
+      .then(setLayout);
   useEffect(() => {
+    const cached = adminQueryClient().getQueryData<AdminHomeLayout>(adminKeys.home);
+    if (cached) setLayout(cached);
     load().catch(() => setError('Could not load the homepage layout.'));
   }, []);
 
@@ -62,7 +69,7 @@ export function HomeBuilder() {
         {error}
       </p>
     ) : (
-      <p className={admin.muted}>Loading…</p>
+      <TableSkeleton columns={3} rows={7} />
     );
   }
 

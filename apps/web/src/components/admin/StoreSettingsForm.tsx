@@ -7,6 +7,7 @@ import { centsToInput, parsePriceInput } from '@/lib/admin-forms';
 import { formatDateTime } from '@/lib/admin-orders';
 import { formatPrice } from '@/lib/money';
 import styles from './admin.module.css';
+import { DetailSkeleton } from './TableSkeleton';
 
 /** Delivery fee and free-delivery threshold. Changes apply to the next bag. */
 export function StoreSettingsForm() {
@@ -95,7 +96,7 @@ export function StoreSettingsForm() {
         {error}
       </p>
     ) : (
-      <p className={styles.muted}>Loading…</p>
+      <DetailSkeleton />
     );
   }
 

@@ -5,6 +5,7 @@ import { ApiError } from '@/lib/api';
 import { adminApi, type InvoiceField, type InvoiceSettings } from '@/lib/admin-api';
 import styles from './admin.module.css';
 import builder from './EmailBuilder.module.css';
+import { DetailSkeleton } from './TableSkeleton';
 
 const TEMPLATES: { id: InvoiceSettings['template']; label: string; hint: string }[] = [
   { id: 'classic', label: 'Classic', hint: 'Serif, centred brand, A4' },
@@ -76,7 +77,7 @@ export function InvoiceBuilder() {
         {error}
       </p>
     ) : (
-      <p className={styles.muted}>Loading…</p>
+      <DetailSkeleton />
     );
   }
 

@@ -1,30 +1,24 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { adminApi, type AdminInfoPage } from '@/lib/admin-api';
+import { adminApi } from '@/lib/admin-api';
+import { adminKeys, useAdminQuery } from '@/lib/admin-query';
+import { TableSkeleton } from './TableSkeleton';
 import { formatDateTime } from '@/lib/admin-orders';
 import styles from './admin.module.css';
 
 /** The shop's info pages, with whether each one is edited or still the built-in text. */
 export function PagesList() {
-  const [pages, setPages] = useState<AdminInfoPage[] | null>();
+  const { data: pages, isError } = useAdminQuery(adminKeys.pages, adminApi.listPages);
 
-  useEffect(() => {
-    adminApi
-      .listPages()
-      .then(setPages)
-      .catch(() => setPages(null));
-  }, []);
-
-  if (pages === null) {
+  if (isError && !pages) {
     return (
       <p role="alert" className={styles.error}>
         Could not load the pages.
       </p>
     );
   }
-  if (!pages) return <p className={styles.muted}>Loading…</p>;
+  if (!pages) return <TableSkeleton columns={4} />;
 
   return (
     <div className={styles.tableWrap}>

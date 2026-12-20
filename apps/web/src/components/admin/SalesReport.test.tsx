@@ -34,7 +34,7 @@ describe('SalesReport', () => {
 
     const revenue = await screen.findByRole('group', { name: /revenue/i });
     expect(within(revenue).getByText('650,00 €')).toBeInTheDocument();
-    expect(within(revenue).getByText(/\+30% vs previous/i)).toBeInTheDocument();
+    expect(revenue).toHaveTextContent(/\+30%\s*vs previous period/i);
     expect(screen.getByRole('group', { name: /average order/i })).toHaveTextContent('216,67 €');
   });
 

@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { adminKeys, invalidateAdmin, useAdminQuery } from '@/lib/admin-query';
 import { ApiError } from '@/lib/api';
 import { adminApi, type CreatedReward, type LoyaltyPage, type LoyaltyRow } from '@/lib/admin-api';
 import { parsePriceInput } from '@/lib/admin-forms';
@@ -22,22 +23,15 @@ const offer = (r: { type: 'PERCENT' | 'FIXED'; value: number }) =>
 export function LoyaltyList() {
   const [filter, setFilter] = useState<Filter>('suggested');
   const [page, setPage] = useState(1);
-  const [data, setData] = useState<LoyaltyPage>();
-  const [error, setError] = useState<string>();
   const [open, setOpen] = useState<string>();
-  const [reload, setReload] = useState(0);
   // Kept here: the rewarded row usually leaves the "To reward" list on reload.
   const [created, setCreated] = useState<{ row: LoyaltyRow; reward: CreatedReward }>();
 
-  useEffect(() => {
-    adminApi
-      .listLoyalty(new URLSearchParams({ filter, page: String(page) }))
-      .then((d) => {
-        setData(d);
-        setError(undefined);
-      })
-      .catch(() => setError('Could not load customers.'));
-  }, [filter, page, reload]);
+  const params = new URLSearchParams({ filter, page: String(page) });
+  const { data, isError } = useAdminQuery<LoyaltyPage>(adminKeys.loyalty(params.toString()), () =>
+    adminApi.listLoyalty(params),
+  );
+  const error = isError ? 'Could not load customers.' : undefined;
 
   return (
     <>
@@ -92,7 +86,7 @@ export function LoyaltyList() {
                   onCreated={(reward) => {
                     setCreated({ row: r, reward });
                     setOpen(undefined);
-                    setReload((n) => n + 1);
+                    void invalidateAdmin('loyalty', 'promotions');
                   }}
                 />
               ))}

@@ -1,9 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { adminApi, type InventoryRow } from '@/lib/admin-api';
+import {
+  adminKeys,
+  adminQueryClient,
+  invalidateAdmin,
+  useAdminQuery,
+  useDebounced,
+} from '@/lib/admin-query';
+import { TableSkeleton } from './TableSkeleton';
 import styles from './admin.module.css';
 
 type Filter = 'all' | 'low' | 'out' | 'wanted';
@@ -22,28 +30,22 @@ const REASONS = ['Restock', 'Recount', 'Damaged', 'Return'];
 export function InventoryTable() {
   const [filter, setFilter] = useState<Filter>('all');
   const [q, setQ] = useState('');
-  const [data, setData] = useState<Data>();
-  const [error, setError] = useState<string>();
+  const search = useDebounced(q.trim());
+  const params = new URLSearchParams({ filter });
+  if (search) params.set('q', search);
+  const key = adminKeys.inventory(params.toString());
+  const { data, isError, isFetching, isPlaceholderData } = useAdminQuery<Data>(key, () =>
+    adminApi.listInventory(params),
+  );
+  const error = isError ? 'Could not load stock.' : undefined;
 
-  useEffect(() => {
-    const t = setTimeout(() => {
-      const params = new URLSearchParams({ filter });
-      if (q.trim()) params.set('q', q.trim());
-      adminApi
-        .listInventory(params)
-        .then((d) => {
-          setData(d);
-          setError(undefined);
-        })
-        .catch(() => setError('Could not load stock.'));
-    }, 250);
-    return () => clearTimeout(t);
-  }, [filter, q]);
-
-  const updateRow = (id: string, stockQty: number) =>
-    setData((d) =>
+  // A stock change shows at once; the other lists (counts, products) refresh.
+  const updateRow = (id: string, stockQty: number) => {
+    adminQueryClient().setQueryData<Data>(key, (d) =>
       d ? { ...d, items: d.items.map((r) => (r.id === id ? { ...r, stockQty } : r)) } : d,
     );
+    void invalidateAdmin('products', 'operations', 'alerts');
+  };
 
   return (
     <>
@@ -74,8 +76,11 @@ export function InventoryTable() {
         </label>
       </div>
       {error && <p className={styles.error}>{error}</p>}
+      {!data && !error && <TableSkeleton columns={5} />}
       {data && (
-        <div className={styles.tableWrap}>
+        <div
+          className={`${styles.tableWrap} ${isFetching && isPlaceholderData ? styles.refreshing : ''}`}
+        >
           <table className={styles.table}>
             <thead>
               <tr>

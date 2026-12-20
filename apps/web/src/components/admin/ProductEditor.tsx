@@ -14,6 +14,8 @@ import { centsToInput, parsePriceInput, slugify } from '@/lib/admin-forms';
 import { useStaff } from './AdminShell';
 import { ImageManager, type ImageItem } from './ImageManager';
 import styles from './admin.module.css';
+import { DetailSkeleton } from './TableSkeleton';
+import { adminKeys, adminQueryClient } from '@/lib/admin-query';
 
 const message = (err: unknown) =>
   err instanceof ApiError
@@ -45,8 +47,8 @@ export function ProductEditor({ id }: { id?: string }) {
   const [stale, setStale] = useState(false);
 
   useEffect(() => {
-    adminApi
-      .listCategories()
+    adminQueryClient()
+      .fetchQuery({ queryKey: adminKeys.categories, queryFn: adminApi.listCategories })
       .then(setCategories)
       .catch(() => undefined);
     load();
@@ -117,7 +119,7 @@ export function ProductEditor({ id }: { id?: string }) {
     router.replace('/admin/products');
   }
 
-  if (id && !product) return <p className={styles.muted}>Loading…</p>;
+  if (id && !product) return <DetailSkeleton cards={3} />;
 
   return (
     <>

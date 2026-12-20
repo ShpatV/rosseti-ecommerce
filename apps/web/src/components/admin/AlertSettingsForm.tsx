@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { adminApi, type AlertSettings } from '@/lib/admin-api';
 import styles from './admin.module.css';
+import { DetailSkeleton } from './TableSkeleton';
 
 /** Who gets shop alert emails, and which ones. The admin bell is always on. */
 export function AlertSettingsForm() {
@@ -25,7 +26,7 @@ export function AlertSettingsForm() {
         {error}
       </p>
     ) : (
-      <p className={styles.muted}>Loading…</p>
+      <DetailSkeleton cards={1} />
     );
   }
 

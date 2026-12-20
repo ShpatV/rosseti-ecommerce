@@ -11,6 +11,7 @@ import {
 } from '@/lib/admin-api';
 import styles from './admin.module.css';
 import builder from './EmailBuilder.module.css';
+import { DetailSkeleton } from './TableSkeleton';
 
 const KIND_LABELS: Record<CustomerEmailKind, string> = {
   ORDER_CONFIRMATION: 'Order confirmed',
@@ -107,7 +108,7 @@ export function EmailBuilder() {
         {error}
       </p>
     ) : (
-      <p className={styles.muted}>Loading…</p>
+      <DetailSkeleton />
     );
   }
 
