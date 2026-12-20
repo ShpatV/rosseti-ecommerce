@@ -200,6 +200,9 @@ export const sq: Dictionary = {
     NOT_ELIGIBLE: 'Ky kod personal vlen vetëm me numrin e telefonit të cilit i është dërguar.',
   },
   account: {
+    continueWithGoogle: 'Vazhdo me Google',
+    orEmail: 'ose me email',
+    googleFailed: 'Hyrja me Google nuk funksionoi. Provoni përsëri ose përdorni email-in.',
     forgotLink: 'Keni harruar fjalëkalimin?',
     forgotTitle: 'Ndryshoni fjalëkalimin',
     forgotIntro:

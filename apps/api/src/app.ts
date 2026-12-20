@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { AppConfig } from './config/env.js';
 import type { PrismaClient } from './db/client.js';
@@ -64,6 +65,8 @@ import { adminReportRoutes } from './modules/reports/reports.routes.js';
 import { CustomersRepository } from './modules/customers/customers.repository.js';
 import { CustomersService } from './modules/customers/customers.service.js';
 import { customerRoutes } from './modules/customers/customers.routes.js';
+import { GoogleOidc, type GoogleIdentity } from './modules/customers/google.js';
+import { googleRoutes } from './modules/customers/google.routes.js';
 import { BannersRepository } from './modules/banners/banners.repository.js';
 import { BannersService } from './modules/banners/banners.service.js';
 import { adminBannerRoutes, publicBannerRoutes } from './modules/banners/banners.routes.js';
@@ -90,6 +93,8 @@ export interface AppDeps {
   config: AppConfig;
   prisma: PrismaClient;
   jobs: JobPublisher;
+  /** Google sign-in client; defaults to Google itself when GOOGLE_CLIENT_ID is set. */
+  google?: GoogleIdentity;
 }
 
 /**
@@ -97,7 +102,12 @@ export interface AppDeps {
  * Layers: routes (presentation) -> services (business) -> repositories (data).
  * The app is stateless: any replica can serve any request.
  */
-export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<FastifyInstance> {
+export async function buildApp({
+  config,
+  prisma,
+  jobs,
+  google,
+}: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({
     logger: {
       level: config.LOG_LEVEL,
@@ -267,6 +277,36 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
     adminReportRoutes(new ReportsService(prisma, new ReportsRepository(), settings), requireStaff),
     { prefix: '/v1/admin' },
   );
+  const googleEnabled = Boolean(config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET);
+  app.get('/v1/auth/providers', async (_req, reply) => {
+    reply.header('cache-control', 'public, max-age=300');
+    return { google: googleEnabled };
+  });
+  if (googleEnabled) {
+    const apiPublicUrl = config.API_PUBLIC_URL.replace(/\/$/, '');
+    await app.register(
+      googleRoutes(customers, {
+        google:
+          google ??
+          new GoogleOidc(
+            config.GOOGLE_CLIENT_ID!,
+            config.GOOGLE_CLIENT_SECRET!,
+            `${apiPublicUrl}/v1/auth/google/callback`,
+          ),
+        clientId: config.GOOGLE_CLIENT_ID!,
+        apiPublicUrl,
+        shopUrl: config.SHOP_URL,
+        secureCookies: config.NODE_ENV === 'production' || config.NODE_ENV === 'staging',
+        cookieDomain: config.COOKIE_DOMAIN,
+        sessionDays: config.CUSTOMER_SESSION_DAYS,
+        rateLimitMax: config.LOGIN_RATE_LIMIT_MAX,
+        flowKey: createHash('sha256')
+          .update(`google-oauth-flow:${config.JWT_SECRET}`)
+          .digest('hex'),
+      }),
+      { prefix: '/v1' },
+    );
+  }
   await app.register(
     customerRoutes(customers, {
       loginRateLimitMax: config.LOGIN_RATE_LIMIT_MAX,

@@ -72,6 +72,11 @@ const envSchema = z
     SHOP_NOTIFY_EMAIL: z.email().optional(),
     /** Public storefront URL, for links in emails. */
     SHOP_URL: z.string().url().default('http://localhost:3000'),
+    /** Public URL of this API, for the Google sign-in return address. */
+    API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
+    /** "Sign in with Google" (OAuth client from Google Cloud). Unset: the button is hidden. */
+    GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+    GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
     TRUST_PROXY: z
       .enum(['true', 'false'])
       .default('false')
@@ -101,6 +106,13 @@ const envSchema = z
             'MEDIA_PUBLIC_URL must be the https URL of the bucket or CDN when MEDIA_STORAGE=s3',
         });
       }
+    }
+    if (Boolean(env.GOOGLE_CLIENT_ID) !== Boolean(env.GOOGLE_CLIENT_SECRET)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['GOOGLE_CLIENT_SECRET'],
+        message: 'Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither',
+      });
     }
     const deployed = env.NODE_ENV === 'production' || env.NODE_ENV === 'staging';
     if (deployed && env.JWT_SECRET === EXAMPLE_SECRET) {

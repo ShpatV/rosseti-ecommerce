@@ -28,7 +28,19 @@ Order confirmations, shipping updates and password resets need a real mail servi
 - [ ] **Client/Dev:** add the SPF, DKIM and DMARC DNS records, so mail does not land in spam.
 - [ ] **Dev:** send a test order and a password reset, and check that both emails arrive.
 
-## 3. Real content (must have)
+## 3. Sign in with Google
+
+Built in. It stays hidden until these two values are set.
+
+- [ ] **Client:** in [Google Cloud Console](https://console.cloud.google.com/), with the shop's own Google account, create a project named "Rosseti".
+- [ ] **Client:** set up the OAuth consent screen: External, app name "Rosseti", the shop logo and support email, and links to the Privacy and Terms pages. Then publish it ("In production").
+- [ ] **Client:** create an OAuth client ID of type "Web application", with:
+  - Authorised JavaScript origin: `https://<shop domain>`
+  - Authorised redirect URI: `https://<api domain>/v1/auth/google/callback`
+- [ ] **Client:** send the Client ID and Client secret securely (not by plain email or chat).
+- [ ] **Dev:** set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `API_PUBLIC_URL` on the API, then sign in once with a real Google account to check it.
+
+## 4. Real content (must have)
 
 - [ ] **Client:** send the official logo (vector: SVG, AI or PDF). Dev replaces `apps/web/src/components/brand/logo-paths.ts`.
 - [ ] **Client:** real products: photos, names in EN/SQ, prices, sizes, colours, stock.
@@ -37,7 +49,7 @@ Order confirmations, shipping updates and password resets need a real mail servi
 - [ ] **Client:** homepage banners and campaign photos (Admin > Homepage), using the sizes shown there.
 - [ ] **Client:** set the delivery fee, the free-delivery threshold and the low-stock level (Admin > Settings).
 
-## 4. Legal pages (must have)
+## 5. Legal pages (must have)
 
 The pages exist with placeholder text. They can be edited in Admin > Pages (EN and SQ).
 
@@ -47,7 +59,7 @@ The pages exist with placeholder text. They can be edited in Admin > Pages (EN a
 - [ ] About
 - [ ] Size guide with real measurements
 
-## 5. Online card payments (strongly recommended)
+## 6. Online card payments (strongly recommended)
 
 Today shoppers pay cash or card on delivery. Orders and payment attempts are already built so that a provider can be plugged in.
 Stripe does not appear to accept Kosovo businesses, so the usual route is a local bank gateway.
@@ -57,14 +69,14 @@ Stripe does not appear to accept Kosovo businesses, so the usual route is a loca
 - [ ] **Dev:** integrate the gateway: redirect or hosted payment page, signed callbacks, refunds.
 - [ ] **Dev:** test paid, failed and cancelled payments, then go live.
 
-## 6. Recommended soon after launch
+## 7. Recommended soon after launch
 
 - [ ] **Dev:** let shoppers request a return or exchange from their account. Today staff handle returns by hand.
 - [ ] **Dev:** two-step sign-in for staff accounts.
 - [ ] **Dev:** uptime and error alerts going to the shop owner's phone or email.
 - [ ] **Dev:** a load test against the production server.
 
-## 7. Later ideas
+## 8. Later ideas
 
 - [ ] Product reviews
 - [ ] Reminder emails for abandoned bags (with marketing consent)

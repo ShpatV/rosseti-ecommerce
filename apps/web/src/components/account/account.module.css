@@ -172,3 +172,54 @@
   background: var(--color-surface-muted);
   font-size: var(--text-sm);
 }
+
+/* "Continue with Google": white, bordered, Google's G on the left (per Google's branding guidance). */
+.google {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-strong, #d6cfc6);
+  border-radius: var(--radius-sm, 2px);
+  background: #fff;
+  color: #1f1f1f;
+  font-weight: 500;
+  font-size: var(--text-sm);
+  text-decoration: none;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+.google:hover {
+  border-color: var(--color-ink);
+  background: #fafafa;
+}
+.google:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.divider {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  margin: var(--space-6) 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+}
+
+.alertGap {
+  margin-bottom: var(--space-4);
+}
