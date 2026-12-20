@@ -11,8 +11,8 @@ export function AnnouncementBar({ banners, locale }: { banners: Banner[]; locale
   return (
     <div
       style={{
-        background: 'var(--color-ink)',
-        color: 'var(--color-paper)',
+        background: 'var(--color-bar)',
+        color: 'var(--color-on-dark)',
         textAlign: 'center',
         fontSize: '0.6875rem',
         fontWeight: 500,

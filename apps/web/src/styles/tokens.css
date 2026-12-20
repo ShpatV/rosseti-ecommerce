@@ -5,24 +5,36 @@
  * Every colour, size and spacing value in the UI comes from here.
  */
 :root {
-  /* Colour */
-  --color-ink: #111111;
-  --color-charcoal: #2a2a2a;
-  --color-ink-muted: #6b6762;
-  --color-paper: #f6f4f0; /* warm off-white page */
-  --color-surface: #ffffff;
-  --color-surface-muted: #ebe8e3; /* studio grey backdrop */
+  /* Colour: tailoring-house palette, warm and dark rather than black and white.
+     Espresso text on cream, chocolate for actions, navy for the footer,
+     camel as the accent (selected states, links, highlights). */
+  --color-ink: #2b211b; /* espresso: text and dark fills */
+  --color-charcoal: #33271f;
+  --color-ink-muted: #76695c;
+  --color-paper: #f5efe5; /* cream page */
+  --color-surface: #fbf8f2; /* ivory cards and fields */
+  --color-surface-muted: #ebe3d6; /* linen backdrop for images */
   --color-accent: #a9825a; /* camel */
+  --color-accent-strong: #8a6642; /* camel text on cream (AA) */
   --color-chocolate: #4a3428;
   --color-navy: #1d2633;
-  --color-border: #dedad3;
+  --color-on-dark: #f5efe5;
+  --color-on-dark-muted: #c9bfb1;
+  --color-border: #ddd2c1;
   --color-danger: #a42d22;
-  --color-success: #1f6b45;
-  --color-focus: #1d4ed8;
+  --color-success: #3f6b4a; /* olive green, softer than pure green */
+  --color-focus: #8a6642;
+
+  /* Roles */
+  --color-primary: var(--color-chocolate);
+  --color-primary-hover: var(--color-ink);
+  --color-bar: var(--color-chocolate);
+  --color-footer: var(--color-navy);
 
   /* Type: geometric sans in the spirit of the wordmark (set by next/font) */
   --font-sans: var(--font-jost), 'Futura', 'Century Gothic', system-ui, sans-serif;
   --font-display: var(--font-jost), 'Futura', 'Century Gothic', system-ui, sans-serif;
+  --font-serif: var(--font-cormorant), 'Cormorant Garamond', 'Garamond', 'Times New Roman', serif;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;
@@ -51,4 +63,6 @@
   /* Motion */
   --motion-fast: 150ms ease-out;
   --motion-slow: 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-silk: cubic-bezier(0.65, 0, 0.15, 1); /* slow start, long soft landing */
+  --motion-reveal: 1100ms var(--ease-silk);
 }

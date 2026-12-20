@@ -1,5 +1,6 @@
 import { Hero } from '@/components/home/Hero';
 import { CategoryTiles } from '@/components/home/CategoryTiles';
+import { CategoryMarquee } from '@/components/home/CategoryMarquee';
 import { ProductRail } from '@/components/home/ProductRail';
 import { PromoStrip } from '@/components/home/PromoStrip';
 import { getDictionary } from '@/i18n/dictionaries';
@@ -23,6 +24,7 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
   return (
     <>
       <Hero banners={heroes} locale={locale} />
+      <CategoryMarquee categories={categories} />
       <ProductRail
         title={t.nav.newIn}
         href="/shop?sort=newest"

@@ -23,8 +23,11 @@
   stroke-width: 1.6;
   transition: fill var(--motion-fast, 0.15s);
 }
+.heart[aria-pressed='true'] {
+  color: var(--color-accent-strong);
+}
 .heart[aria-pressed='true'] path {
-  fill: var(--color-ink);
+  fill: var(--color-accent);
 }
 .heart[aria-pressed='true'] svg {
   animation: pop 0.3s ease-out;

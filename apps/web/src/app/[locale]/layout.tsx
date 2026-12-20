@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
-import { jost } from '../fonts';
+import { cormorant, jost } from '../fonts';
 import { I18nProvider } from '@/components/i18n/I18nProvider';
 import { isLocale, locales } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
@@ -26,13 +26,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#111111' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#4a3428' };
 
 export default async function LocaleLayout(props: { children: React.ReactNode; params: Params }) {
   const { locale } = await props.params;
   if (!isLocale(locale)) notFound();
   return (
-    <html lang={locale} className={jost.variable}>
+    <html lang={locale} className={`${jost.variable} ${cormorant.variable}`}>
       <body>
         <I18nProvider locale={locale}>{props.children}</I18nProvider>
       </body>
