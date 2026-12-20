@@ -1,15 +1,21 @@
 'use client';
 
+import Link from 'next/link';
 import { useI18n } from '@/components/i18n/I18nProvider';
 
 export default function StorefrontError({ reset }: { error: Error; reset: () => void }) {
-  const { t } = useI18n();
+  const { t, href } = useI18n();
   return (
-    <div className="container" style={{ paddingBlock: 'var(--space-16)', textAlign: 'center' }}>
-      <h1 style={{ fontSize: 'var(--text-lg)' }}>{t.pages.errorTitle}</h1>
-      <button type="button" onClick={reset}>
-        {t.pages.tryAgain}
-      </button>
+    <div className="container status-page">
+      <h1 className="display">{t.pages.errorTitle}</h1>
+      <div className="status-actions">
+        <button type="button" onClick={reset} className="btn btn-dark">
+          {t.pages.tryAgain}
+        </button>
+        <Link href={href('/')} className="btn btn-outline">
+          {t.pages.backHome}
+        </Link>
+      </div>
     </div>
   );
 }
