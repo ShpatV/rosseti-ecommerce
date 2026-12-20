@@ -15,7 +15,11 @@ test.describe('shopping @mobile', () => {
     // A click before the page hydrates is lost, so retry until the size registers.
     const addToBag = page.getByRole('button', { name: /add to bag/i });
     await expect(async () => {
-      await page.locator('label:has(input[name=size]:not([disabled]))').first().click();
+      // An in-stock size (sold-out ones offer "email me" instead of the bag).
+      await page
+        .locator('label:has(input[name=size]:not([disabled]):not([aria-label*="sold out"]))')
+        .first()
+        .click();
       await expect(addToBag).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 15_000 });
     await addToBag.click();
@@ -46,7 +50,7 @@ test.describe('shopping @mobile', () => {
     await expect(page.getByRole('link', { name: /suit/i }).first()).toBeVisible();
 
     await page.goto('/shop?q=zzzzqqq');
-    await expect(page.getByText(/no results/i)).toBeVisible();
+    await expect(page.getByText(/no results/i).first()).toBeVisible();
   });
 
   test('switching to Albanian keeps the page and remembers the choice', async ({ page }) => {
