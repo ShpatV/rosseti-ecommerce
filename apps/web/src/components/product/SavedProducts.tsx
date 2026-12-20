@@ -8,6 +8,7 @@ import { api } from '@/lib/api';
 import type { ProductSummary } from '@/lib/catalog';
 import { localizeCard } from '@/lib/localized';
 import { RECENT, WISHLIST, useSlugList } from '@/lib/saved';
+import { ProductGridSkeleton } from '@/components/catalog/ProductGridSkeleton';
 import { ProductCard } from './ProductCard';
 import grid from '@/components/catalog/ProductGrid.module.css';
 import styles from './SavedProducts.module.css';
@@ -23,16 +24,6 @@ const toCard = (p: ProductSummary, locale: Locale) => ({
   hoverImageUrl: p.hoverImageUrl ?? undefined,
   inStock: p.inStock,
 });
-
-function Skeleton({ count }: { count: number }) {
-  return (
-    <ul className={grid.grid} aria-hidden>
-      {Array.from({ length: count }, (_, i) => (
-        <li key={i} className={styles.skeleton} />
-      ))}
-    </ul>
-  );
-}
 
 /** The saved-items page: live prices and availability for what this browser saved. */
 export function WishlistView() {
@@ -66,7 +57,7 @@ export function WishlistView() {
     load();
   }, [load]);
 
-  if (!hydrated) return <Skeleton count={4} />;
+  if (!hydrated) return <ProductGridSkeleton count={4} />;
 
   if (!slugs.length) {
     return (
@@ -88,7 +79,7 @@ export function WishlistView() {
       </div>
     );
   }
-  if (!cards) return <Skeleton count={Math.min(slugs.length, 8)} />;
+  if (!cards) return <ProductGridSkeleton count={Math.min(slugs.length, 8)} />;
 
   const visible = cards.filter((c) => slugs.includes(c.slug));
   return (

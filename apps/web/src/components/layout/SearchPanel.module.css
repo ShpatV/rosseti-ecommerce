@@ -1,0 +1,168 @@
+.toggle {
+  display: none;
+}
+@media (min-width: 900px) {
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 40px;
+    padding: 0 var(--space-2);
+    border: 0;
+    background: none;
+    color: var(--color-ink);
+    font: inherit;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color var(--motion-fast);
+  }
+}
+.toggle:hover,
+.toggle[aria-expanded='true'] {
+  color: var(--color-accent-strong);
+}
+
+.panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-paper);
+  box-shadow: 0 24px 48px -24px rgb(43 33 27 / 0.25);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition:
+    opacity 220ms var(--ease-silk),
+    transform 320ms var(--ease-silk),
+    visibility 0s linear 320ms;
+}
+.panel[data-open] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 220ms var(--ease-silk),
+    transform 320ms var(--ease-silk),
+    visibility 0s;
+}
+.inner {
+  max-width: 760px;
+  margin-inline: auto;
+  padding: var(--space-8) var(--space-8) var(--space-12);
+}
+.form {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  border-bottom: 1px solid var(--color-ink);
+}
+.icon {
+  flex: none;
+  color: var(--color-ink-muted);
+}
+.form input {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-style: italic;
+}
+.form input::placeholder {
+  color: var(--color-ink-muted);
+  opacity: 0.7;
+}
+.form input:focus {
+  outline: none;
+}
+/* Our own close button does this job; hide the browser's blue clear cross. */
+.form input::-webkit-search-cancel-button {
+  appearance: none;
+}
+/* The line under the field turns camel while typing. */
+.form:focus-within {
+  border-bottom-color: var(--color-accent);
+}
+.close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: background var(--motion-fast);
+}
+.close:hover {
+  background: var(--color-surface-muted);
+}
+.popular {
+  margin-top: var(--space-6);
+}
+.label {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+.popular ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.popular a {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: var(--text-sm);
+  color: var(--color-ink);
+  text-decoration: none;
+  transition: border-color var(--motion-fast);
+}
+.popular a:hover {
+  border-color: var(--color-accent);
+}
+/* Click outside the panel closes it. */
+.scrim {
+  /* Starts at the header's bottom edge, so the header itself is never dimmed. */
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 100vh;
+  z-index: -1;
+  background: rgb(43 33 27 / 0.18);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 320ms var(--ease-silk);
+}
+.scrim[data-open] {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .panel[data-open],
+  .scrim {
+    transition: none;
+  }
+}

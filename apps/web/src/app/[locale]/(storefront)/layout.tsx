@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
+import { NavigationProgress } from '@/components/layout/NavigationProgress';
 import { AnnouncementBar } from '@/components/layout/AnnouncementBar';
 import { CartProvider } from '@/components/cart/CartProvider';
 import { isLocale } from '@/i18n/config';
@@ -19,12 +21,15 @@ export default async function StorefrontLayout(props: {
   if (!isLocale(locale)) notFound();
   const [categories, announcements, shop, pages] = await Promise.all([
     getCategoriesSafe(locale),
-    getBanners('ANNOUNCEMENT'),
+    getBanners('ANNOUNCEMENT', locale),
     getShopProfileSafe(),
     listInfoPages(locale),
   ]);
   return (
     <CartProvider>
+      <Suspense>
+        <NavigationProgress />
+      </Suspense>
       <AnnouncementBar banners={announcements} locale={locale} />
       <SiteHeader categories={categories} locale={locale} />
       <main id="main">{props.children}</main>

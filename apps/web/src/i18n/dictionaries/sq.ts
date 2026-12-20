@@ -27,6 +27,11 @@ export const sq: Dictionary = {
     openMenu: 'Hap menunë',
     closeMenu: 'Mbyll menunë',
     language: 'Gjuha',
+    newArrivals: 'Të sapoardhurat',
+    shopCategory: 'Zbulo: {name}',
+    closeSearch: 'Mbyll kërkimin',
+    searchPlaceholder: 'Çfarë po kërkoni?',
+    popular: 'Kategoritë kryesore',
   },
   home: {
     heroTitle: 'E qepur për sezonin',

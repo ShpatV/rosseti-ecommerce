@@ -1,0 +1,32 @@
+.skeleton {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--color-surface-muted);
+}
+.skeleton[data-round] {
+  border-radius: 50%;
+}
+/* A soft band of light drifts across, slowly: calm rather than busy. Moving a
+   transform (not background-position) keeps it on the compositor. */
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.45) 50%, transparent 100%);
+  transform: translateX(-100%);
+  animation: sheen 1.8s var(--ease-silk) infinite;
+}
+@keyframes sheen {
+  60%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    animation: none;
+    opacity: 0;
+  }
+}

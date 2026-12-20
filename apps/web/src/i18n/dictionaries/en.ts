@@ -25,6 +25,11 @@ export const en = {
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
     language: 'Language',
+    newArrivals: 'New arrivals',
+    shopCategory: 'Shop {name}',
+    closeSearch: 'Close search',
+    searchPlaceholder: 'What are you looking for?',
+    popular: 'Popular categories',
   },
   home: {
     heroTitle: 'Tailored for the season',

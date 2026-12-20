@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
+import { startNavigationProgress } from '@/components/layout/NavigationProgress';
 import type { CategoryNode, Facet, Facets } from '@/lib/catalog';
 import { groupSizes, type SizeGroupKind } from '@/lib/size-groups';
 import {
@@ -54,6 +55,7 @@ export function FilterPanel({
 
   const go = (next: CatalogFilters) => {
     const qs = toSearchParams(next).toString();
+    startNavigationProgress();
     startTransition(() => router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false }));
   };
 
