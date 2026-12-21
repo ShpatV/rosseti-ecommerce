@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { format } from '@/i18n/dictionaries';
+import { stripLocale } from '@/i18n/paths';
 import type { CategoryNode } from '@/lib/catalog';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { Icon } from '@/components/ui/Icon';
@@ -14,13 +15,14 @@ import styles from './DesktopNav.module.css';
 const CLOSE_GRACE_MS = 140;
 
 /**
- * The desktop category row. Each category opens a panel (hover, or focus for
+ * The desktop categories. Each category opens a panel (hover, or focus for
  * keyboard users) with its sub-categories and photo; the top link itself still
  * goes straight to the category.
  */
 export function DesktopNav({ categories }: { categories: CategoryNode[] }) {
   const { t, href } = useI18n();
   const pathname = usePathname();
+  const { path } = stripLocale(pathname ?? '/');
   const [open, setOpen] = useState<string | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const triggers = useRef(new Map<string, HTMLAnchorElement>());
@@ -38,6 +40,12 @@ export function DesktopNav({ categories }: { categories: CategoryNode[] }) {
   useEffect(() => setOpen(null), [pathname]);
   useEffect(() => cancelClose, []);
 
+  /** "page" on the category itself, "true" inside one of its sub-categories. */
+  const currentOf = (c: CategoryNode) => {
+    if (path === `/shop/${c.slug}`) return 'page' as const;
+    return c.children.some((child) => path === `/shop/${child.slug}`) || undefined;
+  };
+
   function onKeyDown(e: KeyboardEvent) {
     if (e.key !== 'Escape' || !open) return;
     triggers.current.get(open)?.focus();
@@ -45,7 +53,7 @@ export function DesktopNav({ categories }: { categories: CategoryNode[] }) {
   }
 
   return (
-    <>
+    <div className={styles.root}>
       <nav aria-label={t.nav.main} className={styles.nav} onKeyDown={onKeyDown}>
         <ul className={styles.list}>
           <li>
@@ -69,6 +77,7 @@ export function DesktopNav({ categories }: { categories: CategoryNode[] }) {
                 <Link
                   href={href(`/shop/${c.slug}`)}
                   className={styles.link}
+                  aria-current={currentOf(c)}
                   aria-expanded={isOpen}
                   aria-controls={panelId}
                   data-open={isOpen || undefined}
@@ -115,7 +124,7 @@ export function DesktopNav({ categories }: { categories: CategoryNode[] }) {
                       >
                         <span className={styles.photo}>
                           {/* Decorative: the link text beside it names the category. */}
-                          <Image src={c.imageUrl} alt="" fill sizes="200px" />
+                          <Image src={c.imageUrl} alt="" fill sizes="420px" />
                         </span>
                         <span className={styles.caption}>
                           {format(t.nav.shopCategory, { name: c.name })}
@@ -137,6 +146,6 @@ export function DesktopNav({ categories }: { categories: CategoryNode[] }) {
       </nav>
       {/* Dims the page under an open panel; purely visual, the pointer passes through. */}
       <div className={styles.scrim} data-open={open ? true : undefined} aria-hidden />
-    </>
+    </div>
   );
 }

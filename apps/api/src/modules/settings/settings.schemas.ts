@@ -66,6 +66,8 @@ export const shopProfileSchema = z.strictObject({
   name: z.string().trim().min(1).max(80),
   address: optText(200),
   city: optText(100),
+  /** Opening hours as shown to shoppers, e.g. "10:00 – 22:00". */
+  hours: optText(60),
   phone: optText(40),
   email: z.email().max(254).nullable().optional(),
   /** Kosovo NUI / VAT number, printed on invoices. */

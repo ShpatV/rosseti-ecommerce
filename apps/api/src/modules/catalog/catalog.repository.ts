@@ -142,10 +142,19 @@ export class CatalogRepository {
     });
   }
 
+  /** Every category with how many live products sit directly in it. */
   listCategories() {
     return this.prisma.category.findMany({
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-      select: { id: true, slug: true, name: true, nameSq: true, parentId: true, imageUrl: true },
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        nameSq: true,
+        parentId: true,
+        imageUrl: true,
+        _count: { select: { products: { where: { status: 'ACTIVE' } } } },
+      },
     });
   }
 }

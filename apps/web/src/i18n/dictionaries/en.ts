@@ -42,6 +42,10 @@ export const en = {
     visitStore: 'Visit the store',
     storeText: 'Try the collection in person and get your fit right with our team.',
     shopOnline: 'Shop online',
+    openHours: 'Open {hours}',
+    viewOnMap: 'View on map',
+    quickFilters: 'Quick filters',
+    sizeFilter: 'Size {size}',
   },
   footer: {
     tagline: 'Elegant menswear from Prishtina.',

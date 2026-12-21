@@ -288,11 +288,27 @@ describe('catalog API', () => {
           name: 'Tops',
           nameSq: null,
           imageUrl: 'https://cdn.example/tops.jpg',
+          // Live products only (not the draft), sub-categories included.
+          productCount: 2,
           children: [
-            { slug: 'tees', name: 'T-shirts', nameSq: 'Bluza', imageUrl: null, children: [] },
+            {
+              slug: 'tees',
+              name: 'T-shirts',
+              nameSq: 'Bluza',
+              imageUrl: null,
+              productCount: 2,
+              children: [],
+            },
           ],
         },
-        { slug: 'dresses', name: 'Dresses', nameSq: null, imageUrl: null, children: [] },
+        {
+          slug: 'dresses',
+          name: 'Dresses',
+          nameSq: null,
+          imageUrl: null,
+          productCount: 1,
+          children: [],
+        },
       ]);
     });
   });

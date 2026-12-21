@@ -24,6 +24,26 @@ describe('SearchPanel', () => {
     expect(toggle).toHaveFocus();
   });
 
+  it('is a modal drawer that keeps Tab inside', async () => {
+    render(<SearchPanel categories={categories} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    const drawer = screen.getByRole('dialog', { name: 'Search products' });
+    expect(drawer).toHaveAttribute('aria-modal', 'true');
+    for (let i = 0; i < 8; i++) {
+      await userEvent.tab();
+      expect(drawer).toContainElement(document.activeElement as HTMLElement);
+    }
+    await userEvent.tab({ shift: true });
+    expect(drawer).toContainElement(document.activeElement as HTMLElement);
+  });
+
+  it('closes when the page behind it is clicked', async () => {
+    render(<SearchPanel categories={categories} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    await userEvent.click(screen.getByTestId('search-scrim'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('closes with its close button', async () => {
     render(<SearchPanel categories={categories} />);
     await userEvent.click(screen.getByRole('button', { name: 'Search' }));

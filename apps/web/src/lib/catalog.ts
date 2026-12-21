@@ -75,6 +75,8 @@ export interface CategoryNode {
   name: string;
   nameSq?: string | null;
   imageUrl: string | null;
+  /** Live products, sub-categories included. */
+  productCount?: number;
   children: CategoryNode[];
 }
 

@@ -247,7 +247,11 @@ for (const p of products) {
 
 if ((await prisma.banner.count()) === 0) {
   await prisma.banner.create({
-    data: { placement: 'ANNOUNCEMENT', title: 'Cash or card on delivery across Kosovo' },
+    data: {
+      placement: 'ANNOUNCEMENT',
+      title: 'Cash or card on delivery across Kosovo',
+      titleSq: 'Pagesë me para ose kartelë në dorëzim, në gjithë Kosovën',
+    },
   });
 }
 

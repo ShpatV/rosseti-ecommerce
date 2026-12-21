@@ -46,7 +46,7 @@ export function IconAction({
       {count > 0 && (
         // Key on the count so the badge pops again when it changes.
         <span key={count} data-badge className={styles.badge} aria-hidden={!withLabel}>
-          {count > 99 ? '99+' : count}
+          <span>{count > 99 ? '99+' : count}</span>
         </span>
       )}
     </Link>

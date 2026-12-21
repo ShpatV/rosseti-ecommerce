@@ -44,6 +44,10 @@ export const sq: Dictionary = {
     visitStore: 'Na vizitoni në dyqan',
     storeText: 'Provoni koleksionin nga afër dhe gjeni masën e duhur me ndihmën e ekipit tonë.',
     shopOnline: 'Bli online',
+    openHours: 'Hapur {hours}',
+    viewOnMap: 'Shiko në hartë',
+    quickFilters: 'Filtra të shpejtë',
+    sizeFilter: 'Masa {size}',
   },
   footer: {
     tagline: 'Veshje elegante për meshkuj nga Prishtina.',

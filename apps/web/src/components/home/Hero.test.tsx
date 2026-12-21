@@ -21,16 +21,21 @@ describe('Hero', () => {
       'href',
       '/shop?sort=newest',
     );
-    const imgs = screen.getAllByRole('img', { name: 'Camel coat on a mannequin' });
-    expect(imgs).toHaveLength(2);
+    // One picture, two crops: the browser downloads only the one it shows.
+    const img = screen.getByRole('img', { name: 'Camel coat on a mannequin' });
+    expect(img).toHaveAttribute('fetchpriority', 'high');
+    expect(img.getAttribute('src')).toContain('hero-m.jpg');
+    const wide = img.closest('picture')!.querySelector('source')!;
+    expect(wide).toHaveAttribute('media', '(min-width: 768px)');
+    expect(wide.getAttribute('srcset')).toContain('hero.jpg');
   });
 
   it('falls back to the house campaign photos when no campaign is live', () => {
     render(<Hero banners={[]} />);
-    const imgs = screen.getAllByAltText(/rosseti campaign/i);
-    expect(imgs).toHaveLength(2);
-    expect(imgs.map((i) => i.getAttribute('src')).join(' ')).toMatch(
-      /hero-mobile.*hero-desktop|hero-desktop.*hero-mobile/,
+    const img = screen.getByAltText(/rosseti campaign/i);
+    expect(img.getAttribute('src')).toContain('hero-mobile');
+    expect(img.closest('picture')!.querySelector('source')!.getAttribute('srcset')).toContain(
+      'hero-desktop',
     );
 
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
@@ -38,6 +43,15 @@ describe('Hero', () => {
       'href',
       '/shop',
     );
+  });
+});
+
+describe('Hero under the header', () => {
+  it('marks the hero that opens the page, so the header can sit on the photo', () => {
+    const { container, rerender } = render(<Hero banners={[]} lead />);
+    expect(container.querySelector('[data-lead-hero]')).not.toBeNull();
+    rerender(<Hero banners={[]} />);
+    expect(container.querySelector('[data-lead-hero]')).toBeNull();
   });
 });
 

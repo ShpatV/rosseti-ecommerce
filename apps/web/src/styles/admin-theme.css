@@ -5,6 +5,25 @@
  * and camel; the storefront's cream and serif are kept for the shop.
  */
 .admin-theme {
+  /* Pinned: the storefront's tokens move with its design, the back office does not. */
+  --font-sans: var(--font-jost), 'Futura', 'Century Gothic', system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  --font-serif: var(--font-cormorant), 'Cormorant Garamond', 'Garamond', 'Times New Roman', serif;
+  --serif-style: italic;
+  --serif-tracking: -0.01em;
+  --text-md: 1rem;
+  --label-size: 0.75rem;
+  --label-transform: uppercase;
+  --label-tracking: 0.12em;
+  --tracking-wide: 0.12em;
+  --heading-tracking: 0.02em;
+  --ease-silk: cubic-bezier(0.65, 0, 0.15, 1);
+  --color-chocolate: #4a3428;
+  --color-accent-strong: #8a6642;
+  --color-on-dark: #f5efe5;
+  --color-on-dark-muted: #c9bfb1;
+  --color-control: #b9ab97;
+
   --color-ink: #1f1a17;
   --color-ink-muted: #786f67;
   --color-paper: #f6f4f1; /* canvas */
@@ -45,6 +64,8 @@
 
   background: var(--color-paper);
   color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }

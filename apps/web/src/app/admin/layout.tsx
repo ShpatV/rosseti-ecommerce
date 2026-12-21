@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { cormorant, jost } from '../fonts';
+import { cormorant, jost } from './fonts';
 import '@/styles/globals.css';
 import '@/styles/admin-theme.css';
 

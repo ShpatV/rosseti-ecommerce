@@ -14,9 +14,9 @@ import { SearchPanel } from './SearchPanel';
 import styles from './SiteHeader.module.css';
 
 /**
- * Phones: menu | logo | saved, bag.
- * Desktop, two rows like a tailoring house: search, language | logo | account,
- * saved, bag; then the category row with its panels, centred under the logo.
+ * One row. Phones: menu | logo | search, saved, bag. Desktop: logo | categories
+ * | search, language, account, saved, bag. Transparent over a hero that opens
+ * the page, frosted once the page moves (see the CSS).
  */
 export function SiteHeader({
   categories,
@@ -32,22 +32,20 @@ export function SiteHeader({
       <a href="#main" className="visually-hidden">
         {t.nav.skipToContent}
       </a>
-      <div className={styles.top}>
-        <div className={styles.left}>
-          <MobileMenu categories={categories} />
-          <SearchPanel categories={categories} />
-          <LanguageSwitcher className={styles.desktopOnly} />
-        </div>
+      <div className={styles.row}>
+        <MobileMenu categories={categories} />
         <Link href={href('/')} className={styles.logo} aria-label={t.nav.home}>
           <Wordmark />
         </Link>
+        <DesktopNav categories={categories} />
         <div className={styles.actions}>
-          <AccountLink className={styles.desktopOnly} />
-          <SavedLink />
+          <SearchPanel categories={categories} />
+          <LanguageSwitcher className={styles.language} />
+          <AccountLink className={styles.account} />
+          <SavedLink className={styles.saved} />
           <CartLink />
         </div>
       </div>
-      <DesktopNav categories={categories} />
     </header>
   );
 }
