@@ -17,6 +17,7 @@ describe('ShopProfileForm', () => {
 
     expect(await screen.findByLabelText('Shop name')).toHaveValue('Rosseti');
     await userEvent.type(screen.getByLabelText('Phone'), '+383 49 000 000');
+    await userEvent.type(screen.getByLabelText(/Opening hours/), '10:00 – 22:00');
     await userEvent.type(screen.getByLabelText(/VAT number/), ' 330000000 ');
     await userEvent.type(
       screen.getByLabelText('Instagram'),
@@ -28,6 +29,7 @@ describe('ShopProfileForm', () => {
     expect(JSON.parse(String(put[1]!.body))).toEqual({
       name: 'Rosseti',
       phone: '+383 49 000 000',
+      hours: '10:00 – 22:00',
       vatNumber: '330000000',
       instagram: 'https://www.instagram.com/rosseti.ks/',
     });

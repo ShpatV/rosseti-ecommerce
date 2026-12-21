@@ -1,0 +1,53 @@
+.band {
+  border-bottom: 1px solid var(--color-border);
+}
+.list {
+  display: flex;
+  gap: var(--space-6);
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: var(--space-4) var(--gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+  list-style: none;
+}
+.list::-webkit-scrollbar {
+  display: none;
+}
+@media (min-width: 900px) {
+  .list {
+    justify-content: space-between;
+    padding-block: var(--space-6);
+  }
+}
+.link {
+  position: relative; /* keeps the hidden count text inside the scrolling row */
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.3em;
+  min-height: 44px;
+  padding-top: 0.35rem;
+  color: var(--color-ink);
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 2.4vw, 2.25rem);
+  letter-spacing: var(--serif-tracking);
+  line-height: 1.1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--motion-fast);
+}
+.count {
+  margin-top: 0.35em;
+  color: var(--color-ink-muted);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  line-height: 1;
+}
+/* Pointing at one category lets the others step back. */
+@media (hover: hover) {
+  .list:hover .link:not(:hover) {
+    color: var(--color-ink-muted);
+  }
+}

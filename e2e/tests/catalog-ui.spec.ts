@@ -26,4 +26,14 @@ test.describe('catalog UI @mobile', () => {
     await expect(page).toHaveURL(/max=10000/);
     await expect(page.getByRole('button', { name: /remove filter: under €100/i })).toBeAttached();
   });
+
+  test('no page scrolls sideways', async ({ page }) => {
+    for (const path of ['/', '/sq', '/shop', '/products/navy-wool-suit']) {
+      await page.goto(path);
+      const extra = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(extra, path).toBe(0);
+    }
+  });
 });

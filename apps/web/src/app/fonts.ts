@@ -1,20 +1,20 @@
-import { Cormorant_Garamond, Jost } from 'next/font/google';
+import { Instrument_Serif, Plus_Jakarta_Sans } from 'next/font/google';
 
-// Self-hosted at build time (no request to Google from shoppers' browsers).
-// Jost is a geometric sans in the Futura tradition, close to the wordmark.
-export const jost = Jost({
-  subsets: ['latin', 'latin-ext'],
-  weight: ['300', '400', '500', '600', '700'],
+// Storefront fonts, self-hosted at build time (no request to Google from shoppers'
+// browsers). Only `latin` is preloaded: it covers English and Albanian (ë, ç).
+
+// High-contrast editorial serif for headlines. One weight by design: size and
+// space carry the hierarchy, not boldness.
+export const instrument = Instrument_Serif({
+  subsets: ['latin'],
+  weight: '400',
   display: 'swap',
-  variable: '--font-jost',
+  variable: '--font-instrument',
 });
 
-// Cormorant Garamond: a high-contrast tailoring-house serif for editorial
-// headlines (hero, section titles, product names), set against the Jost caps.
-export const cormorant = Cormorant_Garamond({
-  subsets: ['latin', 'latin-ext'],
-  weight: ['400', '500', '600'],
-  style: ['normal', 'italic'],
+// Crisp geometric sans for navigation, buttons, forms and prices (variable font: one file).
+export const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
   display: 'swap',
-  variable: '--font-cormorant',
+  variable: '--font-jakarta',
 });

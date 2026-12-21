@@ -1,16 +1,15 @@
-/* The category row under the logo (desktop only; phones use the slide-in menu). */
-.nav {
+/* Categories in the header row (desktop only; phones and tablets use the slide-in menu). */
+.root {
   display: none;
 }
-@media (min-width: 900px) {
-  .nav {
+@media (min-width: 1100px) {
+  .root {
     display: block;
   }
 }
 .list {
   display: flex;
-  justify-content: center;
-  gap: var(--space-8);
+  gap: clamp(1rem, 1.9vw, 1.875rem);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -19,30 +18,29 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  height: 44px;
-  font-size: var(--text-xs);
+  height: var(--header-height);
+  color: inherit;
+  font-size: var(--text-sm);
   font-weight: 500;
-  letter-spacing: var(--tracking-wide);
   text-decoration: none;
-  text-transform: uppercase;
-  color: var(--color-ink);
+  white-space: nowrap;
 }
-/* Camel hairline grows in from the left on hover, and stays while its panel is open. */
+/* Hairline grows in from the left on hover, and stays while its panel is open. */
 .link::after {
   content: '';
   position: absolute;
   right: 0;
-  bottom: 10px;
+  bottom: 24px;
   left: 0;
   height: 1px;
-  background: var(--color-accent);
+  background: currentColor;
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 450ms var(--ease-silk);
 }
 .link:hover::after,
 .link[data-open]::after,
-.link[aria-current='page']::after {
+.link[aria-current]::after {
   transform: scaleX(1);
 }
 
@@ -52,10 +50,10 @@
   top: 100%;
   right: 0;
   left: 0;
-  border-top: 1px solid var(--color-border);
   border-bottom: 1px solid var(--color-border);
   background: var(--color-paper);
-  box-shadow: 0 24px 48px -24px rgb(43 33 27 / 0.25);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-panel);
   opacity: 0;
   visibility: hidden;
   transform: translateY(-6px);
@@ -75,31 +73,27 @@
 }
 .panelInner {
   display: flex;
-  justify-content: center;
+  justify-content: space-between;
   gap: var(--space-16);
   max-width: var(--container);
   margin-inline: auto;
-  padding: var(--space-8);
-}
-.column {
-  min-width: 220px;
+  padding: var(--space-8) var(--gutter) var(--space-12);
 }
 .heading {
-  margin: 0 0 var(--space-4);
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-style: italic;
-  color: var(--color-ink);
+  margin: 0 0 var(--space-6);
+  font-family: var(--font-serif);
+  font-size: clamp(3rem, 5vw, 4.5rem);
+  letter-spacing: var(--serif-tracking);
+  line-height: 1;
 }
 .links {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .links a {
-  font-size: var(--text-sm);
   color: var(--color-ink-muted);
   text-decoration: none;
   transition: color var(--motion-fast);
@@ -111,31 +105,31 @@
 .feature {
   display: grid;
   gap: var(--space-3);
-  width: 200px;
+  width: min(420px, 34vw);
   color: var(--color-ink);
   text-decoration: none;
 }
 .photo {
   position: relative;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 3 / 2;
   overflow: hidden;
+  border-radius: var(--radius);
   background: var(--color-surface-muted);
 }
 .photo img {
   object-fit: cover;
+  object-position: 50% 25%;
   transition: transform 900ms var(--ease-silk);
 }
 .feature:hover .photo img {
-  transform: scale(1.04);
+  transform: scale(1.03);
 }
 .caption {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--text-xs);
+  font-size: var(--label-size);
   font-weight: 500;
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
 }
 
 /* Page dimmer under an open panel. */
@@ -147,7 +141,7 @@
   left: 0;
   height: 100vh;
   z-index: -1;
-  background: rgb(43 33 27 / 0.18);
+  background: var(--color-scrim);
   opacity: 0;
   pointer-events: none;
   transition: opacity 320ms var(--ease-silk);
@@ -158,7 +152,8 @@
 @media (prefers-reduced-motion: reduce) {
   .panel,
   .panel[data-open],
-  .scrim {
+  .scrim,
+  .photo img {
     transition: none;
   }
 }

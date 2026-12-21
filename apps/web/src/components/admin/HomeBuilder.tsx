@@ -25,7 +25,7 @@ const INFO: Record<
   },
   CATEGORY_RIBBON: {
     name: 'Category ribbon',
-    text: 'Thin moving strip with category names.',
+    text: 'Row of category links with product counts.',
     edit: { href: '/admin/categories', label: 'Edit categories' },
   },
   NEW_IN: {

@@ -90,7 +90,7 @@
 
 .note {
   margin: 0;
-  color: var(--color-accent);
+  color: var(--color-accent-strong);
   font-size: var(--text-sm);
 }
 
@@ -214,7 +214,7 @@
   background: var(--color-surface);
   font: inherit;
   font-size: max(16px, var(--text-md));
-  text-transform: uppercase;
+  text-transform: uppercase; /* codes are upper-case */
 }
 
 .promoRow input[aria-invalid='true'] {

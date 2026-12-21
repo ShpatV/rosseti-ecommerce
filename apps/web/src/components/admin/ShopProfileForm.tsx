@@ -13,6 +13,11 @@ const FIELDS: { key: Key; label: string; type?: string; hint?: string; wide?: bo
   { key: 'email', label: 'Email', type: 'email' },
   { key: 'address', label: 'Address' },
   { key: 'city', label: 'City' },
+  {
+    key: 'hours',
+    label: 'Opening hours',
+    hint: 'e.g. 10:00 – 22:00. Shown on the homepage in both languages; empty hides them.',
+  },
   { key: 'vatNumber', label: 'VAT number (NUI)', hint: 'Printed on invoices' },
   { key: 'businessNumber', label: 'Business number (NRB)' },
   { key: 'website', label: 'Website', type: 'url' },

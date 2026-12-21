@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DesktopNav } from './DesktopNav';
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
+let path = '/';
+vi.mock('next/navigation', () => ({ usePathname: () => path }));
 
 const categories = [
   {
@@ -15,6 +16,17 @@ const categories = [
 ];
 
 describe('DesktopNav', () => {
+  afterEach(() => {
+    path = '/';
+  });
+
+  it('marks the category being browsed, also from one of its sub-categories', () => {
+    path = '/shop/tuxedos';
+    render(<DesktopNav categories={categories} />);
+    expect(screen.getByRole('link', { name: 'Suits' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('link', { name: 'Shoes' })).not.toHaveAttribute('aria-current');
+  });
+
   it('lists New in, every category and Shop all', () => {
     render(<DesktopNav categories={categories} />);
     const nav = screen.getByRole('navigation', { name: 'Main' });

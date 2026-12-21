@@ -17,6 +17,8 @@ export interface CategoryNode {
   name: string;
   nameSq: string | null;
   imageUrl: string | null;
+  /** Live products in the category and its sub-categories. */
+  productCount: number;
   children: CategoryNode[];
 }
 
@@ -180,6 +182,7 @@ export class CatalogService {
           name: r.name,
           nameSq: r.nameSq,
           imageUrl: r.imageUrl,
+          productCount: r._count.products,
           children: [] as CategoryNode[],
         },
       ]),
@@ -189,6 +192,8 @@ export class CatalogService {
       const node = nodes.get(r.id)!;
       const parent = r.parentId ? nodes.get(r.parentId) : undefined;
       (parent ? parent.children : roots).push(node);
+      // Same scope as the category page: its own products plus direct children's.
+      if (parent) parent.productCount += r._count.products;
     }
     return roots;
   }

@@ -2,6 +2,7 @@ import { CookieSettingsButton } from '@/components/consent/ConsentBanner';
 import Link from 'next/link';
 import type { CategoryNode } from '@/lib/catalog';
 import type { Locale } from '@/i18n/config';
+import { format } from '@/i18n/dictionaries';
 import { translator } from '@/i18n/server';
 import { Wordmark } from '@/components/brand/Wordmark';
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher';
@@ -28,7 +29,6 @@ export function SiteFooter({
     <footer className={styles.footer}>
       <div className={styles.inner}>
         <div className={styles.brand}>
-          <Wordmark />
           <p>{t.footer.tagline}</p>
           <LanguageSwitcher tone="dark" />
         </div>
@@ -54,6 +54,7 @@ export function SiteFooter({
           <h2>{t.footer.store}</h2>
           <p>{shop?.address || 'Albi Mall, Kati III'}</p>
           <p>{shop?.city || t.footer.city}</p>
+          {shop?.hours && <p>{format(t.home.openHours, { hours: shop.hours })}</p>}
           {shop?.phone && <a href={telLink(shop.phone)}>{shop.phone}</a>}
           {shop?.email && <a href={`mailto:${shop.email}`}>{shop.email}</a>}
         </div>
@@ -72,6 +73,10 @@ export function SiteFooter({
             </a>
           )}
         </div>
+      </div>
+      {/* The house sign, edge to edge like over the store door. */}
+      <div className={styles.sign}>
+        <Wordmark />
       </div>
       <div className={styles.legal}>
         <span>© {new Date().getFullYear()} Rosseti – 1 SH.P.K.</span>

@@ -379,6 +379,7 @@ export interface ShopProfile {
   name: string;
   address?: string | null;
   city?: string | null;
+  hours?: string | null;
   phone?: string | null;
   email?: string | null;
   vatNumber?: string | null;

@@ -6,26 +6,14 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  color: var(--color-ink);
+  color: inherit;
   text-decoration: none;
-  transition:
-    background 300ms var(--ease-silk),
-    color 300ms var(--ease-silk);
-}
-.action svg {
-  transition: transform 400ms var(--ease-silk);
+  transition: background var(--motion-fast);
 }
 @media (hover: hover) {
   .action:hover {
-    background: var(--color-surface-muted);
-    color: var(--color-primary);
+    background: color-mix(in srgb, currentColor 10%, transparent);
   }
-  .action:hover svg {
-    transform: translateY(-1px) scale(1.06);
-  }
-}
-.action[aria-current='page'] {
-  color: var(--color-primary);
 }
 .action[aria-current='page']::after {
   content: '';
@@ -51,26 +39,28 @@
 }
 .badge {
   position: absolute;
-  top: 3px;
-  right: 1px;
+  top: 4px;
+  right: 2px;
   display: grid;
   place-items: center;
-  min-width: 17px;
-  height: 17px;
+  min-width: 16px;
+  height: 16px;
   padding: 0 4px;
-  border: 2px solid var(--color-paper);
   border-radius: 999px;
-  background: var(--color-primary);
-  color: var(--color-on-dark);
+  /* Inverts with the header: ink on alabaster, light on the hero photo. */
+  background: currentColor;
   font-size: 0.625rem;
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
   letter-spacing: 0;
   line-height: 1;
   animation: pop 450ms var(--ease-silk);
 }
+.badge span {
+  color: var(--badge-text, var(--color-paper));
+}
 .labelled .badge {
   position: static;
-  border: 0;
 }
 @keyframes pop {
   0% {

@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { Hero } from '@/components/home/Hero';
 import { CategoryTiles } from '@/components/home/CategoryTiles';
-import { CategoryMarquee } from '@/components/home/CategoryMarquee';
+import { CategoryIndex } from '@/components/home/CategoryIndex';
 import { ProductRail } from '@/components/home/ProductRail';
 import { PromoStrip } from '@/components/home/PromoStrip';
 import { getDictionary } from '@/i18n/dictionaries';
@@ -30,9 +30,9 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
   ]);
 
   // Sections in the order and with the headings chosen in Admin > Homepage.
-  const render: Record<SectionKey, (title: string | null) => React.ReactNode> = {
-    HERO: () => <Hero banners={heroes} locale={locale} />,
-    CATEGORY_RIBBON: () => <CategoryMarquee categories={categories} />,
+  const render: Record<SectionKey, (title: string | null, first: boolean) => React.ReactNode> = {
+    HERO: (_title, first) => <Hero banners={heroes} locale={locale} lead={first} />,
+    CATEGORY_RIBBON: () => <CategoryIndex categories={categories} locale={locale} />,
     NEW_IN: (title) => (
       <ProductRail
         title={title ?? t.nav.newIn}
@@ -42,17 +42,22 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
       />
     ),
     CATEGORY_TILES: (title) => (
-      <CategoryTiles categories={categories} locale={locale} title={title} />
+      <CategoryTiles
+        categories={categories}
+        locale={locale}
+        title={title}
+        facets={latest?.facets}
+      />
     ),
-    PROMO: () => <PromoStrip banner={promos[0]} locale={locale} />,
+    PROMO: () => <PromoStrip banner={promos[0]} locale={locale} shop={shop} />,
   };
 
   return (
     <>
       {/* The hero carries the page's h1; keep one for assistive tech when it is hidden. */}
       {!layout.some((s) => s.key === 'HERO') && <h1 className="visually-hidden">{t.meta.title}</h1>}
-      {layout.map((s) => (
-        <Fragment key={s.key}>{render[s.key](s.title)}</Fragment>
+      {layout.map((s, i) => (
+        <Fragment key={s.key}>{render[s.key](s.title, i === 0)}</Fragment>
       ))}
       <JsonLd data={[storeJsonLd(siteUrl(), shop), websiteJsonLd(siteUrl(), locale)]} />
     </>

@@ -2,6 +2,18 @@
 
 Every storefront and admin PR follows these. Reviewers check them.
 
+## Visual language
+
+- **Palette**: alabaster canvas, espresso ink, taupe secondary text, bronze for marks only. Use the tokens;
+  `--color-accent` is too light for small text, use `--color-accent-strong`.
+- **Type**: Instrument Serif for headlines and category names, Plus Jakarta Sans for everything else.
+  Labels and buttons are sentence case. Prices and counts use tabular figures.
+- **The wordmark is the logo artwork** (`Wordmark`), never set in a font.
+- **Hairlines, not boxes**: 1px `--color-border`, corners 0-2px, pills only for filters, facts and the language switch.
+- **Motion**: transform and opacity only, `--ease-silk`, and always off for `prefers-reduced-motion`.
+- The hero runs under the header when it is the first homepage section (`data-lead-hero`).
+- The back office has its own look: `admin-theme.css` pins its fonts and colours, so storefront token changes don't reach it.
+
 ## Images: small files, sharp pictures
 
 - Originals go to Cloudflare R2 at full quality (long edge ≥ 2000 px, sRGB). Never upload pre-compressed images.
