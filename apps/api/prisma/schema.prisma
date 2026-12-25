@@ -155,6 +155,7 @@ model Customer {
   updatedAt    DateTime  @updatedAt
   orders       Order[]
   resetTokens  PasswordResetToken[]
+  customRequests CustomRequest[]
 }
 
 /// One-hour, single-use password reset link. Only the SHA-256 of the token is stored.
@@ -453,4 +454,90 @@ model InfoPage {
   version     Int      @default(1)
   updatedAt   DateTime @updatedAt
   updatedById String?  @db.Uuid
+}
+
+/// Custom-made ("Me porosi"): garments, fabrics and prices the admin edits. A single row
+/// (id = 1); until it exists the built-in sample options apply (custom-made.options.ts).
+model CustomMadeOptions {
+  id        Int      @id @default(1) @db.SmallInt
+  options   Json
+  version   Int      @default(1)
+  updatedAt DateTime @updatedAt
+}
+
+enum CustomRequestStatus {
+  NEW // waiting for the tailor to check it and set the price
+  PRICED // price sent, waiting for the customer
+  ACCEPTED // customer said yes, deposit not paid yet
+  DEPOSIT_PAID
+  IN_PROGRESS // being cut and sewn (or adjusted after a try-on)
+  READY
+  DELIVERED
+  CANCELLED
+}
+
+/// A made-to-measure request. Kept apart from Order: it has no variant and no stock.
+/// Body measurements and contact details: protected by Row Level Security.
+model CustomRequest {
+  id             String              @id @default(uuid()) @db.Uuid
+  number         Int                 @unique @default(autoincrement()) // shown as RKM-<number>
+  /// Unguessable key of the customer's private link.
+  accessKey      String              @unique @default(uuid()) @db.Uuid
+  idempotencyKey String              @unique @db.Uuid
+  status         CustomRequestStatus @default(NEW)
+  customerId     String?             @db.Uuid
+  customer       Customer?           @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerName   String
+  customerPhone  String
+  customerEmail  String?
+  customerCity   String?
+  locale         String              @default("en") @db.VarChar(5)
+  garment        String
+  quantity       Int                 @default(1)
+  /// Fabric, style choices, initials and logo place, with names as they were then (designSnapshot).
+  design         Json
+  /// SHOP | SELF | SIZE
+  measureMethod  String
+  /// { usualSize?, heightCm?, weightKg?, fit?, values: { chest: 100.5, ... } }
+  measurements   Json
+  notes          String?
+  wantedBy       DateTime?           @db.Date
+  /// What the builder showed; null when only the tailor can price it.
+  estimateCents  Int?
+  /// Set by the tailor, for the whole request.
+  priceCents     Int?
+  depositCents   Int?
+  depositPaidAt  DateTime?
+  /// Tailor's message to the customer, shown with the price.
+  shopMessage    String?
+  /// Last change the customer asked for.
+  changeRequest  String?
+  /// Internal, never shown to the customer.
+  staffNote      String?
+  version        Int                 @default(1)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  files          CustomRequestFile[]
+
+  @@index([status, createdAt])
+  @@index([customerId, createdAt(sort: Desc)])
+}
+
+/// Customer logo and inspiration photos. The bytes stay in the database on purpose: the
+/// media bucket is public, and these must never have a public address.
+model CustomRequestFile {
+  id           String        @id @default(uuid()) @db.Uuid
+  requestId    String        @db.Uuid
+  request      CustomRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  /// LOGO | INSPIRATION
+  kind         String
+  originalName String
+  contentType  String
+  bytes        Int
+  width        Int?
+  height       Int?
+  content      Bytes
+  createdAt    DateTime      @default(now())
+
+  @@index([requestId])
 }

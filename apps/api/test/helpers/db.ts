@@ -15,9 +15,10 @@ export function createAdminPrisma(): PrismaClient {
 /** Pass the admin client: the runtime role is not allowed to TRUNCATE. */
 export async function resetDatabase(prisma: PrismaClient): Promise<void> {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE "OrderItem", "Order", "Customer", "ProductVariant", "ProductImage", "Product", "Category", "StaffUser", "AuditLog", "Banner", "Promotion", "Notification", "StoreSettings", "EmailTemplate", "InfoPage", "HomePage" RESTART IDENTITY CASCADE',
+    'TRUNCATE TABLE "OrderItem", "Order", "Customer", "ProductVariant", "ProductImage", "Product", "Category", "StaffUser", "AuditLog", "Banner", "Promotion", "Notification", "StoreSettings", "EmailTemplate", "InfoPage", "HomePage", "CustomMadeOptions", "CustomRequest", "CustomRequestFile" RESTART IDENTITY CASCADE',
   );
   await prisma.$executeRawUnsafe('ALTER SEQUENCE "Order_number_seq" RESTART WITH 10001');
+  await prisma.$executeRawUnsafe('ALTER SEQUENCE "CustomRequest_number_seq" RESTART WITH 1001');
 }
 
 let seq = 0;

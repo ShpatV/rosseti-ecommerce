@@ -4,6 +4,7 @@ import type { AppConfig } from '../config/env.js';
 import type { PrismaClient } from '../db/client.js';
 import { LogMailer, SmtpMailer } from '../modules/notifications/mailer.js';
 import { NotificationService } from '../modules/notifications/notification.service.js';
+import type { CustomEmailKind } from '../modules/custom-made/custom-emails.js';
 import { JOBS } from './queue.js';
 import { SHOP_TIME_ZONE } from '../modules/reports/reports.schemas.js';
 import { AuditRepository } from '../modules/audit/audit.repository.js';
@@ -128,4 +129,13 @@ export async function registerJobHandlers(
     await notifications.backInStock(job.data.variantId);
     log.info(job.data, 'stock.back-in-stock processed');
   });
+
+  await boss.work<{ requestId: string; kind: CustomEmailKind }>(
+    JOBS.customRequestEmail,
+    async ([job]) => {
+      if (!job) return;
+      await notifications.customRequest(job.data.requestId, job.data.kind);
+      log.info(job.data, 'custom-request.email processed');
+    },
+  );
 }
