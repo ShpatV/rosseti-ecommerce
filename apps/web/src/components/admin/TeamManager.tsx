@@ -11,6 +11,7 @@ import { Dialog } from './Dialog';
 import { RowMenu } from './RowMenu';
 import { FormFooter, Message } from './Message';
 import feedback from './Feedback.module.css';
+import { Avatar } from './Avatar';
 import styles from './admin.module.css';
 import { TableSkeleton } from './TableSkeleton';
 
@@ -150,11 +151,14 @@ export function TeamManager({ currentId }: { currentId?: string }) {
                 return (
                   <tr key={m.id} aria-label={`${m.name} ${m.email}`}>
                     <td data-label="Name">
-                      <div className={styles.rowText}>
-                        <strong>
-                          {m.name} {self && <span className={styles.muted}>(you)</span>}
-                        </strong>
-                        <span className={styles.sub}>{m.email}</span>
+                      <div className={styles.rowMain}>
+                        <Avatar name={m.name} />
+                        <div className={styles.rowText}>
+                          <strong>
+                            {m.name} {self && <span className={styles.muted}>(you)</span>}
+                          </strong>
+                          <span className={styles.sub}>{m.email}</span>
+                        </div>
                       </div>
                     </td>
                     <td data-label="Role">

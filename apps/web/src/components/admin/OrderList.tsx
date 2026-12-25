@@ -19,6 +19,7 @@ import {
 } from '@/lib/admin-orders';
 import { formatPrice } from '@/lib/money';
 import { adminKeys, useAdminQuery, useDebounced } from '@/lib/admin-query';
+import { Avatar } from './Avatar';
 import { SearchField } from './ListParts';
 import { TableSkeleton } from './TableSkeleton';
 import { Message } from './Message';
@@ -129,7 +130,12 @@ export function OrderList({ initialPayment }: { initialPayment?: PaymentStatus }
                   <td data-label="Date" className={styles.nowrap}>
                     {formatDateTime(o.createdAt)}
                   </td>
-                  <td data-label="Customer">{o.customerName}</td>
+                  <td data-label="Customer">
+                    <div className={styles.rowMain}>
+                      <Avatar name={o.customerName} />
+                      {o.customerName}
+                    </div>
+                  </td>
                   <td data-label="City">{o.shippingCity}</td>
                   <td data-label="Items" className={styles.num}>
                     {o.itemCount}

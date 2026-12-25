@@ -12,6 +12,7 @@ import { FormFooter, Message } from './Message';
 import { Pager } from './ListParts';
 import { AdminForm } from './AdminForm';
 import { Collapse } from './Collapse';
+import { Avatar } from './Avatar';
 import styles from './admin.module.css';
 
 const FILTERS = [
@@ -125,18 +126,21 @@ function Row(props: {
     <>
       <tr aria-label={r.name}>
         <td data-label="Customer">
-          <div className={styles.rowText}>
-            {r.customerId ? (
-              <Link href={`/admin/customers/${r.customerId}`}>{r.name}</Link>
-            ) : (
-              <strong>{r.name}</strong>
-            )}
-            <span className={styles.sub}>
-              <a href={telHref(r.phone)} className={styles.sub}>
-                {r.phone}
-              </a>
-              {r.email && ` · ${r.email}`}
-            </span>
+          <div className={styles.rowMain}>
+            <Avatar name={r.name} />
+            <div className={styles.rowText}>
+              {r.customerId ? (
+                <Link href={`/admin/customers/${r.customerId}`}>{r.name}</Link>
+              ) : (
+                <strong>{r.name}</strong>
+              )}
+              <span className={styles.sub}>
+                <a href={telHref(r.phone)} className={styles.sub}>
+                  {r.phone}
+                </a>
+                {r.email && ` · ${r.email}`}
+              </span>
+            </div>
           </div>
         </td>
         <td data-label="Orders" className={styles.num}>

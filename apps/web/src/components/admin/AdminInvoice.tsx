@@ -16,6 +16,7 @@ export function AdminInvoice({ id }: { id: string }) {
         </Link>
       </p>
       <InvoiceViewer
+        printClass={styles.primary}
         load={() => adminApi.getInvoice(id)}
         labels={{
           print: 'Print or save as PDF',

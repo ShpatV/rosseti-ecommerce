@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { Receipt, ShoppingBag, Wallet } from 'lucide-react';
 import { adminKeys, useAdminQuery } from '@/lib/admin-query';
 import { DetailSkeleton } from './TableSkeleton';
 import { ApiError } from '@/lib/api';
@@ -38,9 +39,19 @@ export function CustomerDetail({ id }: { id: string }) {
       </AdminHeader>
 
       <div className={charts.tiles}>
-        <StatTile label="Orders" value={String(customer.orderCount)} />
-        <StatTile label="Total spent" value={formatPrice(customer.spentCents)} />
-        <StatTile label="Average order" value={formatPrice(customer.averageOrderCents)} />
+        <StatTile icon={ShoppingBag} label="Orders" value={String(customer.orderCount)} />
+        <StatTile
+          icon={Wallet}
+          tone="teal"
+          label="Total spent"
+          value={formatPrice(customer.spentCents)}
+        />
+        <StatTile
+          icon={Receipt}
+          tone="orange"
+          label="Average order"
+          value={formatPrice(customer.averageOrderCents)}
+        />
       </div>
 
       <section className={styles.card}>

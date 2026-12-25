@@ -16,9 +16,11 @@ export interface LoadedInvoice {
 export function InvoiceViewer({
   load,
   labels,
+  printClass = 'btn btn-dark',
 }: {
   load: () => Promise<LoadedInvoice>;
   labels: { print: string; loading: string; failed: string };
+  printClass?: string;
 }) {
   const [invoice, setInvoice] = useState<LoadedInvoice>();
   const [error, setError] = useState<string>();
@@ -56,7 +58,7 @@ export function InvoiceViewer({
         <strong>{invoice.invoiceNumber}</strong>
         <button
           type="button"
-          className="btn btn-dark"
+          className={printClass}
           onClick={() => {
             frame.current?.contentWindow?.focus();
             frame.current?.contentWindow?.print();

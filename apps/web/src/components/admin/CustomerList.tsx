@@ -6,6 +6,7 @@ import { adminApi } from '@/lib/admin-api';
 import { formatDateTime, telHref } from '@/lib/admin-orders';
 import { formatPrice } from '@/lib/money';
 import { adminKeys, useAdminQuery, useDebounced } from '@/lib/admin-query';
+import { Avatar } from './Avatar';
 import { Pager, SearchField } from './ListParts';
 import { TableSkeleton } from './TableSkeleton';
 import { Message } from './Message';
@@ -84,9 +85,12 @@ export function CustomerList() {
               {data.items.map((c) => (
                 <tr key={c.id}>
                   <td data-label="Name">
-                    <Link href={`/admin/customers/${c.id}`} className={styles.rowLink}>
-                      {c.name}
-                    </Link>
+                    <div className={styles.rowMain}>
+                      <Avatar name={c.name} />
+                      <Link href={`/admin/customers/${c.id}`} className={styles.rowLink}>
+                        {c.name}
+                      </Link>
+                    </div>
                   </td>
                   <td data-label="Email">{c.email}</td>
                   <td data-label="Phone">

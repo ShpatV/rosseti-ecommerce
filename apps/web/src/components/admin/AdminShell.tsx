@@ -32,6 +32,7 @@ import { adminKeys, adminPrefetch, adminQueryClient, useAdminQuery } from '@/lib
 import { adminNav, adminNavGroups } from '@/lib/navigation';
 import { NavigationProgress } from '@/components/layout/NavigationProgress';
 import { Wordmark } from '@/components/brand/Wordmark';
+import { initials } from './Avatar';
 import { AlertBell } from './AlertBell';
 import { Toaster } from './Toaster';
 import styles from './AdminShell.module.css';
@@ -62,14 +63,6 @@ const isCurrent = (href: string, pathname: string) =>
 /** Settings is one page with tabs: only the part under the tabs changes. */
 const pageKey = (pathname: string) =>
   pathname.startsWith('/admin/settings') ? '/admin/settings' : pathname;
-
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join('');
 
 /** Loads the signed-in staff member; an expired session goes back to login. */
 export function AdminShell({ children }: { children: React.ReactNode }) {

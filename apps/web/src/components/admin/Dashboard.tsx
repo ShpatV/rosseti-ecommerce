@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import {
   ArrowUpRight,
   PackageX,
+  Plus,
   ShoppingBag,
   Truck,
   TriangleAlert,
@@ -15,12 +16,11 @@ import { adminApi } from '@/lib/admin-api';
 import { adminKeys, useAdminQuery } from '@/lib/admin-query';
 import { useStaff } from './AdminShell';
 import { AdminHeader } from './AdminHeader';
+import { IconChip, type ChipTone } from './IconChip';
 import { Message } from './Message';
 import { SalesReport } from './SalesReport';
 import admin from './admin.module.css';
 import styles from './Dashboard.module.css';
-
-type Tone = 'neutral' | 'info' | 'warning' | 'danger' | 'success';
 
 const greeting = (hour: number) =>
   hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
@@ -32,29 +32,35 @@ export function Dashboard() {
     refetchInterval: 60_000, // the inbox counts stay current while the page is open
   });
 
-  const cards: { href?: string; value?: number; label: string; icon: LucideIcon; tone: Tone }[] = [
-    { href: '/admin/orders', value: ops?.toShip, label: 'to ship', icon: Package, tone: 'info' },
-    { value: ops?.ordersToday, label: 'orders today', icon: ShoppingBag, tone: 'success' },
+  const cards: {
+    href?: string;
+    value?: number;
+    label: string;
+    icon: LucideIcon;
+    tone: ChipTone;
+  }[] = [
+    { href: '/admin/orders', value: ops?.toShip, label: 'to ship', icon: Package, tone: 'indigo' },
+    { value: ops?.ordersToday, label: 'orders today', icon: ShoppingBag, tone: 'teal' },
     {
       href: '/admin/orders',
       value: ops?.shipped,
       label: 'on the way',
       icon: Truck,
-      tone: 'neutral',
+      tone: 'sky',
     },
     {
       href: '/admin/inventory',
       value: ops?.lowStock,
       label: 'low stock',
       icon: TriangleAlert,
-      tone: 'warning',
+      tone: 'amber',
     },
     {
       href: '/admin/inventory',
       value: ops?.outOfStock,
       label: 'sold out',
       icon: PackageX,
-      tone: 'danger',
+      tone: 'red',
     },
   ];
 
@@ -65,6 +71,7 @@ export function Dashboard() {
         title={staff ? `${greeting(today.getHours())}, ${staff.name.split(' ')[0]}` : 'Dashboard'}
         actions={
           <Link href="/admin/products/new" className={admin.primary}>
+            <Plus size={16} aria-hidden />
             New product
           </Link>
         }
@@ -78,12 +85,9 @@ export function Dashboard() {
       <Message>{isError && 'Could not load today’s numbers.'}</Message>
       <div className={styles.tiles} aria-label="Today">
         {cards.map((c, i) => {
-          const Icon = c.icon;
           const body = (
             <>
-              <span className={styles.icon} data-tone={c.tone}>
-                <Icon size={18} strokeWidth={1.9} aria-hidden />
-              </span>
+              <IconChip icon={c.icon} tone={c.tone} />
               {c.value === undefined ? (
                 <span className={styles.valueSkeleton} aria-hidden />
               ) : (

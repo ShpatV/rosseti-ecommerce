@@ -1,27 +1,21 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { compactEuros, formatDay, niceTicks } from '@/lib/reports';
 import { formatPrice } from '@/lib/money';
 import styles from './charts.module.css';
 
 type Day = { date: string; revenueCents: number; orders: number };
 
-const HEIGHT = 240;
+const HEIGHT = 250;
 const PAD = { top: 12, right: 8, bottom: 28, left: 56 };
 
-/** A 4px-rounded data end, square at the baseline. */
-function columnPath(x: number, y: number, w: number, h: number) {
-  const r = Math.min(4, h, w / 2);
-  if (h <= 0) return '';
-  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
-}
-
 /**
- * Daily revenue columns: one series, so no legend. Hover a day for its numbers;
- * the same numbers are in the table below the chart.
+ * Daily revenue as a line over a soft fill: one series, so no legend. Hover a
+ * day for its numbers; the same numbers are in the table below the chart.
  */
 export function RevenueChart({ days }: { days: Day[] }) {
+  const fill = useId();
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(720);
   const [hover, setHover] = useState<number>();
@@ -39,8 +33,9 @@ export function RevenueChart({ days }: { days: Day[] }) {
   const plotW = width - PAD.left - PAD.right;
   const plotH = HEIGHT - PAD.top - PAD.bottom;
   const slot = plotW / Math.max(1, days.length);
-  const barW = Math.max(2, Math.min(24, slot * 0.7));
   const y = (v: number) => PAD.top + plotH - (v / top) * plotH;
+  const x = (i: number) => PAD.left + slot * i + slot / 2;
+  const points = days.map((d, i) => `${x(i)},${y(d.revenueCents)}`);
   const labelEvery = Math.ceil(days.length / Math.max(2, Math.floor(plotW / 64)));
   const total = days.reduce((s, d) => s + d.revenueCents, 0);
   const hovered = hover !== undefined ? days[hover] : undefined;
@@ -69,33 +64,51 @@ export function RevenueChart({ days }: { days: Day[] }) {
             </text>
           </g>
         ))}
-        {days.map((d, i) => {
-          const cx = PAD.left + slot * i + slot / 2;
-          const h = (d.revenueCents / top) * plotH;
-          return (
-            <g key={d.date}>
-              <path
-                d={columnPath(cx - barW / 2, PAD.top + plotH - h, barW, h)}
-                className={hover === i ? `${styles.bar} ${styles.barActive}` : styles.bar}
-                style={{ '--i': i } as React.CSSProperties}
-              />
-              {i % labelEvery === 0 && (
-                <text x={cx} y={HEIGHT - 8} className={styles.tick} textAnchor="middle">
-                  {formatDay(d.date)}
-                </text>
-              )}
-              {/* Hit target: the whole day column, larger than the mark. */}
-              <rect
-                x={PAD.left + slot * i}
-                y={PAD.top}
-                width={slot}
-                height={plotH}
-                fill="transparent"
-                onPointerEnter={() => setHover(i)}
-              />
-            </g>
-          );
-        })}
+        <defs>
+          <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#4f46e5" stopOpacity="0.22" />
+            <stop offset="1" stopColor="#4f46e5" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {days.length > 1 && (
+          <>
+            <polygon
+              className={styles.area}
+              fill={`url(#${fill})`}
+              points={`${x(0)},${y(0)} ${points.join(' ')} ${x(days.length - 1)},${y(0)}`}
+            />
+            <polyline className={styles.line} points={points.join(' ')} />
+          </>
+        )}
+        {hovered && hover !== undefined && (
+          <line x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={y(0)} className={styles.cross} />
+        )}
+        {(hovered || days.length === 1) && (
+          <circle
+            cx={x(hovered ? hover! : 0)}
+            cy={y((hovered ?? days[0]!).revenueCents)}
+            r={5}
+            className={styles.dot}
+          />
+        )}
+        {days.map((d, i) => (
+          <g key={d.date}>
+            {i % labelEvery === 0 && (
+              <text x={x(i)} y={HEIGHT - 8} className={styles.tick} textAnchor="middle">
+                {formatDay(d.date)}
+              </text>
+            )}
+            {/* Hit target: the whole day, from top to bottom. */}
+            <rect
+              x={PAD.left + slot * i}
+              y={PAD.top}
+              width={slot}
+              height={plotH}
+              fill="transparent"
+              onPointerEnter={() => setHover(i)}
+            />
+          </g>
+        ))}
       </svg>
       {total === 0 && (
         <div className={styles.empty}>
