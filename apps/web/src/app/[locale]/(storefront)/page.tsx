@@ -2,12 +2,14 @@ import { Fragment } from 'react';
 import { Hero } from '@/components/home/Hero';
 import { CategoryTiles } from '@/components/home/CategoryTiles';
 import { CategoryIndex } from '@/components/home/CategoryIndex';
+import { CustomBand } from '@/components/custom/CustomBand';
 import { ProductRail } from '@/components/home/ProductRail';
 import { PromoStrip } from '@/components/home/PromoStrip';
 import { getDictionary } from '@/i18n/dictionaries';
 import { localeFrom, type LocaleParams } from '@/i18n/params';
 import { getBanners } from '@/lib/banners';
 import { getCategoriesSafe, listProducts } from '@/lib/catalog';
+import { getCustomOptionsSafe } from '@/lib/custom-made';
 import { emptyFilters } from '@/lib/filters';
 import { getHomeLayout, type SectionKey } from '@/lib/home';
 import { getShopProfileSafe } from '@/lib/shop';
@@ -20,19 +22,22 @@ export const dynamic = 'force-dynamic';
 export default async function HomePage({ params }: { params: LocaleParams }) {
   const locale = await localeFrom(params);
   const t = getDictionary(locale);
-  const [layout, heroes, promos, categories, latest, shop] = await Promise.all([
+  const [layout, heroes, promos, categories, latest, shop, custom] = await Promise.all([
     getHomeLayout(locale),
     getBanners('HERO', locale),
     getBanners('PROMO', locale),
     getCategoriesSafe(locale),
     listProducts(emptyFilters, locale).catch(() => null),
     getShopProfileSafe(),
+    getCustomOptionsSafe(locale),
   ]);
 
   // Sections in the order and with the headings chosen in Admin > Homepage.
   const render: Record<SectionKey, (title: string | null, first: boolean) => React.ReactNode> = {
     HERO: (_title, first) => <Hero banners={heroes} locale={locale} lead={first} />,
-    CATEGORY_RIBBON: () => <CategoryIndex categories={categories} locale={locale} />,
+    CATEGORY_RIBBON: () => (
+      <CategoryIndex categories={categories} locale={locale} custom={!!custom} />
+    ),
     NEW_IN: (title) => (
       <ProductRail
         title={title ?? t.nav.newIn}
@@ -52,13 +57,21 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
     PROMO: () => <PromoStrip banner={promos[0]} locale={locale} shop={shop} />,
   };
 
+  // Its own section after the categories; at the end when those are hidden.
+  const band = custom && <CustomBand options={custom} locale={locale} />;
+  const hasTiles = layout.some((s) => s.key === 'CATEGORY_TILES');
+
   return (
     <>
       {/* The hero carries the page's h1; keep one for assistive tech when it is hidden. */}
       {!layout.some((s) => s.key === 'HERO') && <h1 className="visually-hidden">{t.meta.title}</h1>}
       {layout.map((s, i) => (
-        <Fragment key={s.key}>{render[s.key](s.title, i === 0)}</Fragment>
+        <Fragment key={s.key}>
+          {render[s.key](s.title, i === 0)}
+          {s.key === 'CATEGORY_TILES' && band}
+        </Fragment>
       ))}
+      {!hasTiles && band}
       <JsonLd data={[storeJsonLd(siteUrl(), shop), websiteJsonLd(siteUrl(), locale)]} />
     </>
   );

@@ -15,6 +15,7 @@ export function SiteFooter({
   locale,
   shop,
   pages = [],
+  custom,
 }: {
   categories: CategoryNode[];
   locale?: Locale;
@@ -22,6 +23,8 @@ export function SiteFooter({
   shop?: PublicShopProfile | null;
   /** Published info pages from Admin > Pages. */
   pages?: InfoPageLink[];
+  /** Shows the custom-made section. */
+  custom?: boolean;
 }) {
   const { t, href } = translator(locale);
   const instagram = shop ? shop.instagram : 'https://www.instagram.com/rosseti.ks/';
@@ -40,6 +43,7 @@ export function SiteFooter({
               {c.name}
             </Link>
           ))}
+          {custom && <Link href={href('/custom')}>{t.custom.nav}</Link>}
         </nav>
         <nav aria-label={t.footer.help} className={styles.col}>
           <h2>{t.footer.help}</h2>

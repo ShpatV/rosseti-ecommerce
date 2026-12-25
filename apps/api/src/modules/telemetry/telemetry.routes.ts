@@ -7,6 +7,7 @@ export const VITAL_PAGES = [
   '/shop',
   '/shop/[category]',
   '/products/[slug]',
+  '/custom',
   '/cart',
   '/checkout',
   '/account',

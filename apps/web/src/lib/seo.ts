@@ -20,6 +20,8 @@ export function buildSitemap(
     products: (string | { slug: string; image?: string | null })[];
     categories: CategoryRef[];
     pages?: string[];
+    /** The custom-made section is open. */
+    custom?: boolean;
   },
 ): MetadataRoute.Sitemap {
   const base = siteUrl.replace(/\/$/, '');
@@ -34,6 +36,7 @@ export function buildSitemap(
     '/',
     '/shop',
     ...flatten(data.categories).map((s) => `/shop/${encodeURIComponent(s)}`),
+    ...(data.custom ? ['/custom'] : []),
     ...products.map((p) => `/products/${encodeURIComponent(p.slug)}`),
     ...(data.pages ?? []).map((s) => `/pages/${encodeURIComponent(s)}`),
   ];
@@ -55,7 +58,7 @@ export function buildSitemap(
   });
 }
 
-const PRIVATE = ['/admin', '/account', '/cart', '/checkout', '/login'];
+const PRIVATE = ['/admin', '/account', '/cart', '/checkout', '/login', '/custom/request'];
 
 export function buildRobots(siteUrl: string): MetadataRoute.Robots {
   const base = siteUrl.replace(/\/$/, '');

@@ -19,7 +19,14 @@ const CLOSE_GRACE_MS = 140;
  * keyboard users) with its sub-categories and photo; the top link itself still
  * goes straight to the category.
  */
-export function DesktopNav({ categories }: { categories: CategoryNode[] }) {
+export function DesktopNav({
+  categories,
+  custom,
+}: {
+  categories: CategoryNode[];
+  /** Shows the custom-made section. */
+  custom?: boolean;
+}) {
   const { t, href } = useI18n();
   const pathname = usePathname();
   const { path } = stripLocale(pathname ?? '/');
@@ -137,6 +144,17 @@ export function DesktopNav({ categories }: { categories: CategoryNode[] }) {
               </li>
             );
           })}
+          {custom && (
+            <li>
+              <Link
+                href={href('/custom')}
+                className={styles.link}
+                aria-current={path === '/custom' ? 'page' : undefined}
+              >
+                {t.custom.nav}
+              </Link>
+            </li>
+          )}
           <li>
             <Link href={href('/shop')} className={styles.link}>
               {t.nav.shopAll}

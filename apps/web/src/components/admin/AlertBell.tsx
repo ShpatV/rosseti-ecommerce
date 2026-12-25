@@ -102,8 +102,14 @@ export function AlertBell() {
   const label = badge > 0 ? `Notifications, ${badge} new` : 'Notifications';
   const stock = feed?.stock;
   const payProblems = (feed?.payments?.failed ?? 0) + (feed?.payments?.stuck ?? 0);
+  const waiting = feed?.custom?.waiting ?? 0;
   const quiet =
-    feed && !feed.orders.length && !stock?.items.length && !feed.loyalty.suggested && !payProblems;
+    feed &&
+    !feed.orders.length &&
+    !stock?.items.length &&
+    !feed.loyalty.suggested &&
+    !payProblems &&
+    !waiting;
 
   return (
     <div className={styles.wrap} ref={wrap}>
@@ -198,6 +204,22 @@ export function AlertBell() {
                     </Link>
                   </li>
                 )}
+              </ul>
+            </>
+          )}
+
+          {waiting > 0 && (
+            <>
+              <h3 className={styles.section}>Custom made</h3>
+              <ul className={styles.list}>
+                <li>
+                  <Link href="/admin/custom" className={styles.item} onClick={() => setOpen(false)}>
+                    <span className={styles.line}>
+                      <strong>{plural(waiting, 'request', 'requests')} to review</strong>
+                    </span>
+                    <span className={styles.sub}>Check the design and set a price</span>
+                  </Link>
+                </li>
               </ul>
             </>
           )}

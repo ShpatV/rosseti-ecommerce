@@ -12,7 +12,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(var(--steps, 4), 1fr);
   gap: var(--space-2);
   font-size: var(--text-sm);
 }

@@ -1,0 +1,214 @@
+/* Custom made: request, tailor sheet and options. */
+.small {
+  color: var(--color-ink-muted);
+  font-size: 12px;
+}
+.design {
+  display: grid;
+  gap: var(--space-6);
+}
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.view {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-surface-muted);
+  font-size: var(--text-sm);
+}
+.view svg {
+  width: 150px;
+  height: 220px;
+}
+.files {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+.file {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+.thumb {
+  display: grid;
+  place-items: center;
+  height: 140px;
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius);
+  background: var(--color-surface-muted);
+  color: var(--color-ink-muted);
+}
+.thumb img {
+  max-width: 100%;
+  max-height: 140px;
+  object-fit: contain;
+}
+.measures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-3);
+}
+.quote {
+  margin: 0;
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--color-accent);
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+}
+
+/* Inputs have a width of their own that would push them out of narrow columns. */
+.measures label,
+.fabricRow label {
+  min-width: 0;
+}
+.measures :is(input, select),
+.fabricRow :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Options */
+.fabric {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.fabric legend {
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.fabricRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: var(--space-3);
+}
+.fabricRow input[type='color'] {
+  padding: 4px;
+}
+.cloth {
+  align-self: end;
+  height: 40px;
+}
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+.rows {
+  display: grid;
+  gap: var(--space-2);
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8rem;
+  gap: var(--space-3);
+  align-items: center;
+}
+.row input[inputmode] {
+  min-height: 38px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font: inherit;
+  text-align: right;
+}
+
+/* Tailor sheet: one A4 page, black on white. */
+.sheet {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 210mm;
+  padding: var(--space-8);
+  border: 1px solid var(--color-border);
+  background: #fff;
+  color: #000;
+}
+.sheet h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+.sheet h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+}
+.sheetHead {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.sheetCols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-6);
+}
+.sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.sheet td,
+.sheet th {
+  padding: 6px 8px;
+  border: 1px solid #999;
+  text-align: left;
+  font-weight: 400;
+}
+.sheet td {
+  width: 7rem;
+  font-weight: 600;
+}
+.sheet .thumb {
+  background: none;
+}
+@media print {
+  :global(body):has(.sheet) * {
+    visibility: hidden;
+  }
+  .sheet,
+  .sheet * {
+    visibility: visible !important;
+  }
+  .sheet {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    print-color-adjust: exact;
+  }
+  .sheetCols {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sheet .views {
+    gap: var(--space-2);
+  }
+  .sheet .view {
+    padding: var(--space-2);
+  }
+  .sheet .view svg {
+    width: 90px;
+    height: 150px;
+  }
+  .sheet .thumb,
+  .sheet .thumb img {
+    height: 100px;
+  }
+}

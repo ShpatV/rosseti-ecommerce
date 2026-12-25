@@ -405,13 +405,14 @@ export class CustomMadeService {
   }
 
   private async detail(tx: TransactionClient, id: string) {
-    const { number, idempotencyKey: _k, ...r } = await this.byId(tx, id);
+    const { number, ...r } = await this.byId(tx, id);
     const log = await this.repo.history(tx, id);
     const names = await this.repo.staffNames(tx, [
       ...new Set(log.map((l) => l.actorId).filter((x): x is string => !!x)),
     ]);
     return {
       ...r,
+      idempotencyKey: undefined,
       requestNumber: formatRequestNumber(number),
       nextStatuses: nextStatuses(r.status, r.depositCents),
       measurementFields: GARMENT_MEASUREMENTS[r.garment as Garment] ?? [],

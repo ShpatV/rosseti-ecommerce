@@ -33,6 +33,16 @@ describe('DesktopNav', () => {
     expect(nav).toHaveTextContent(/New in.*Suits.*Shoes.*Shop all/);
   });
 
+  it('links the custom-made section while it is open', () => {
+    path = '/custom';
+    const { rerender } = render(<DesktopNav categories={categories} custom />);
+    const link = screen.getByRole('link', { name: 'Custom made' });
+    expect(link).toHaveAttribute('href', '/custom');
+    expect(link).toHaveAttribute('aria-current', 'page');
+    rerender(<DesktopNav categories={categories} />);
+    expect(screen.queryByRole('link', { name: 'Custom made' })).not.toBeInTheDocument();
+  });
+
   it('opens a category panel on hover with its links and photo', async () => {
     render(<DesktopNav categories={categories} />);
     const suits = screen.getByRole('link', { name: 'Suits' });
