@@ -41,7 +41,8 @@ export function AddToBag({ product }: { product: ProductDetail }) {
           });
         }}
       />
-      <p role="status" className="eyebrow">
+      {/* The panel shows it; this says it. */}
+      <p role="status" className="visually-hidden">
         {added}
       </p>
       {panel && <AddedToBag item={panel} count={count} onClose={() => setPanel(undefined)} />}

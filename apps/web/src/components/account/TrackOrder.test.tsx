@@ -87,6 +87,15 @@ describe('TrackOrder', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Shumë përpjekje');
   });
 
+  it('says what is missing under the field and takes the shopper there', async () => {
+    render(<TrackOrder />);
+    await userEvent.type(screen.getByLabelText('Order number'), 'RKS-10001');
+    await userEvent.click(screen.getByRole('button', { name: 'Track order' }));
+    const contact = screen.getByLabelText('Phone or email');
+    expect(contact).toHaveAccessibleDescription('Enter the phone or email from your order.');
+    expect(contact).toHaveFocus();
+  });
+
   it('shows a cancelled order without a progress bar', async () => {
     vi.stubGlobal(
       'fetch',

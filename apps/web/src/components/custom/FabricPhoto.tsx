@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { playOut } from '@/components/ui/motion';
 import { format } from '@/i18n/dictionaries';
 import type { CustomFabric } from '@/lib/custom-made';
 import { FabricSwatch } from './GarmentPreview';
@@ -52,7 +53,14 @@ export function FabricZoom({
   useEffect(() => {
     if (open) dialog.current?.showModal();
   }, [open]);
-  const close = () => dialog.current?.close();
+  const close = () =>
+    playOut(
+      [
+        [dialog.current, { opacity: 0, transform: 'translateY(12px)' }],
+        [dialog.current, { opacity: 0 }, { pseudoElement: '::backdrop' }],
+      ],
+      () => dialog.current?.close(),
+    );
 
   return (
     <>
@@ -79,6 +87,10 @@ export function FabricZoom({
           ref={dialog}
           className={styles.dialog}
           aria-label={fabric.name}
+          onCancel={(e) => {
+            e.preventDefault(); // Escape: the same way out
+            close();
+          }}
           onClose={() => setOpen(false)}
           onClick={(e) => e.target === e.currentTarget && close()}
         >

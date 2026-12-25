@@ -1,3 +1,4 @@
+import { en } from '@/i18n/dictionaries/en';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CartProvider, CART_STORAGE_KEY } from './CartProvider';
@@ -235,5 +236,9 @@ describe('BagView discount codes', () => {
     await userEvent.click(screen.getByRole('button', { name: /^apply$/i }));
 
     expect(await screen.findByText(/this code has expired/i)).toBeInTheDocument();
+    // Correcting the code takes it, and the message, away.
+    await userEvent.type(screen.getByLabelText('Discount code'), 'X');
+    expect(screen.queryByText(en.promo.EXPIRED)).not.toBeInTheDocument();
+    expect(localStorage.getItem('rks_promo_v1')).toBeNull();
   });
 });

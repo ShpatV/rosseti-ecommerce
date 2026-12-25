@@ -24,6 +24,8 @@ import {
   type Step,
 } from '@/lib/custom-made';
 import { formatPrice } from '@/lib/money';
+import { focusField } from '@/components/ui/motion';
+import { Collapse, Ease, Presence } from '@/components/ui/Presence';
 import { GarmentPreview, viewsFor, type PreviewView } from './GarmentPreview';
 import { PersonalStep } from './PersonalStep';
 import { FabricStep, GarmentStep, MeasureStep, ReviewStep, StyleStep } from './steps';
@@ -114,9 +116,12 @@ export function CustomBuilder({ options }: { options: CustomOptions }) {
     focusNext.current = null;
     if (target === 'heading') {
       heading.current?.focus({ preventScroll: true });
-      root.current?.scrollIntoView?.({ block: 'start' });
+      // Only when the start of the new step is out of sight.
+      if ((root.current?.getBoundingClientRect().top ?? 0) < 0) {
+        root.current?.scrollIntoView?.({ block: 'start' });
+      }
     } else if (target === 'error') {
-      root.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+      focusField(root.current?.querySelector<HTMLElement>('[aria-invalid="true"]'));
     }
   }, [step, errors]);
 
@@ -228,18 +233,29 @@ export function CustomBuilder({ options }: { options: CustomOptions }) {
       </nav>
 
       <div className={styles.stage}>
-        <GarmentPreview
-          design={{
-            garment: draft.garment,
-            fabric: options.fabrics.find((f) => f.id === draft.fabricId) ?? null,
-            styles: draft.styles,
-            initials: draft.initials.trim(),
-            logo: logo && { place: draft.logoPlace, size: draft.logoSize, src: logo.src },
-          }}
-          view={shown}
-          label={`${c.preview}: ${c.garments[draft.garment]}, ${labels[shown]}`}
-          className={styles.preview}
-        />
+        {/* A new drawing fades in over the old one. */}
+        <div className={styles.layers}>
+          <Presence>
+            <Ease
+              key={[draft.garment, shown, draft.fabricId, JSON.stringify(draft.styles)].join()}
+              kind="fade"
+              className={styles.layer}
+            >
+              <GarmentPreview
+                design={{
+                  garment: draft.garment,
+                  fabric: options.fabrics.find((f) => f.id === draft.fabricId) ?? null,
+                  styles: draft.styles,
+                  initials: draft.initials.trim(),
+                  logo: logo && { place: draft.logoPlace, size: draft.logoSize, src: logo.src },
+                }}
+                view={shown}
+                label={`${c.preview}: ${c.garments[draft.garment]}, ${labels[shown]}`}
+                className={styles.preview}
+              />
+            </Ease>
+          </Presence>
+        </div>
         {views.length > 1 && (
           <div className={styles.views}>
             {views.map((v) => (
@@ -252,66 +268,78 @@ export function CustomBuilder({ options }: { options: CustomOptions }) {
       </div>
 
       <div className={styles.panel}>
-        <header className={styles.head}>
-          <p className={styles.hint}>{format(c.step, { n: index + 1, total: steps.length })}</p>
-          <h2 ref={heading} tabIndex={-1}>
-            {c.headings[current]}
-          </h2>
-        </header>
-        {current === 'garment' && <GarmentStep {...common} startWith={startWith} />}
-        {current === 'fabric' && <FabricStep {...common} />}
-        {current === 'style' && <StyleStep {...common} setView={setView} />}
-        {current === 'personal' && (
-          <PersonalStep
-            {...common}
-            setView={setView}
-            logo={logo}
-            setLogo={(l) => {
-              setLogo(l);
-              setLostLogo(false);
-            }}
-            photos={photos}
-            setPhotos={setPhotos}
-            lostLogo={lostLogo}
-          />
-        )}
-        {current === 'measure' && <MeasureStep {...common} today={shopDay()} />}
-        {current === 'review' && (
-          <ReviewStep
-            {...common}
-            logo={logo}
-            photos={photos}
-            lostLogo={lostLogo}
-            today={shopDay()}
-            goTo={goTo}
-          />
-        )}
-        {Object.keys(errors).length > 0 && <p className={styles.error}>{c.fixErrors}</p>}
-        {failure && (
-          <p role="alert" className={styles.alert}>
-            {failure}
-          </p>
-        )}
+        <div key={current} className={`${styles.stack} rise-in`}>
+          <header className={styles.head}>
+            <p className={styles.hint}>{format(c.step, { n: index + 1, total: steps.length })}</p>
+            <h2 ref={heading} tabIndex={-1}>
+              {c.headings[current]}
+            </h2>
+          </header>
+          {current === 'garment' && <GarmentStep {...common} startWith={startWith} />}
+          {current === 'fabric' && <FabricStep {...common} />}
+          {current === 'style' && <StyleStep {...common} setView={setView} />}
+          {current === 'personal' && (
+            <PersonalStep
+              {...common}
+              setView={setView}
+              logo={logo}
+              setLogo={(l) => {
+                setLogo(l);
+                setLostLogo(false);
+              }}
+              photos={photos}
+              setPhotos={setPhotos}
+              lostLogo={lostLogo}
+            />
+          )}
+          {current === 'measure' && <MeasureStep {...common} today={shopDay()} />}
+          {current === 'review' && (
+            <ReviewStep
+              {...common}
+              logo={logo}
+              photos={photos}
+              lostLogo={lostLogo}
+              today={shopDay()}
+              goTo={goTo}
+            />
+          )}
+        </div>
+        <Collapse>
+          {Object.keys(errors).length > 0 && <p className={styles.error}>{c.fixErrors}</p>}
+        </Collapse>
+        <Collapse>
+          {failure && (
+            <p role="alert" className={styles.alert}>
+              {failure}
+            </p>
+          )}
+        </Collapse>
       </div>
 
       <div className={styles.bar}>
         <p className={styles.total}>
           <span className={styles.hint}>{c.estimate}</span>
           <strong data-testid="estimate" aria-live="polite">
-            {total === null ? c.onRequest : formatPrice(total)}
+            <span key={total} className="fade-in">
+              {total === null ? c.onRequest : formatPrice(total)}
+            </span>
           </strong>
           <span className={`${styles.hint} ${styles.wide}`}>{c.estimateHint}</span>
         </p>
-        {index > 0 && (
-          <button
-            type="button"
-            className="btn btn-outline"
-            disabled={sending}
-            onClick={() => goTo(steps[index - 1]!)}
-          >
-            {c.back}
-          </button>
-        )}
+        <Presence>
+          {index > 0 && (
+            <Ease key="back" kind="fade" className={styles.back}>
+              <button
+                type="button"
+                className="btn btn-outline"
+                disabled={sending}
+                onClick={() => goTo(steps[index - 1]!)}
+              >
+                {c.back}
+              </button>
+            </Ease>
+          )}
+        </Presence>
         <button type="submit" className="btn btn-dark" disabled={sending} aria-busy={sending}>
           {current === 'review' ? (sending ? c.sending : c.send) : c.next}
         </button>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { Collapse, Ease, Presence } from '@/components/ui/Presence';
 import { format } from '@/i18n/dictionaries';
 import { formatPrice } from '@/lib/money';
 import styles from './BagView.module.css';
@@ -29,18 +30,20 @@ export function OrderSummary(props: {
           <dt>{t.bag.subtotal}</dt>
           <dd>{formatPrice(props.subtotalCents)}</dd>
         </div>
-        {!!props.discountCents && (
-          <div>
-            <dt>{t.promo.discount}</dt>
-            <dd>−{formatPrice(props.discountCents)}</dd>
-          </div>
-        )}
-        {props.deliveryCents !== undefined && (
-          <div>
-            <dt>{t.bag.delivery}</dt>
-            <dd>{props.deliveryCents === 0 ? t.bag.free : formatPrice(props.deliveryCents)}</dd>
-          </div>
-        )}
+        <Presence>
+          {!!props.discountCents && (
+            <Ease key="discount" className={styles.row}>
+              <dt>{t.promo.discount}</dt>
+              <dd>−{formatPrice(props.discountCents)}</dd>
+            </Ease>
+          )}
+          {props.deliveryCents !== undefined && (
+            <Ease key="delivery" className={styles.row}>
+              <dt>{t.bag.delivery}</dt>
+              <dd>{props.deliveryCents === 0 ? t.bag.free : formatPrice(props.deliveryCents)}</dd>
+            </Ease>
+          )}
+        </Presence>
         <div className={styles.total}>
           <dt>{t.bag.total}</dt>
           <dd>
@@ -48,11 +51,13 @@ export function OrderSummary(props: {
           </dd>
         </div>
       </dl>
-      {toFree > 0 && (
-        <p className={styles.hint}>
-          {format(t.bag.freeDeliveryHint, { amount: formatPrice(toFree) })}
-        </p>
-      )}
+      <Collapse>
+        {toFree > 0 && (
+          <p className={styles.hint}>
+            {format(t.bag.freeDeliveryHint, { amount: formatPrice(toFree) })}
+          </p>
+        )}
+      </Collapse>
     </section>
   );
 }

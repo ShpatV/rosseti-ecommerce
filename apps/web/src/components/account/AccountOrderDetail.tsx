@@ -34,7 +34,7 @@ export function AccountOrderDetail({ id }: { id: string }) {
   }
 
   return (
-    <>
+    <div className="fade-in">
       <PageIntro eyebrow={t.account.orders} title={order.orderNumber}>
         <p className={styles.hint}>
           {format(t.account.placed, { date: formatOrderDate(order.createdAt, locale) })} ·{' '}
@@ -89,6 +89,6 @@ export function AccountOrderDetail({ id }: { id: string }) {
           </p>
         </section>
       </div>
-    </>
+    </div>
   );
 }

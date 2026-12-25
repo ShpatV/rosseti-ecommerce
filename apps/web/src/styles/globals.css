@@ -269,7 +269,7 @@ label:has(> input[type='radio']),
   transform: scale(0.98);
 }
 .btn {
-  transition-property: background, color, border-color, transform;
+  transition-property: background, color, border-color, transform, opacity;
 }
 
 /* Checkboxes and radios in the house style (camel focus, chocolate fill). */
@@ -379,4 +379,30 @@ input:autofill {
 ::placeholder {
   color: var(--color-ink-muted);
   opacity: 0.7;
+}
+
+/* Fields: the frame changes colour gently, also when something is wrong with it. */
+:where(input:not([type='checkbox'], [type='radio']), textarea) {
+  transition: border-color 200ms ease-out;
+}
+
+/* Content that arrives after loading, or takes the place of something else. */
+@media (prefers-reduced-motion: no-preference) {
+  .fade-in {
+    animation: fade-in 280ms ease-out backwards;
+  }
+  .rise-in {
+    animation: rise-in 360ms var(--ease-silk) backwards;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }

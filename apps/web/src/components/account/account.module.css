@@ -27,6 +27,9 @@
   text-transform: var(--label-transform);
   color: var(--color-ink-muted);
   cursor: pointer;
+  transition:
+    color 250ms var(--ease-silk),
+    border-color 250ms var(--ease-silk);
 }
 
 .tab[aria-selected='true'] {
@@ -35,12 +38,14 @@
 }
 
 .form {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-4);
 }
 
 .field {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-1);
 }
 
@@ -160,7 +165,6 @@
 }
 
 .forgot {
-  justify-self: start;
   font-size: var(--text-sm);
   color: var(--color-ink-muted);
 }

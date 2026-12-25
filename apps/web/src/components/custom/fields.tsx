@@ -2,6 +2,7 @@
 
 import { format } from '@/i18n/dictionaries';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { Collapse } from '@/components/ui/Presence';
 import type { CustomError, MeasureField } from '@/lib/custom-made';
 import styles from './CustomBuilder.module.css';
 
@@ -68,11 +69,13 @@ export function Field({
       ) : (
         <input {...input} {...shared} onChange={(e) => onValue(e.target.value)} />
       )}
-      {error && (
-        <p id={`${id}-error`} className={styles.error}>
-          {error}
-        </p>
-      )}
+      <Collapse>
+        {error && (
+          <p id={`${id}-error`} className={styles.error}>
+            {error}
+          </p>
+        )}
+      </Collapse>
       {hint && (
         <p id={`${id}-hint`} className={styles.hint}>
           {hint}
@@ -149,7 +152,11 @@ export function Choices<K extends string>({
           );
         })}
       </div>
-      {chosen?.about && <p className={`${styles.hint} ${styles.aboutChosen}`}>{chosen.about}</p>}
+      {chosen?.about && (
+        <p key={chosen.key} className={`${styles.hint} ${styles.aboutChosen} fade-in`}>
+          {chosen.about}
+        </p>
+      )}
     </fieldset>
   );
 }
@@ -180,11 +187,13 @@ export function Confirm({
         />
         <span>{label}</span>
       </label>
-      {error && (
-        <p id={`${id}-error`} className={styles.error}>
-          {error}
-        </p>
-      )}
+      <Collapse>
+        {error && (
+          <p id={`${id}-error`} className={styles.error}>
+            {error}
+          </p>
+        )}
+      </Collapse>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { Collapse, Ease, Presence } from '@/components/ui/Presence';
 import { format } from '@/i18n/dictionaries';
 import { MAX_QTY_PER_ITEM } from '@/lib/cart';
 import { formatPrice } from '@/lib/money';
@@ -22,7 +23,7 @@ export function BagView() {
 
   if (!cart.lines.length) {
     return (
-      <div className={styles.empty}>
+      <div className={`${styles.empty} rise-in`}>
         {notices.removed.length > 0 && (
           <p role="status">{format(t.bag.removed, { names: notices.removed.join(', ') })}</p>
         )}
@@ -42,74 +43,80 @@ export function BagView() {
 
   const blocked = notices.soldOut.length > 0;
   return (
-    <div className={styles.layout}>
+    <div className={`${styles.layout} fade-in`}>
       <div>
-        {notices.removed.length > 0 && (
-          <p role="status" className={styles.notice}>
-            {format(t.bag.removed, { names: notices.removed.join(', ') })}
-          </p>
-        )}
+        <Collapse>
+          {notices.removed.length > 0 && (
+            <p role="status" className={styles.notice}>
+              {format(t.bag.removed, { names: notices.removed.join(', ') })}
+            </p>
+          )}
+        </Collapse>
         <ul className={styles.lines}>
-          {cart.lines.map((l) => {
-            const soldOut = notices.soldOut.includes(l.variantId);
-            const productHref = l.slug ? href(`/products/${l.slug}`) : undefined;
-            return (
-              <li key={l.variantId} aria-label={l.name} className={styles.line}>
-                <div className={styles.thumb}>
-                  <Image
-                    src={l.imageUrl ?? '/placeholder.svg'}
-                    alt=""
-                    fill
-                    sizes="96px"
-                    unoptimized={(l.imageUrl ?? '/placeholder.svg').endsWith('.svg')}
-                  />
-                </div>
-                <div className={styles.info}>
-                  <h2 className={styles.name}>
-                    {productHref ? <Link href={productHref}>{l.name}</Link> : l.name}
-                  </h2>
-                  <p className={styles.meta}>
-                    {l.size} · {l.color}
-                  </p>
-                  {soldOut && <p className={styles.warn}>{t.bag.soldOut}</p>}
-                  {!soldOut && notices.priceChanged.includes(l.variantId) && (
-                    <p className={styles.note}>{t.bag.priceChanged}</p>
-                  )}
-                  <div className={styles.controls}>
-                    <div className={styles.stepper}>
+          <Presence>
+            {cart.lines.map((l) => {
+              const soldOut = notices.soldOut.includes(l.variantId);
+              const productHref = l.slug ? href(`/products/${l.slug}`) : undefined;
+              return (
+                <Ease key={l.variantId} as="li" aria-label={l.name} className={styles.line}>
+                  <div className={styles.thumb}>
+                    <Image
+                      src={l.imageUrl ?? '/placeholder.svg'}
+                      alt=""
+                      fill
+                      sizes="96px"
+                      unoptimized={(l.imageUrl ?? '/placeholder.svg').endsWith('.svg')}
+                    />
+                  </div>
+                  <div className={styles.info}>
+                    <h2 className={styles.name}>
+                      {productHref ? <Link href={productHref}>{l.name}</Link> : l.name}
+                    </h2>
+                    <p className={styles.meta}>
+                      {l.size} · {l.color}
+                    </p>
+                    <Collapse>{soldOut && <p className={styles.warn}>{t.bag.soldOut}</p>}</Collapse>
+                    <Collapse>
+                      {!soldOut && notices.priceChanged.includes(l.variantId) && (
+                        <p className={styles.note}>{t.bag.priceChanged}</p>
+                      )}
+                    </Collapse>
+                    <div className={styles.controls}>
+                      <div className={styles.stepper}>
+                        <button
+                          type="button"
+                          aria-label={t.bag.decrease}
+                          onClick={() => setQuantity(l.variantId, l.quantity - 1)}
+                        >
+                          −
+                        </button>
+                        <output role="status" aria-label={t.bag.quantity}>
+                          {l.quantity}
+                        </output>
+                        <button
+                          type="button"
+                          aria-label={t.bag.increase}
+                          disabled={l.quantity >= MAX_QTY_PER_ITEM || soldOut}
+                          onClick={() => setQuantity(l.variantId, l.quantity + 1)}
+                        >
+                          +
+                        </button>
+                      </div>
                       <button
                         type="button"
-                        aria-label={t.bag.decrease}
-                        onClick={() => setQuantity(l.variantId, l.quantity - 1)}
+                        className={styles.remove}
+                        aria-label={format(t.bag.remove, { name: l.name })}
+                        onClick={() => remove(l.variantId)}
                       >
-                        −
-                      </button>
-                      <output role="status" aria-label={t.bag.quantity}>
-                        {l.quantity}
-                      </output>
-                      <button
-                        type="button"
-                        aria-label={t.bag.increase}
-                        disabled={l.quantity >= MAX_QTY_PER_ITEM || soldOut}
-                        onClick={() => setQuantity(l.variantId, l.quantity + 1)}
-                      >
-                        +
+                        ×
                       </button>
                     </div>
-                    <button
-                      type="button"
-                      className={styles.remove}
-                      aria-label={format(t.bag.remove, { name: l.name })}
-                      onClick={() => remove(l.variantId)}
-                    >
-                      ×
-                    </button>
                   </div>
-                </div>
-                <p className={styles.price}>{formatPrice(l.priceCents * l.quantity)}</p>
-              </li>
-            );
-          })}
+                  <p className={styles.price}>{formatPrice(l.priceCents * l.quantity)}</p>
+                </Ease>
+              );
+            })}
+          </Presence>
         </ul>
       </div>
       <aside className={styles.aside}>
@@ -121,11 +128,13 @@ export function BagView() {
           totalCents={quote?.totalCents ?? cart.subtotalCents}
         />
         <PromoCodeField quote={quote} />
-        {!blocked && (
-          <Link href={href('/checkout')} className={`btn btn-dark ${styles.cta}`}>
-            {t.bag.checkout}
-          </Link>
-        )}
+        <Collapse>
+          {!blocked && (
+            <Link href={href('/checkout')} className={`btn btn-dark ${styles.cta}`}>
+              {t.bag.checkout}
+            </Link>
+          )}
+        </Collapse>
         <p className="eyebrow">{t.bag.paymentNote}</p>
       </aside>
     </div>
