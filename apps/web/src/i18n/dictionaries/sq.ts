@@ -512,7 +512,7 @@ export const sq: Dictionary = {
     },
     recommended: 'E rekomanduar',
     methodsMore: {
-      SHOPHint: 'Rri më së miri. Është falas, dhe i shihni e i prekni materialet.',
+      SHOPHint: 'Rri më së miri, dhe i shihni e i prekni materialet.',
       COPY: 'Kopjoni një kostum që më rri mirë',
       COPYHint: 'Sillni një veshje që ju rri mirë. E matim dhe e kopjojmë prerjen.',
       TEAM: 'Kompani ose ekip',

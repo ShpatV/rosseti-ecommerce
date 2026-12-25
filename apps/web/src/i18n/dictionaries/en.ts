@@ -508,7 +508,7 @@ export const en = {
     },
     recommended: 'Recommended',
     methodsMore: {
-      SHOPHint: 'The best fit. It is free, and you see and touch the fabrics.',
+      SHOPHint: 'The best fit, and you see and touch the fabrics.',
       COPY: 'Copy a suit that fits me',
       COPYHint: 'Bring a piece that fits you well. We measure it and copy the cut.',
       TEAM: 'Company or team',
