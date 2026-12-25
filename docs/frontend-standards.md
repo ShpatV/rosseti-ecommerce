@@ -16,7 +16,7 @@ Every storefront and admin PR follows these. Reviewers check them.
   Cards are frosted (`--glass`) over a fixed colour wash; anything that floats over content uses `--glass-solid`.
 - Back-office parts: menus and dialogs come from Base UI (`@base-ui/react`, unstyled) with our CSS modules. Reuse
   `RowMenu` (row actions), `Dialog` (forms over a list), `ConfirmButton` (steps that cannot be undone) and
-  `SearchField` / `Pager` / `Thumb`. One indigo `.primary` button per view, white `.secondary` beside it, amounts
+  `SearchField` / `Pager` / `Thumb`. One espresso `.primary` button per view, white `.secondary` beside it, amounts
   right-aligned with `.num`, and `.stackTable` plus `data-label` so tables become cards on phones.
 
 ## Images: small files, sharp pictures

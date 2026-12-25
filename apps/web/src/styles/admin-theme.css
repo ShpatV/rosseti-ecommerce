@@ -1,7 +1,7 @@
 /*
  * Back-office theme. The admin has its own root layout, so these overrides
- * only apply there: frosted glass cards over a soft colour wash, a dark glass
- * menu, indigo for the main step and for charts, Inter for text and numbers.
+ * only apply there: frosted glass cards over a warm cream wash, an espresso glass
+ * menu and main button, camel for charts and marks, Inter for text and numbers.
  * The wash never moves, so cards only need to be see-through: real blur is kept
  * for the few things that float over content (top bar, dialogs, menus).
  */
@@ -20,44 +20,44 @@
   --heading-tracking: -0.01em;
   --ease-silk: cubic-bezier(0.65, 0, 0.15, 1);
   --color-chocolate: #4a3428;
-  --color-accent-strong: #4f46e5;
+  --color-accent-strong: #a35f22;
   --color-on-dark: #ffffff;
-  --color-on-dark-muted: #c4c4cc;
-  --color-control: #9a9db8;
+  --color-on-dark-muted: #cdbfae;
+  --color-control: #a08b77;
 
-  --color-ink: #15162c;
-  --color-ink-muted: #575a75;
-  --color-paper: #eef0fb; /* canvas */
+  --color-ink: #1f1712;
+  --color-ink-muted: #665649;
+  --color-paper: #f6f1e9; /* canvas */
   --color-surface: #ffffff; /* cards, fields */
-  --color-surface-muted: rgb(67 56 202 / 0.07);
+  --color-surface-muted: rgb(122 74 34 / 0.07);
   --color-surface-subtle: rgb(255 255 255 / 0.45); /* table heads, hovered rows */
-  --color-border: rgb(49 46 129 / 0.11);
-  --color-border-strong: rgb(49 46 129 / 0.2);
-  --color-border-hover: #8f93b5;
-  --color-primary: #4f46e5;
-  --color-primary-hover: #4338ca;
-  --color-accent: #6366f1;
-  --color-accent-soft: #dfe1ff;
-  --color-success: #0b6b41;
-  --color-success-soft: #d3f5e3;
-  --color-warning: #8a4b00;
-  --color-warning-soft: #ffebc2;
-  --color-danger: #c01f3a;
-  --color-danger-hover: #9f1530;
-  --color-danger-soft: #ffe1e6;
-  --color-danger-border: #f8bcc7;
-  --color-info: #1a4fc0;
-  --color-info-soft: #dbe8ff;
-  --color-focus: #4f46e5;
+  --color-border: rgb(84 56 32 / 0.11);
+  --color-border-strong: rgb(84 56 32 / 0.2);
+  --color-border-hover: #b39d86;
+  --color-primary: #7a4a22;
+  --color-primary-hover: #5f3817;
+  --color-accent: #b98a55;
+  --color-accent-soft: #f1e2cd;
+  --color-success: #2f6240;
+  --color-success-soft: #dcefdf;
+  --color-warning: #85500a;
+  --color-warning-soft: #fbe8c3;
+  --color-danger: #a02c21;
+  --color-danger-hover: #80221a;
+  --color-danger-soft: #fbe3de;
+  --color-danger-border: #efc3ba;
+  --color-info: #2f587a;
+  --color-info-soft: #dfeaf2;
+  --color-focus: #7a4a22;
 
   --radius: 10px;
   --radius-sm: 9px;
   --radius-lg: 18px;
-  --shadow-xs: 0 1px 2px rgb(30 27 75 / 0.05);
-  --shadow-sm: 0 1px 2px rgb(30 27 75 / 0.06), 0 2px 6px rgb(30 27 75 / 0.07);
-  --shadow-md: 0 12px 28px -10px rgb(30 27 75 / 0.22), 0 2px 6px rgb(30 27 75 / 0.05);
-  --shadow-lg: 0 28px 64px -16px rgb(30 27 75 / 0.4);
-  --ring: 0 0 0 4px rgb(79 70 229 / 0.16);
+  --shadow-xs: 0 1px 2px rgb(58 38 22 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(58 38 22 / 0.06), 0 2px 6px rgb(58 38 22 / 0.07);
+  --shadow-md: 0 12px 28px -10px rgb(58 38 22 / 0.22), 0 2px 6px rgb(58 38 22 / 0.05);
+  --shadow-lg: 0 28px 64px -16px rgb(58 38 22 / 0.4);
+  --ring: 0 0 0 4px rgb(122 74 34 / 0.16);
   --control: 38px; /* height of buttons and fields */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -65,21 +65,21 @@
   --glass: rgb(255 255 255 / 0.68);
   --glass-line: rgb(255 255 255 / 0.85);
   --glass-solid: rgb(255 255 255 / 0.92); /* over other content */
-  --glass-shadow: 0 1px 0 rgb(255 255 255 / 0.7) inset, 0 10px 30px -14px rgb(49 46 129 / 0.22);
+  --glass-shadow: 0 1px 0 rgb(255 255 255 / 0.7) inset, 0 10px 30px -14px rgb(84 56 32 / 0.22);
   --glass-blur: saturate(1.6) blur(18px);
-  --primary-fill: linear-gradient(180deg, #6059f0, #4a41de);
+  --primary-fill: linear-gradient(180deg, #54392a, #37241a);
 
   /* Sidebar */
   --side-bg: linear-gradient(
     170deg,
-    rgb(35 32 92 / 0.94),
-    rgb(17 18 46 / 0.96) 55%,
-    rgb(24 20 62 / 0.95)
+    rgb(58 40 28 / 0.95),
+    rgb(28 20 15 / 0.97) 55%,
+    rgb(44 30 21 / 0.96)
   );
-  --side-text: #c3c6e6;
-  --side-muted: #9094c0;
+  --side-text: #dccfc0;
+  --side-muted: #ad9a86;
   --side-hover: rgb(255 255 255 / 0.08);
-  --side-active: linear-gradient(100deg, #6366f1, #7c4ddb);
+  --side-active: linear-gradient(100deg, #9d6735, #7d4d26);
 
   background: var(--color-paper);
   color: var(--color-ink);
@@ -95,10 +95,10 @@
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(48rem 38rem at 100% -8%, #d6cdff 0%, transparent 70%),
-    radial-gradient(44rem 36rem at 34% 0%, #cfe1ff 0%, transparent 70%),
-    radial-gradient(46rem 40rem at 92% 92%, #ffe3dc 0%, transparent 68%),
-    radial-gradient(48rem 40rem at 22% 104%, #d0f2ee 0%, transparent 70%), var(--color-paper);
+    radial-gradient(48rem 38rem at 100% -8%, #f0d9b8 0%, transparent 70%),
+    radial-gradient(44rem 36rem at 34% 0%, #fbeedb 0%, transparent 70%),
+    radial-gradient(46rem 40rem at 92% 92%, #f3d5c1 0%, transparent 68%),
+    radial-gradient(48rem 40rem at 22% 104%, #e3e6d3 0%, transparent 70%), var(--color-paper);
   pointer-events: none;
 }
 @media print {

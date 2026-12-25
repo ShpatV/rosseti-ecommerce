@@ -66,8 +66,8 @@ export function RevenueChart({ days }: { days: Day[] }) {
         ))}
         <defs>
           <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#4f46e5" stopOpacity="0.22" />
-            <stop offset="1" stopColor="#4f46e5" stopOpacity="0" />
+            <stop offset="0" stopColor="#a35f22" stopOpacity="0.22" />
+            <stop offset="1" stopColor="#a35f22" stopOpacity="0" />
           </linearGradient>
         </defs>
         {days.length > 1 && (

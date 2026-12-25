@@ -1,6 +1,6 @@
 import styles from './admin.module.css';
 
-const TONES = ['indigo', 'orange', 'teal', 'amber', 'pink', 'violet', 'sky'] as const;
+const TONES = ['camel', 'orange', 'teal', 'amber', 'pink', 'violet', 'sky'] as const;
 
 export const initials = (name: string) =>
   name

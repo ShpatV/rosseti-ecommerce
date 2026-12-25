@@ -223,7 +223,7 @@
 .hbar {
   height: 10px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #4f46e5, #7c78f5);
+  background: linear-gradient(90deg, #a35f22, #cf9a5f);
   transform-origin: left;
   animation: grow 700ms var(--ease-out) both;
 }
@@ -260,7 +260,7 @@
   vector-effect: non-scaling-stroke;
 }
 .spark polygon {
-  fill: rgb(79 70 229 / 0.1);
+  fill: rgb(122 74 34 / 0.1);
 }
 .lead .tileValue {
   font-size: 1.875rem;
@@ -273,15 +273,15 @@
   grid-template-rows: auto auto auto minmax(0, 1fr);
   align-content: stretch;
   border-color: rgb(255 255 255 / 0.35);
-  background: linear-gradient(135deg, #4338ca 0%, #5b4be6 55%, #8447d8 100%);
-  box-shadow: 0 18px 36px -16px rgb(79 70 229 / 0.75);
+  background: linear-gradient(135deg, #33221a 0%, #6b4426 55%, #a56d38 100%);
+  box-shadow: 0 18px 36px -16px rgb(122 74 34 / 0.75);
   color: #fff;
 }
 .lead :is(.tileLabel, .deltaNote) {
-  color: #e6e5ff;
+  color: #f1e2d0;
 }
 .lead .spark polyline {
-  stroke: #fff;
+  stroke: #f3d3a4;
 }
 .lead .spark polygon {
   fill: rgb(255 255 255 / 0.18);

@@ -172,7 +172,7 @@ select.input {
 }
 .field input::placeholder,
 .field textarea::placeholder {
-  color: #74778f;
+  color: #857668;
 }
 .field input[aria-invalid='true'],
 .field select[aria-invalid='true'],
@@ -182,7 +182,7 @@ select.input {
 .field input[aria-invalid='true']:focus,
 .field select[aria-invalid='true']:focus,
 .field textarea[aria-invalid='true']:focus {
-  box-shadow: 0 0 0 3px rgb(192 31 58 / 0.14);
+  box-shadow: 0 0 0 3px rgb(160 44 33 / 0.14);
 }
 .field small {
   color: var(--color-ink-muted);
@@ -255,7 +255,7 @@ input.switch[role='switch']:checked::before {
 
 /* ---------- Buttons ---------- */
 /*
- * One indigo button for the main step, white ones beside it. Red text for a
+ * One espresso button for the main step, white ones beside it. Red text for a
  * step that removes something; solid red only inside "are you sure?".
  */
 .primary,
@@ -287,7 +287,7 @@ input.switch[role='switch']:checked::before {
   background: var(--primary-fill);
   box-shadow:
     0 1px 0 rgb(255 255 255 / 0.25) inset,
-    0 8px 18px -8px rgb(79 70 229 / 0.75);
+    0 8px 18px -8px rgb(122 74 34 / 0.75);
   color: #fff;
 }
 .primary:hover:not(:disabled) {
@@ -304,7 +304,7 @@ input.switch[role='switch']:checked::before {
   color: var(--color-ink);
 }
 .secondary:hover:not(:disabled) {
-  border-color: #b9bbf3;
+  border-color: #cfae85;
   background: #fff;
   color: var(--color-primary-hover);
 }
@@ -416,7 +416,7 @@ p.error[role='alert'],
   padding-right: var(--space-6);
 }
 .table th {
-  background: rgb(79 70 229 / 0.045);
+  background: rgb(122 74 34 / 0.045);
   color: var(--color-ink-muted);
   font-size: 12px;
   font-weight: 600;
@@ -584,8 +584,8 @@ p.error[role='alert'],
 /* ---------- Colour ---------- */
 .chip,
 .avatar {
-  --tone: #4f46e5;
-  --tone-2: #7a72f5;
+  --tone: #a35f22;
+  --tone-2: #c98a4b;
   display: grid;
   flex: none;
   place-items: center;
@@ -604,37 +604,37 @@ p.error[role='alert'],
   border-radius: 50%;
   background: color-mix(in srgb, var(--tone) 16%, #fff);
   box-shadow: none;
-  color: color-mix(in srgb, var(--tone) 62%, #15162c);
+  color: color-mix(in srgb, var(--tone) 62%, #1f1712);
   font-size: 12px;
   font-weight: 600;
 }
 :is(.chip, .avatar)[data-tone='sky'] {
-  --tone: #1470d6;
-  --tone-2: #42a5f5;
+  --tone: #3d6480;
+  --tone-2: #7199b5;
 }
 :is(.chip, .avatar)[data-tone='teal'] {
   --tone: #00806a;
-  --tone-2: #10b899;
+  --tone-2: #3fae94;
 }
 :is(.chip, .avatar)[data-tone='amber'] {
-  --tone: #c47a00;
-  --tone-2: #f5b02e;
+  --tone: #b07a12;
+  --tone-2: #dcab45;
 }
 :is(.chip, .avatar)[data-tone='orange'] {
-  --tone: #d9500f;
-  --tone-2: #fb8a50;
+  --tone: #b4502a;
+  --tone-2: #db8259;
 }
 :is(.chip, .avatar)[data-tone='pink'] {
-  --tone: #c92d73;
-  --tone-2: #f277ab;
+  --tone: #94405a;
+  --tone-2: #c0758c;
 }
 :is(.chip, .avatar)[data-tone='violet'] {
-  --tone: #7a35d6;
-  --tone-2: #a674f2;
+  --tone: #5c4033;
+  --tone-2: #94735f;
 }
 :is(.chip, .avatar)[data-tone='red'] {
-  --tone: #cc2440;
-  --tone-2: #f4677d;
+  --tone: #a3262f;
+  --tone-2: #d0636a;
 }
 
 /* ---------- Tabs ---------- */

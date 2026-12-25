@@ -23,7 +23,7 @@ import admin from './admin.module.css';
 import styles from './charts.module.css';
 
 /** A method keeps its colour, whichever sells more. */
-const PAYMENT_COLORS = { COD: '#4f46e5', CARD_POS: '#00806a' } as const;
+const PAYMENT_COLORS = { COD: '#a35f22', CARD_POS: '#00806a' } as const;
 
 /** Sales for a period (Kosovo time), compared with the period before it. */
 export function SalesReport({ initial = '30d' }: { initial?: Preset }) {

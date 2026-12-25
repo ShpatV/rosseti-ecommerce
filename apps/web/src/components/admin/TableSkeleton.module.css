@@ -34,7 +34,7 @@
   display: block;
   height: 10px;
   border-radius: 5px;
-  background: linear-gradient(90deg, #ececef 0%, #f7f7f8 50%, #ececef 100%);
+  background: linear-gradient(90deg, #f0e9df 0%, #faf6f0 50%, #f0e9df 100%);
   background-size: 200% 100%;
   animation: sheen 1.4s ease-in-out infinite;
 }
