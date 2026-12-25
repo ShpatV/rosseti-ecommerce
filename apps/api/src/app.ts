@@ -78,6 +78,12 @@ import { adminHomeRoutes, publicHomeRoutes } from './modules/home/home.routes.js
 import { PagesRepository } from './modules/pages/pages.repository.js';
 import { PagesService } from './modules/pages/pages.service.js';
 import { adminPageRoutes, publicPageRoutes } from './modules/pages/pages.routes.js';
+import { CustomMadeRepository } from './modules/custom-made/custom-made.repository.js';
+import {
+  adminCustomMadeRoutes,
+  publicCustomMadeRoutes,
+} from './modules/custom-made/custom-made.routes.js';
+import { CustomMadeService } from './modules/custom-made/custom-made.service.js';
 
 export interface RouteEntry {
   method: string;
@@ -190,6 +196,8 @@ export async function buildApp({
   const home = new HomeService(prisma, new HomeRepository(prisma), new AuditRepository());
   const pages = new PagesService(prisma, new PagesRepository(prisma), new AuditRepository());
   const customers = new CustomersService(prisma, new CustomersRepository(), jobs);
+  const customMadeRepo = new CustomMadeRepository(prisma);
+  const customMade = new CustomMadeService(prisma, customMadeRepo, new AuditRepository(), jobs);
 
   const interest = new InterestService(prisma, new InterestRepository());
   const saveViews = () =>
@@ -251,6 +259,7 @@ export async function buildApp({
         new LoyaltyRepository(),
         settings,
         new PaymentsRepository(),
+        customMadeRepo,
       ),
       requireStaff,
     ),
@@ -338,6 +347,14 @@ export async function buildApp({
   await app.register(adminHomeRoutes(home, requireStaff), { prefix: '/v1/admin' });
   await app.register(publicPageRoutes(pages), { prefix: '/v1' });
   await app.register(adminPageRoutes(pages, requireStaff), { prefix: '/v1/admin' });
+  await app.register(
+    publicCustomMadeRoutes(customMade, {
+      submitMax: config.CHECKOUT_RATE_LIMIT_MAX,
+      linkMax: 60,
+    }),
+    { prefix: '/v1' },
+  );
+  await app.register(adminCustomMadeRoutes(customMade, requireStaff), { prefix: '/v1/admin' });
 
   return app;
 }

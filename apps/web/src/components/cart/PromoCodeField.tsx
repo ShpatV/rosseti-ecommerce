@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { Collapse } from '@/components/ui/Presence';
 import { format, type Dictionary } from '@/i18n/dictionaries';
 import type { PromotionErrorReason, Quote } from '@/lib/checkout';
 import { useCart } from './CartProvider';
@@ -23,53 +24,65 @@ export const promoErrorText = (t: Dictionary, reason: string) =>
 export function PromoCodeField({ quote }: { quote?: Quote }) {
   const { t } = useI18n();
   const { promoCode, setPromoCode } = useCart();
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState(promoCode ?? '');
 
-  if (promoCode && quote?.promotion) {
-    return (
-      <div className={styles.promo}>
-        <p role="status" className={styles.promoApplied}>
-          {format(t.promo.applied, { code: quote.promotion.code })}
-        </p>
-        <button type="button" className={styles.linkButton} onClick={() => setPromoCode(null)}>
-          {t.promo.remove}
-        </button>
-      </div>
-    );
-  }
-
+  const applied = !!promoCode && quote?.promotion;
   const error = promoCode && quote?.promotionError;
   return (
-    <form
-      className={styles.promo}
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (draft.trim()) setPromoCode(draft);
-      }}
-    >
-      <label htmlFor="promo-code" className={styles.promoLabel}>
-        {t.promo.label}
-      </label>
-      <div className={styles.promoRow}>
-        <input
-          id="promo-code"
-          value={draft}
-          maxLength={40}
-          autoCapitalize="characters"
-          autoComplete="off"
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? 'promo-code-error' : undefined}
-          onChange={(e) => setDraft(e.target.value)}
-        />
-        <button type="submit" className="btn btn-dark">
-          {t.promo.apply}
-        </button>
-      </div>
-      {error && (
-        <p id="promo-code-error" className={styles.warn}>
-          {promoErrorText(t, error)}
-        </p>
-      )}
-    </form>
+    <>
+      <Collapse>
+        {applied && (
+          <div className={styles.promo}>
+            <p role="status" className={styles.promoApplied}>
+              {format(t.promo.applied, { code: applied.code })}
+            </p>
+            <button type="button" className={styles.linkButton} onClick={() => setPromoCode(null)}>
+              {t.promo.remove}
+            </button>
+          </div>
+        )}
+      </Collapse>
+      <Collapse>
+        {!applied && (
+          <form
+            className={styles.promo}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (draft.trim()) setPromoCode(draft);
+            }}
+          >
+            <label htmlFor="promo-code" className={styles.promoLabel}>
+              {t.promo.label}
+            </label>
+            <div className={styles.promoRow}>
+              <input
+                id="promo-code"
+                value={draft}
+                maxLength={40}
+                autoCapitalize="characters"
+                autoComplete="off"
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? 'promo-code-error' : undefined}
+                onChange={(e) => {
+                  setDraft(e.target.value);
+                  // Correcting a refused code withdraws it, and its message with it.
+                  if (error) setPromoCode(null);
+                }}
+              />
+              <button type="submit" className="btn btn-dark">
+                {t.promo.apply}
+              </button>
+            </div>
+            <Collapse>
+              {error && (
+                <p id="promo-code-error" className={styles.warn}>
+                  {promoErrorText(t, error)}
+                </p>
+              )}
+            </Collapse>
+          </form>
+        )}
+      </Collapse>
+    </>
   );
 }

@@ -85,7 +85,7 @@
   display: flex;
   align-items: flex-end;
   height: 100%;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: var(--ratio-category);
   overflow: hidden;
   border-radius: var(--radius);
   background: var(--color-charcoal);

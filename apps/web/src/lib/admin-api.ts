@@ -1,3 +1,5 @@
+import type { AdminCustomOptions, AdminCustomRequest, AdminCustomSummary } from './admin-custom';
+import type { CustomStatus } from './custom-made';
 import { api as baseApi, ApiError, apiUrl } from './api';
 
 type MutationListener = (path: string) => void;
@@ -45,6 +47,8 @@ export interface AlertFeed {
   };
   loyalty: { suggested: number };
   payments: { failed: number; stuck: number };
+  /** Custom-made requests waiting for a price. */
+  custom?: { waiting: number };
 }
 
 export interface AlertSettings {
@@ -482,9 +486,14 @@ export interface AdminCustomer extends Omit<AdminCustomerSummary, 'lastOrderAt'>
 export const UPLOAD_HEADER = 'x-rks-upload';
 
 /** Uploads one product photo. The API checks, cleans and resizes it. */
-export async function uploadProductImage(
-  file: File,
-): Promise<{ url: string; width: number; height: number }> {
+export async function uploadProductImage(file: File): Promise<{
+  url: string;
+  width: number;
+  height: number;
+  /** File size before and after compression. */
+  originalBytes?: number;
+  bytes?: number;
+}> {
   const form = new FormData();
   form.append('file', file);
   const res = await fetch(apiUrl('/v1/admin/uploads/images'), {
@@ -529,6 +538,35 @@ export const adminApi = {
       `/v1/admin/variants/${variantId}/stock-adjustments`,
       json('POST', { delta, reason }),
     ),
+
+  listCustom: (params: URLSearchParams) =>
+    api<Paged<AdminCustomSummary> & { counts: Record<CustomStatus, number> }>(
+      `/v1/admin/custom-made/requests?${params}`,
+      { cache: 'no-store' },
+    ),
+  getCustom: (id: string) =>
+    api<AdminCustomRequest>(`/v1/admin/custom-made/requests/${id}`, { cache: 'no-store' }),
+  /** `body.version` is the one on screen; a stale one is refused. */
+  updateCustom: (
+    id: string,
+    body: {
+      version: number;
+      measurements?: AdminCustomRequest['measurements'];
+      staffNote?: string | null;
+    },
+  ) => api<AdminCustomRequest>(`/v1/admin/custom-made/requests/${id}`, json('PATCH', body)),
+  priceCustom: (
+    id: string,
+    body: { version: number; priceCents: number; depositCents: number; message?: string },
+  ) => api<AdminCustomRequest>(`/v1/admin/custom-made/requests/${id}/price`, json('PUT', body)),
+  moveCustom: (id: string, body: { version: number; status: CustomStatus; note?: string }) =>
+    api<AdminCustomRequest>(`/v1/admin/custom-made/requests/${id}/status`, json('POST', body)),
+  deleteCustom: (id: string) =>
+    api<void>(`/v1/admin/custom-made/requests/${id}`, { method: 'DELETE' }),
+  getCustomOptions: () =>
+    api<AdminCustomOptions>('/v1/admin/custom-made/options', { cache: 'no-store' }),
+  saveCustomOptions: (body: AdminCustomOptions) =>
+    api<AdminCustomOptions>('/v1/admin/custom-made/options', json('PUT', body)),
 
   listOrders: (params: URLSearchParams) =>
     api<

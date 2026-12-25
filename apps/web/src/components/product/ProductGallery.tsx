@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { playOut } from '@/components/ui/motion';
 import { format } from '@/i18n/dictionaries';
 import styles from './ProductGallery.module.css';
 
@@ -101,7 +102,7 @@ export function ProductGallery({
                   src={img.url}
                   alt={img.alt || name}
                   fill
-                  sizes="(min-width: 900px) 50vw, 100vw"
+                  sizes="(min-width: 900px) 630px, 100vw"
                   priority={i === 0}
                   unoptimized={img.url.endsWith('.svg')}
                   quality={i === 0 ? 85 : undefined}
@@ -204,6 +205,7 @@ function Lightbox({
   const closeBtn = useRef<HTMLButtonElement>(null);
   const touch = useRef<number | null>(null);
 
+  const close = () => playOut([[dialog.current, { opacity: 0 }]], () => onClose(i));
   const show = (n: number) => {
     setZoom(false);
     setI((n + total) % total);
@@ -219,7 +221,7 @@ function Lightbox({
   }, []);
 
   function onKey(e: KeyboardEvent<HTMLDivElement>) {
-    if (e.key === 'Escape') onClose(i);
+    if (e.key === 'Escape') close();
     else if (e.key === 'ArrowRight') show(i + 1);
     else if (e.key === 'ArrowLeft') show(i - 1);
     else if (e.key === 'Tab') {
@@ -272,7 +274,7 @@ function Lightbox({
           type="button"
           className={styles.lbButton}
           aria-label={g.close}
-          onClick={() => onClose(i)}
+          onClick={close}
         >
           ×
         </button>
@@ -290,7 +292,7 @@ function Lightbox({
           sizes="100vw"
           quality={90}
           unoptimized={photo.url.endsWith('.svg')}
-          className={styles.lbImg}
+          className={`${styles.lbImg} fade-in`}
         />
       </div>
       {total > 1 && (

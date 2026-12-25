@@ -18,6 +18,7 @@ import {
   LogOut,
   Menu,
   Package,
+  Scissors,
   Settings,
   ShoppingBag,
   TicketPercent,
@@ -32,6 +33,7 @@ import { adminNav, adminNavGroups } from '@/lib/navigation';
 import { NavigationProgress } from '@/components/layout/NavigationProgress';
 import { Wordmark } from '@/components/brand/Wordmark';
 import { AlertBell } from './AlertBell';
+import { Toaster } from './Toaster';
 import styles from './AdminShell.module.css';
 
 const StaffContext = createContext<StaffProfile | null>(null);
@@ -45,6 +47,7 @@ const ICONS: Record<string, LucideIcon> = {
   '/admin/categories': FolderTree,
   '/admin/inventory': Boxes,
   '/admin/orders': ShoppingBag,
+  '/admin/custom': Scissors,
   '/admin/customers': Users,
   '/admin/promotions': TicketPercent,
   '/admin/loyalty': Award,
@@ -54,7 +57,11 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 const isCurrent = (href: string, pathname: string) =>
-  href === '/admin' ? pathname === '/admin' : pathname.startsWith(href);
+  href === '/admin' ? pathname === '/admin' : pathname === href || pathname.startsWith(`${href}/`);
+
+/** Settings is one page with tabs: only the part under the tabs changes. */
+const pageKey = (pathname: string) =>
+  pathname.startsWith('/admin/settings') ? '/admin/settings' : pathname;
 
 const initials = (name: string) =>
   name
@@ -230,7 +237,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <StaffContext.Provider value={staff}>
                 {/* Each page eases in; keyed by path so navigation replays it. */}
                 <motion.div
-                  key={pathname}
+                  key={pageKey(pathname)}
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
@@ -251,6 +258,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             )}
           </main>
         </div>
+        <Toaster />
       </div>
     </MotionConfig>
   );

@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { playOut } from '@/components/ui/motion';
+import { Collapse } from '@/components/ui/Presence';
 import { CONSENT_OPEN_EVENT, readConsent, writeConsent, type ConsentChoices } from '@/lib/consent';
 import { RECENT } from '@/lib/saved';
 import styles from './ConsentBanner.module.css';
@@ -16,6 +18,7 @@ export function ConsentBanner() {
   const { t, href } = useI18n();
   const c = t.consent;
   const titleId = useId();
+  const banner = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [choices, setChoices] = useState<ConsentChoices>({ analytics: false, marketing: false });
@@ -38,15 +41,22 @@ export function ConsentBanner() {
     writeConsent(next);
     // No permission: forget what was viewed, don't just stop using it.
     if (!next.marketing) RECENT.clear();
-    setOpen(false);
-    setChoosing(false);
+    playOut([[banner.current, { opacity: 0, transform: 'translateY(16px)' }]], () => {
+      setOpen(false);
+      setChoosing(false);
+    });
   };
 
   const toggle = (key: keyof ConsentChoices) =>
     setChoices((prev) => ({ ...prev, [key]: !prev[key] }));
 
   return (
-    <section className={styles.banner} aria-labelledby={titleId} data-testid="consent-banner">
+    <section
+      ref={banner}
+      className={styles.banner}
+      aria-labelledby={titleId}
+      data-testid="consent-banner"
+    >
       <div className={styles.body}>
         <h2 id={titleId} className={styles.title}>
           {c.title}
@@ -57,40 +67,42 @@ export function ConsentBanner() {
             {c.policy}
           </Link>
         </p>
-        {choosing && (
-          <fieldset className={styles.options}>
-            <legend className="visually-hidden">{c.settings}</legend>
-            <label className={styles.option}>
-              <input type="checkbox" checked disabled />
-              <span>
-                <strong>{c.necessary}</strong>
-                <small>{c.necessaryHint}</small>
-              </span>
-            </label>
-            <label className={styles.option}>
-              <input
-                type="checkbox"
-                checked={choices.analytics}
-                onChange={() => toggle('analytics')}
-              />
-              <span>
-                <strong>{c.analytics}</strong>
-                <small>{c.analyticsHint}</small>
-              </span>
-            </label>
-            <label className={styles.option}>
-              <input
-                type="checkbox"
-                checked={choices.marketing}
-                onChange={() => toggle('marketing')}
-              />
-              <span>
-                <strong>{c.marketing}</strong>
-                <small>{c.marketingHint}</small>
-              </span>
-            </label>
-          </fieldset>
-        )}
+        <Collapse>
+          {choosing && (
+            <fieldset className={styles.options}>
+              <legend className="visually-hidden">{c.settings}</legend>
+              <label className={styles.option}>
+                <input type="checkbox" checked disabled />
+                <span>
+                  <strong>{c.necessary}</strong>
+                  <small>{c.necessaryHint}</small>
+                </span>
+              </label>
+              <label className={styles.option}>
+                <input
+                  type="checkbox"
+                  checked={choices.analytics}
+                  onChange={() => toggle('analytics')}
+                />
+                <span>
+                  <strong>{c.analytics}</strong>
+                  <small>{c.analyticsHint}</small>
+                </span>
+              </label>
+              <label className={styles.option}>
+                <input
+                  type="checkbox"
+                  checked={choices.marketing}
+                  onChange={() => toggle('marketing')}
+                />
+                <span>
+                  <strong>{c.marketing}</strong>
+                  <small>{c.marketingHint}</small>
+                </span>
+              </label>
+            </fieldset>
+          )}
+        </Collapse>
       </div>
       <div className={styles.actions}>
         {choosing ? (

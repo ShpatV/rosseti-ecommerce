@@ -70,7 +70,9 @@ export function SalesReport({ initial = '30d' }: { initial?: Preset }) {
           ))}
         </div>
       ) : (
-        <div className={isFetching && isPlaceholderData ? admin.refreshing : undefined}>
+        <div
+          className={`${admin.settled} ${isFetching && isPlaceholderData ? admin.refreshing : ''}`}
+        >
           <div className={styles.tiles}>
             <StatTile
               label="Revenue"

@@ -20,7 +20,7 @@
 .slide {
   position: relative;
   flex: 0 0 100%;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: var(--ratio-product);
   background: var(--color-surface-muted);
   scroll-snap-align: start;
   overflow: hidden;
@@ -108,7 +108,7 @@
   }
   .thumb {
     position: relative;
-    aspect-ratio: 3 / 4;
+    aspect-ratio: var(--ratio-product);
     padding: 0;
     border: 1px solid transparent;
     background: var(--color-surface-muted);

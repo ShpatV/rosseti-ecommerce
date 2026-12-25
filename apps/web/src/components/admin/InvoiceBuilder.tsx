@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { adminApi, type InvoiceField, type InvoiceSettings } from '@/lib/admin-api';
+import { FormFooter } from './Message';
+import { AdminForm } from './AdminForm';
 import styles from './admin.module.css';
 import builder from './EmailBuilder.module.css';
 import { DetailSkeleton } from './TableSkeleton';
@@ -120,8 +122,16 @@ export function InvoiceBuilder() {
   }
 
   return (
-    <div className={builder.layout}>
-      <form className={builder.editor} onSubmit={save} aria-label="Invoice settings">
+    <div className={`${builder.layout} ${styles.appear}`}>
+      <AdminForm
+        onEdit={() => {
+          setError(undefined);
+          setStatus(undefined);
+        }}
+        className={builder.editor}
+        onSubmit={save}
+        aria-label="Invoice settings"
+      >
         <section className={styles.card} aria-labelledby="inv-template">
           <h2 id="inv-template">Template</h2>
           <div role="radiogroup" aria-label="Template" className={builder.designs}>
@@ -224,22 +234,12 @@ export function InvoiceBuilder() {
           </div>
         </section>
 
-        <div className={styles.actions}>
+        <FormFooter error={error} success={status}>
           <button type="submit" className={styles.primary} disabled={saving}>
             Save invoice settings
           </button>
-          {status && (
-            <p role="status" className={styles.success}>
-              {status}
-            </p>
-          )}
-          {error && (
-            <p role="alert" className={styles.error}>
-              {error}
-            </p>
-          )}
-        </div>
-      </form>
+        </FormFooter>
+      </AdminForm>
       <aside className={builder.preview} aria-label="Preview">
         <iframe title="Invoice preview" className={builder.frame} sandbox="" srcDoc={html} />
       </aside>

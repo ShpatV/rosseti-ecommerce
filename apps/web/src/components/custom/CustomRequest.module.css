@@ -1,0 +1,71 @@
+.loading {
+  min-height: 40vh;
+}
+.page {
+  display: grid;
+  gap: var(--space-8);
+  padding-bottom: var(--space-16);
+}
+.thanks h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+}
+.grid {
+  display: grid;
+  gap: var(--space-12);
+}
+.main,
+.change,
+.design {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.main > * {
+  margin: 0;
+}
+.status {
+  font-size: var(--text-lg);
+}
+.prices > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+.prices > div:last-child {
+  border-bottom: 1px solid var(--color-border);
+}
+.prices dd {
+  margin: 0;
+  font-weight: 600;
+}
+.link {
+  margin-top: var(--space-4);
+}
+.link button,
+.design > a {
+  align-self: flex-start;
+  padding-inline: 0;
+}
+.design h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.art {
+  height: 320px;
+  padding: var(--space-4);
+  background: var(--color-surface-muted);
+}
+.art svg {
+  width: 100%;
+  height: 100%;
+}
+@media (min-width: 900px) {
+  .grid {
+    grid-template-columns: 1.2fr 1fr;
+  }
+}

@@ -5,6 +5,7 @@ describe('image slots', () => {
     expect(IMAGE_SLOTS.heroDesktop).toMatchObject({ width: 2400, height: 1200 });
     expect(ratioLabel(IMAGE_SLOTS.heroDesktop)).toBe('2:1');
     expect(ratioLabel(IMAGE_SLOTS.heroMobile)).toBe('9:16');
+    expect(ratioLabel(IMAGE_SLOTS.product)).toBe('3:4');
     expect(ratioLabel(IMAGE_SLOTS.promo)).toBe('4:3');
     expect(ratioLabel(IMAGE_SLOTS.categoryTile)).toBe('4:5');
   });

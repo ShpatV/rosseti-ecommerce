@@ -19,6 +19,11 @@ describe('CategoryIndex', () => {
     expect(screen.getByRole('link', { name: 'Këmisha' })).toBeInTheDocument();
   });
 
+  it('ends with the custom-made section while it is open', () => {
+    render(<CategoryIndex categories={cats} locale="sq" custom />);
+    expect(screen.getByRole('link', { name: 'Me porosi' })).toHaveAttribute('href', '/sq/custom');
+  });
+
   it('renders nothing without categories', () => {
     const { container } = render(<CategoryIndex categories={[]} />);
     expect(container).toBeEmptyDOMElement();

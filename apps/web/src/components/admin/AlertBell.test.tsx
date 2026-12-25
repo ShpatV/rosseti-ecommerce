@@ -127,6 +127,19 @@ describe('AlertBell', () => {
     expect(bell).toHaveFocus();
   });
 
+  it('points at custom-made requests that wait for a price', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => reply(feed({ unread: 0, custom: { waiting: 2 } }))),
+    );
+    render(<AlertBell />);
+    await userEvent.click(screen.getByRole('button', { name: /Notifications/ }));
+    expect(await screen.findByRole('link', { name: /2 requests to review/ })).toHaveAttribute(
+      'href',
+      '/admin/custom',
+    );
+  });
+
   it('says when everything is quiet', async () => {
     vi.stubGlobal(
       'fetch',

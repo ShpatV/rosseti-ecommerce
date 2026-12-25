@@ -5,8 +5,23 @@
 }
 @media (min-width: 900px) {
   .layout {
-    grid-template-columns: 55fr 45fr;
+    /* The whole photo (3:4) fits under the header, whatever the screen height. */
+    --photo-height: clamp(
+      420px,
+      calc(100svh - var(--header-height) - var(--bar-height, 0px) - var(--space-8)),
+      840px
+    );
+    --photo-width: calc(var(--photo-height) * 0.75);
+    grid-template-columns: minmax(0, var(--photo-width)) minmax(0, 32rem);
     gap: var(--space-12);
+    justify-content: center;
+  }
+  /* Room for the column of thumbnails beside the photo. */
+  .layout[data-thumbs] {
+    grid-template-columns: minmax(0, calc(var(--photo-width) + 76px + var(--space-3))) minmax(
+        0,
+        32rem
+      );
   }
   .info {
     position: sticky;
@@ -23,7 +38,7 @@
 .title {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: clamp(2.5rem, 4.2vw, 4rem);
+  font-size: clamp(2.25rem, 3.2vw, 3rem);
   font-style: var(--serif-style);
   font-weight: 400;
   letter-spacing: var(--serif-tracking);

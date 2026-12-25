@@ -4,6 +4,7 @@ import { useEffect, useId, useState, type KeyboardEvent, type MouseEvent } from 
 import { ApiError } from '@/lib/api';
 import { uploadProductImage } from '@/lib/admin-api';
 import { ratioLabel, sizeAdvice, type ImageSlot, type SizeAdvice } from '@/lib/image-slots';
+import { Collapse } from './Collapse';
 import styles from './ImageSlotField.module.css';
 
 export interface Focus {
@@ -38,13 +39,15 @@ export function ImageSlotField({
 
   // Photos picked earlier: read their size in the browser for the advice.
   useEffect(() => {
-    if (!value || typeof window === 'undefined' || !('Image' in window)) return;
+    if (!value) return setSize(undefined); // removed: its advice goes too
+    if (!('Image' in window)) return;
     const img = new window.Image();
     img.onload = () => setSize({ width: img.naturalWidth, height: img.naturalHeight });
     img.src = value;
   }, [value]);
 
   const advice: SizeAdvice | null = size ? sizeAdvice(slot, size) : null;
+  const note = advice && advice.level !== 'ok' ? advice : undefined;
   const f = focus ?? { x: 50, y: 50 };
   const position = `${f.x}% ${f.y}%`;
 
@@ -122,62 +125,66 @@ export function ImageSlotField({
         )}
       </div>
 
-      {error && (
-        <p role="alert" className={styles.error}>
-          {error}
-        </p>
-      )}
-      {advice && advice.level !== 'ok' && (
-        <p role="status" className={advice.level === 'warn' ? styles.warn : styles.info}>
-          {advice.message}
-        </p>
-      )}
+      <div>
+        <Collapse open={!!error}>
+          <p role="alert" className={styles.error}>
+            {error}
+          </p>
+        </Collapse>
+        <Collapse open={!!note}>
+          <p role="status" className={note?.level === 'warn' ? styles.warn : styles.info}>
+            {note?.message}
+          </p>
+        </Collapse>
+      </div>
 
-      {value && (
-        <div className={styles.preview}>
-          {onFocusChange && (
-            <div className={styles.pickerWrap}>
-              <span className={styles.caption}>
-                Focus point: click the subject (arrow keys move it)
-              </span>
-              <div
-                role="slider"
-                tabIndex={0}
-                aria-label="Focus point"
-                aria-valuetext={`${f.x}% from left, ${f.y}% from top`}
-                aria-valuenow={f.x}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                className={styles.picker}
-                onClick={pick}
-                onKeyDown={nudge}
-              >
-                <img src={value} alt="" />
-                <span className={styles.dot} style={{ left: `${f.x}%`, top: `${f.y}%` }} />
-              </div>
-            </div>
-          )}
-          <div className={styles.frames}>
-            {slot.frames.map((fr) => (
-              <figure key={fr.label} className={styles.frame}>
+      <Collapse open={!!value}>
+        {value && (
+          <div className={styles.preview}>
+            {onFocusChange && (
+              <div className={styles.pickerWrap}>
+                <span className={styles.caption}>
+                  Focus point: click the subject (arrow keys move it)
+                </span>
                 <div
-                  role="img"
-                  aria-label={`${fr.label} crop`}
-                  className={styles.crop}
-                  style={{
-                    aspectRatio: `${fr.width} / ${fr.height}`,
-                    backgroundImage: `url("${value.replace(/"/g, '%22')}")`,
-                    backgroundPosition: position,
-                  }}
-                />
-                <figcaption>
-                  {fr.label} · {fr.width}×{fr.height}
-                </figcaption>
-              </figure>
-            ))}
+                  role="slider"
+                  tabIndex={0}
+                  aria-label="Focus point"
+                  aria-valuetext={`${f.x}% from left, ${f.y}% from top`}
+                  aria-valuenow={f.x}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  className={styles.picker}
+                  onClick={pick}
+                  onKeyDown={nudge}
+                >
+                  <img src={value} alt="" />
+                  <span className={styles.dot} style={{ left: `${f.x}%`, top: `${f.y}%` }} />
+                </div>
+              </div>
+            )}
+            <div className={styles.frames}>
+              {slot.frames.map((fr) => (
+                <figure key={fr.label} className={styles.frame}>
+                  <div
+                    role="img"
+                    aria-label={`${fr.label} crop`}
+                    className={styles.crop}
+                    style={{
+                      aspectRatio: `${fr.width} / ${fr.height}`,
+                      backgroundImage: `url("${value.replace(/"/g, '%22')}")`,
+                      backgroundPosition: position,
+                    }}
+                  />
+                  <figcaption>
+                    {fr.label} · {fr.width}×{fr.height}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </Collapse>
     </fieldset>
   );
 }

@@ -57,6 +57,8 @@ const ADMIN_ONLY = new Set([
   'GET /v1/admin/reports/sales',
   'GET /v1/admin/reports/orders.csv',
   'PUT /v1/admin/settings/invoice',
+  'PUT /v1/admin/custom-made/options',
+  'DELETE /v1/admin/custom-made/requests/:id',
 ]);
 
 const fill = (url: string) =>

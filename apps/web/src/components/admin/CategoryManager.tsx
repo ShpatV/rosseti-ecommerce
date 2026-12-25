@@ -8,6 +8,13 @@ import { adminKeys, invalidateAdmin, useAdminQuery } from '@/lib/admin-query';
 import { IMAGE_SLOTS } from '@/lib/image-slots';
 import { useStaff } from './AdminShell';
 import { ImageSlotField } from './ImageSlotField';
+import { AdminForm } from './AdminForm';
+import { AnimatePresence } from 'motion/react';
+import { Collapse, CollapseItem } from './Collapse';
+import { ConfirmButton } from './ConfirmButton';
+import { Message } from './Message';
+import { notify } from './Toaster';
+import feedback from './Feedback.module.css';
 import styles from './admin.module.css';
 
 export function CategoryManager() {
@@ -51,12 +58,12 @@ export function CategoryManager() {
   async function onRename(c: AdminCategory, name: string, nameSq: string | null) {
     try {
       await adminApi.updateCategory(c.id, c.version, { name, nameSq });
-      setError(undefined);
     } catch (err) {
-      setError(
+      notify(
         isStaleEdit(err)
           ? 'Someone else changed this category a moment ago. The list now shows their change.'
           : 'Could not rename the category.',
+        'error',
       );
     }
     await reload();
@@ -65,19 +72,24 @@ export function CategoryManager() {
   async function onPhoto(c: AdminCategory, imageUrl: string | null) {
     try {
       await adminApi.updateCategory(c.id, c.version, { imageUrl });
-      setError(undefined);
     } catch (err) {
-      setError(
+      notify(
         isStaleEdit(err)
           ? 'Someone else changed this category a moment ago. The list now shows their change.'
           : 'Could not save the photo.',
+        'error',
       );
     }
     await reload();
   }
 
   async function onDelete(c: AdminCategory) {
-    await adminApi.deleteCategory(c.id);
+    try {
+      await adminApi.deleteCategory(c.id);
+      notify(`${c.name} deleted.`);
+    } catch (err) {
+      notify(err instanceof ApiError ? err.message : 'Could not delete the category.', 'error');
+    }
     await reload();
   }
 
@@ -86,67 +98,75 @@ export function CategoryManager() {
 
   return (
     <>
-      <form className={`${styles.card}`} onSubmit={onCreate}>
+      <AdminForm onEdit={() => setError(undefined)} className={styles.card} onSubmit={onCreate}>
         <h2>New category</h2>
-        <div className={styles.toolbar}>
-          <label className={styles.field}>
-            <span>Name (English)</span>
-            <input name="name" required maxLength={100} />
-          </label>
-          <label className={styles.field}>
-            <span>Name (Albanian)</span>
-            <input name="nameSq" maxLength={100} placeholder="Optional" />
-          </label>
-          <label className={styles.field}>
-            <span>Inside</span>
-            <select name="parentId" defaultValue="">
-              <option value="">Top level</option>
-              {roots.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={styles.field}>
-            <span>Order</span>
-            <input name="sortOrder" type="number" min={0} defaultValue={0} style={{ width: 80 }} />
-          </label>
-          <button type="submit" className={styles.primary}>
-            Add
-          </button>
+        <div>
+          <div className={`${styles.toolbar} ${styles.rowForm}`}>
+            <label className={styles.field}>
+              <span>Name (English)</span>
+              <input name="name" required maxLength={100} />
+            </label>
+            <label className={styles.field}>
+              <span>Name (Albanian)</span>
+              <input name="nameSq" maxLength={100} placeholder="Optional" />
+            </label>
+            <label className={styles.field}>
+              <span>Inside</span>
+              <select name="parentId" defaultValue="">
+                <option value="">Top level</option>
+                {roots.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={styles.field}>
+              <span>Order</span>
+              <input
+                name="sortOrder"
+                type="number"
+                min={0}
+                defaultValue={0}
+                style={{ width: 80 }}
+              />
+            </label>
+            <button type="submit" className={styles.primary}>
+              Add
+            </button>
+          </div>
+          <Message className={feedback.footerMessage}>{error}</Message>
         </div>
-        {error && (
-          <p role="alert" className={styles.error}>
-            {error}
-          </p>
-        )}
-      </form>
+      </AdminForm>
       <ul className={styles.card} style={{ listStyle: 'none' }}>
-        {roots.map((c) => (
-          <li key={c.id}>
-            <CategoryRow
-              c={c}
-              canDelete={staff?.role === 'ADMIN'}
-              onRename={onRename}
-              onDelete={onDelete}
-              onPhoto={onPhoto}
-            />
-            <ul style={{ listStyle: 'none', paddingLeft: 'var(--space-6)' }}>
-              {childrenOf(c.id).map((child) => (
-                <li key={child.id}>
-                  <CategoryRow
-                    c={child}
-                    canDelete={staff?.role === 'ADMIN'}
-                    onRename={onRename}
-                    onDelete={onDelete}
-                    onPhoto={onPhoto}
-                  />
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
+        <AnimatePresence initial={false}>
+          {roots.map((c) => (
+            <CollapseItem key={c.id}>
+              <CategoryRow
+                c={c}
+                canDelete={staff?.role === 'ADMIN'}
+                onRename={onRename}
+                onDelete={onDelete}
+                onPhoto={onPhoto}
+              />
+              <ul style={{ listStyle: 'none', paddingLeft: 'var(--space-6)' }}>
+                <AnimatePresence initial={false}>
+                  {childrenOf(c.id).map((child) => (
+                    <CollapseItem key={child.id}>
+                      <CategoryRow
+                        c={child}
+                        canDelete={staff?.role === 'ADMIN'}
+                        onRename={onRename}
+                        onDelete={onDelete}
+                        onPhoto={onPhoto}
+                      />
+                    </CollapseItem>
+                  ))}
+                </AnimatePresence>
+              </ul>
+            </CollapseItem>
+          ))}
+        </AnimatePresence>
       </ul>
     </>
   );
@@ -156,7 +176,7 @@ function CategoryRow(props: {
   c: AdminCategory;
   canDelete: boolean;
   onRename: (c: AdminCategory, name: string, nameSq: string | null) => Promise<void>;
-  onDelete: (c: AdminCategory) => void;
+  onDelete: (c: AdminCategory) => Promise<void>;
   onPhoto: (c: AdminCategory, imageUrl: string | null) => Promise<void>;
 }) {
   const [photo, setPhoto] = useState<string | null | undefined>(undefined);
@@ -217,14 +237,18 @@ function CategoryRow(props: {
           {props.c.imageUrl ? 'Change photo' : 'Add photo'}
         </button>
         {props.canDelete && (
-          <button type="button" className={styles.danger} onClick={() => props.onDelete(props.c)}>
+          <ConfirmButton
+            label={`Delete ${props.c.name}`}
+            confirm="Yes, delete"
+            onConfirm={() => props.onDelete(props.c)}
+          >
             Delete
-          </button>
+          </ConfirmButton>
         )}
       </div>
-      {renaming && (
-        <form
-          className={styles.toolbar}
+      <Collapse open={renaming}>
+        <AdminForm
+          className={`${styles.toolbar} ${styles.rowForm}`}
           style={{ margin: 'var(--space-2) 0 var(--space-4)' }}
           onSubmit={saveNames}
         >
@@ -247,9 +271,9 @@ function CategoryRow(props: {
           <button type="button" className={styles.secondary} onClick={() => setRenaming(false)}>
             Cancel
           </button>
-        </form>
-      )}
-      {editing && (
+        </AdminForm>
+      </Collapse>
+      <Collapse open={editing}>
         <div
           style={{
             display: 'grid',
@@ -278,7 +302,7 @@ function CategoryRow(props: {
             </button>
           </div>
         </div>
-      )}
+      </Collapse>
     </>
   );
 }

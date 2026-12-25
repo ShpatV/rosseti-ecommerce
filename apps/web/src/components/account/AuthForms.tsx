@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { focusField } from '@/components/ui/motion';
+import { Collapse } from '@/components/ui/Presence';
 import { ApiError, apiUrl } from '@/lib/api';
 import { accountApi, safeNext } from '@/lib/account';
 import styles from './account.module.css';
@@ -36,6 +38,8 @@ export function AuthForms({ google = false }: { google?: boolean }) {
     if (!values.password) e.password = t.account.required;
     else if (mode === 'register' && values.password.length < 10) e.password = t.account.tooShort;
     setErrors(e);
+    const first = (['name', 'email', 'password'] as const).find((k) => e[k]);
+    if (first) focusField(document.getElementById(`auth-${first}`));
     return Object.keys(e).length === 0;
   }
 
@@ -91,16 +95,20 @@ export function AuthForms({ google = false }: { google?: boolean }) {
           aria-describedby={ids.join(' ') || undefined}
           {...props}
         />
-        {error && (
-          <p id={`auth-${name}-error`} className={styles.error}>
-            {error}
-          </p>
-        )}
-        {hint && (
-          <p id={`auth-${name}-hint`} className={styles.hint}>
-            {hint}
-          </p>
-        )}
+        <Collapse>
+          {error && (
+            <p id={`auth-${name}-error`} className={styles.error}>
+              {error}
+            </p>
+          )}
+        </Collapse>
+        <Collapse>
+          {hint && (
+            <p id={`auth-${name}-hint`} className={styles.hint}>
+              {hint}
+            </p>
+          )}
+        </Collapse>
       </div>
     );
   };
@@ -125,11 +133,13 @@ export function AuthForms({ google = false }: { google?: boolean }) {
           </button>
         ))}
       </div>
-      {googleFailed && !failure && (
-        <p role="alert" className={`${styles.alert} ${styles.alertGap}`}>
-          {t.account.googleFailed}
-        </p>
-      )}
+      <Collapse>
+        {googleFailed && !failure && (
+          <p role="alert" className={`${styles.alert} ${styles.alertGap}`}>
+            {t.account.googleFailed}
+          </p>
+        )}
+      </Collapse>
       {google && (
         <>
           <a
@@ -150,8 +160,10 @@ export function AuthForms({ google = false }: { google?: boolean }) {
         </>
       )}
       <form onSubmit={submit} noValidate className={styles.form}>
-        {mode === 'register' &&
-          field('name', t.account.fullName, { autoComplete: 'name', maxLength: 120 })}
+        <Collapse>
+          {mode === 'register' &&
+            field('name', t.account.fullName, { autoComplete: 'name', maxLength: 120 })}
+        </Collapse>
         {field('email', t.account.email, {
           type: 'email',
           autoComplete: 'email',
@@ -167,16 +179,20 @@ export function AuthForms({ google = false }: { google?: boolean }) {
           },
           mode === 'register' ? t.account.passwordHint : undefined,
         )}
-        {mode === 'signin' && (
-          <Link href={href('/forgot-password')} className={styles.forgot}>
-            {t.account.forgotLink}
-          </Link>
-        )}
-        {failure && (
-          <p role="alert" className={styles.alert}>
-            {failure}
-          </p>
-        )}
+        <Collapse>
+          {mode === 'signin' && (
+            <Link href={href('/forgot-password')} className={styles.forgot}>
+              {t.account.forgotLink}
+            </Link>
+          )}
+        </Collapse>
+        <Collapse>
+          {failure && (
+            <p role="alert" className={styles.alert}>
+              {failure}
+            </p>
+          )}
+        </Collapse>
         <button type="submit" className="btn btn-dark" disabled={busy}>
           {mode === 'signin' ? t.account.signIn : t.account.createAccount}
         </button>

@@ -8,6 +8,8 @@ import { OrderSummary } from '@/components/cart/OrderSummary';
 import { useQuote } from '@/components/cart/useQuote';
 import { PromoCodeField } from '@/components/cart/PromoCodeField';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { focusField } from '@/components/ui/motion';
+import { Collapse, Ease, Presence } from '@/components/ui/Presence';
 import { format } from '@/i18n/dictionaries';
 import { ApiError } from '@/lib/api';
 import {
@@ -106,7 +108,7 @@ export function CheckoutForm() {
   if (!ready) return <div className={styles.placeholder} aria-hidden />;
   if (!cart.lines.length) {
     return (
-      <div className={styles.empty}>
+      <div className={`${styles.empty} fade-in`}>
         <p>{t.bag.empty}</p>
         <Link href={href('/shop')} className="btn btn-dark">
           {t.bag.continueShopping}
@@ -136,7 +138,7 @@ export function CheckoutForm() {
     setFailure(undefined);
     if (Object.keys(found).length) {
       const first = Object.keys(found)[0];
-      document.getElementById(`checkout-${first}`)?.focus();
+      focusField(document.getElementById(`checkout-${first}`));
       return;
     }
     setSubmitting(true);
@@ -185,11 +187,13 @@ export function CheckoutForm() {
           aria-describedby={describedBy || undefined}
           {...props}
         />
-        {error && (
-          <p id={`checkout-${name}-error`} className={styles.error}>
-            {error}
-          </p>
-        )}
+        <Collapse>
+          {error && (
+            <p id={`checkout-${name}-error`} className={styles.error}>
+              {error}
+            </p>
+          )}
+        </Collapse>
         {hint && (
           <p id={`checkout-${name}-hint`} className={styles.hint}>
             {hint}
@@ -200,18 +204,20 @@ export function CheckoutForm() {
   };
 
   return (
-    <form className={styles.layout} onSubmit={submit} noValidate>
+    <form className={`${styles.layout} fade-in`} onSubmit={submit} noValidate>
       <div className={styles.form}>
         <fieldset className={styles.group}>
           <legend>{t.checkout.details}</legend>
-          {signedIn === false && (
-            <p className={styles.signIn}>
-              {t.checkout.haveAccount}{' '}
-              <Link href={`${href('/login')}?next=${encodeURIComponent(href('/checkout'))}`}>
-                {t.account.signIn}
-              </Link>
-            </p>
-          )}
+          <Collapse>
+            {signedIn === false && (
+              <p className={styles.signIn}>
+                {t.checkout.haveAccount}{' '}
+                <Link href={`${href('/login')}?next=${encodeURIComponent(href('/checkout'))}`}>
+                  {t.account.signIn}
+                </Link>
+              </p>
+            )}
+          </Collapse>
           {field('name', t.checkout.fullName, { autoComplete: 'name', maxLength: 120 })}
           {field('phone', t.checkout.phone, {
             type: 'tel',
@@ -243,28 +249,32 @@ export function CheckoutForm() {
 
         <fieldset className={styles.group}>
           <legend>{t.checkout.payment}</legend>
-          {(
-            [
-              ['COD', t.checkout.cod, t.checkout.codHint],
-              ['CARD_POS', t.checkout.card, t.checkout.cardHint],
-            ] as const
-          )
-            .filter(([value]) => methods.includes(value))
-            .map(([value, label, hint]) => (
-              <label key={value} className={styles.option}>
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  value={value}
-                  checked={values.paymentMethod === value}
-                  onChange={() => set('paymentMethod', value)}
-                />
-                <span>
-                  <span className={styles.optionLabel}>{label}</span>
-                  <span className={styles.hint}>{hint}</span>
-                </span>
-              </label>
-            ))}
+          <Presence>
+            {(
+              [
+                ['COD', t.checkout.cod, t.checkout.codHint],
+                ['CARD_POS', t.checkout.card, t.checkout.cardHint],
+              ] as const
+            )
+              .filter(([value]) => methods.includes(value))
+              .map(([value, label, hint]) => (
+                <Ease key={value}>
+                  <label className={styles.option}>
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value={value}
+                      checked={values.paymentMethod === value}
+                      onChange={() => set('paymentMethod', value)}
+                    />
+                    <span>
+                      <span className={styles.optionLabel}>{label}</span>
+                      <span className={styles.hint}>{hint}</span>
+                    </span>
+                  </label>
+                </Ease>
+              ))}
+          </Presence>
         </fieldset>
       </div>
 
@@ -292,12 +302,14 @@ export function CheckoutForm() {
           </ul>
         </OrderSummary>
         <PromoCodeField quote={quote} />
-        {failure && (
-          <div role="alert" className={styles.alert}>
-            <p>{failure.message}</p>
-            {failure.toBag && <Link href={href('/cart')}>{t.checkout.backToBag}</Link>}
-          </div>
-        )}
+        <Collapse>
+          {failure && (
+            <div role="alert" className={styles.alert}>
+              <p>{failure.message}</p>
+              {failure.toBag && <Link href={href('/cart')}>{t.checkout.backToBag}</Link>}
+            </div>
+          )}
+        </Collapse>
         <button
           type="submit"
           className={`btn btn-dark ${styles.submit}`}

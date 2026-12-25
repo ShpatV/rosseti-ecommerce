@@ -7,6 +7,9 @@ import { adminApi, type AdminPromotion } from '@/lib/admin-api';
 import { parsePriceInput } from '@/lib/admin-forms';
 import { formatDateTime } from '@/lib/admin-orders';
 import { formatPrice } from '@/lib/money';
+import { FormFooter } from './Message';
+import { AdminForm } from './AdminForm';
+import { notify } from './Toaster';
 import styles from './admin.module.css';
 
 const empty = {
@@ -102,21 +105,30 @@ export function PromotionManager() {
       setItems((list) => list?.map((x) => (x.id === p.id ? updated : x)));
     } catch (err) {
       if (isStaleEdit(err)) {
-        setError('Someone else changed this code a moment ago. The list now shows their change.');
+        notify(
+          'Someone else changed this code a moment ago. The list now shows their change.',
+          'error',
+        );
         setItems(await adminApi.listPromotions().catch(() => items));
         return;
       }
-      setError(
+      notify(
         err instanceof ApiError && err.status === 403
           ? 'Only admins can change discount codes.'
           : 'Could not update the code.',
+        'error',
       );
     }
   }
 
   return (
     <>
-      <form className={styles.card} onSubmit={create} aria-label="New discount code">
+      <AdminForm
+        onEdit={() => setError(undefined)}
+        className={styles.card}
+        onSubmit={create}
+        aria-label="New discount code"
+      >
         <h2>New discount code</h2>
         <div className={styles.grid2}>
           <label className={styles.field}>
@@ -126,6 +138,7 @@ export function PromotionManager() {
               required
               maxLength={40}
               pattern="[A-Za-z0-9_\-]{2,40}"
+              data-format="Use 2 to 40 letters, numbers, - or _."
               placeholder="WINTER20"
               onChange={(e) => set('code', e.target.value)}
             />
@@ -168,6 +181,7 @@ export function PromotionManager() {
               value={form.maxUses}
               inputMode="numeric"
               pattern="[0-9]*"
+              data-format="Enter a whole number."
               onChange={(e) => set('maxUses', e.target.value)}
             />
           </label>
@@ -188,17 +202,12 @@ export function PromotionManager() {
             />
           </label>
         </div>
-        <div className={styles.actions}>
+        <FormFooter error={error}>
           <button type="submit" className={styles.primary} disabled={saving}>
             Create code
           </button>
-          {error && (
-            <p role="alert" className={styles.error}>
-              {error}
-            </p>
-          )}
-        </div>
-      </form>
+        </FormFooter>
+      </AdminForm>
 
       {items && (
         <div className={styles.tableWrap}>

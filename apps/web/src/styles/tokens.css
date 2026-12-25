@@ -71,6 +71,10 @@
   --bar-height: 32px; /* announcement bar */
   --radius: 2px;
 
+  /* Photos: one shape for products and one for categories, on every page. */
+  --ratio-product: 3 / 4;
+  --ratio-category: 4 / 5;
+
   /* Motion: transform and opacity only */
   --motion-fast: 150ms ease-out;
   --ease-silk: cubic-bezier(0.22, 1, 0.36, 1); /* quick start, long soft landing */

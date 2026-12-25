@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { Ease, Presence } from '@/components/ui/Presence';
 import type { Locale } from '@/i18n/config';
 import { api } from '@/lib/api';
 import type { ProductSummary } from '@/lib/catalog';
@@ -62,7 +63,7 @@ export function WishlistView() {
 
   if (!slugs.length) {
     return (
-      <div className={styles.empty}>
+      <div className={`${styles.empty} rise-in`}>
         <p>{t.wishlist.empty}</p>
         <Link href={href('/shop')} className="btn btn-dark">
           {t.wishlist.browse}
@@ -72,7 +73,7 @@ export function WishlistView() {
   }
   if (failed) {
     return (
-      <div className={styles.empty} role="alert">
+      <div className={`${styles.empty} fade-in`} role="alert">
         <p>{t.wishlist.failed}</p>
         <button type="button" className="btn btn-outline" onClick={load}>
           {t.wishlist.retry}
@@ -84,21 +85,23 @@ export function WishlistView() {
 
   const visible = cards.filter((c) => slugs.includes(c.slug));
   return (
-    <>
+    <div className="fade-in">
       {pruned && (
         <p className={styles.notice} role="status">
           {t.wishlist.gone}
         </p>
       )}
       <ul className={grid.grid}>
-        {visible.map((p) => (
-          <li key={p.slug}>
-            {/* The card's filled heart removes it from the list. */}
-            <ProductCard product={toCard(p, locale)} locale={locale} />
-          </li>
-        ))}
+        <Presence>
+          {visible.map((p) => (
+            <Ease key={p.slug} as="li" kind="fade">
+              {/* The card's filled heart removes it from the list. */}
+              <ProductCard product={toCard(p, locale)} locale={locale} />
+            </Ease>
+          ))}
+        </Presence>
       </ul>
-    </>
+    </div>
   );
 }
 
@@ -143,7 +146,7 @@ export function RecentlyViewed({ current }: { current: string }) {
 
   if (!cards.length) return null;
   return (
-    <section className={styles.section} aria-labelledby="recently-viewed">
+    <section className={`${styles.section} fade-in`} aria-labelledby="recently-viewed">
       <h2 id="recently-viewed" className={styles.heading}>
         {t.product.recentlyViewed}
       </h2>

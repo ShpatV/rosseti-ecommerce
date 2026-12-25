@@ -12,6 +12,17 @@ export interface ImageSlot {
 }
 
 export const IMAGE_SLOTS = {
+  /** Every product photo in the shop has this shape: --ratio-product in tokens.css. */
+  product: {
+    label: 'Product photo',
+    width: 1800,
+    height: 2400,
+    frames: [
+      { label: 'Product page', width: 630, height: 840 },
+      { label: 'Shop', width: 360, height: 480 },
+    ],
+    hint: 'Portrait. Keep the whole garment inside the frame.',
+  },
   heroDesktop: {
     label: 'Hero, desktop',
     width: 2400,

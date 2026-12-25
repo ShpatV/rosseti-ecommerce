@@ -11,6 +11,7 @@ export function pageTemplate(pathname: string): string {
   if (first === 'shop') return second ? '/shop/[category]' : '/shop';
   if (first === 'products' && second) return '/products/[slug]';
   if (first === 'pages' && second) return '/pages/[slug]';
+  if (first === 'custom') return '/custom';
   if (first === 'cart' || first === 'checkout' || first === 'account') return `/${first}`;
   return 'other';
 }

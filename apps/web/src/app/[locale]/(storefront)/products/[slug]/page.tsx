@@ -78,7 +78,7 @@ export default async function ProductPage({ params }: { params: Params }) {
 
   return (
     <>
-      <div className={`container ${styles.layout}`}>
+      <div className={`container ${styles.layout}`} data-thumbs={p.images.length > 1 || undefined}>
         <ProductGallery
           images={p.images}
           name={p.name}

@@ -6,6 +6,7 @@ import { adminApi, type ProductStatus } from '@/lib/admin-api';
 import { adminKeys, useAdminQuery, useDebounced } from '@/lib/admin-query';
 import { formatPrice } from '@/lib/money';
 import { TableSkeleton } from './TableSkeleton';
+import { Message } from './Message';
 import styles from './admin.module.css';
 
 export function ProductList() {
@@ -41,7 +42,7 @@ export function ProductList() {
           New product
         </Link>
       </div>
-      {error && <p className={styles.error}>{error}</p>}
+      <Message>{error}</Message>
       {!data && !error && <TableSkeleton columns={5} />}
       {data && (
         <div

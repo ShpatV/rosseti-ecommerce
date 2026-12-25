@@ -21,9 +21,12 @@ import styles from './SiteHeader.module.css';
 export function SiteHeader({
   categories,
   locale,
+  custom,
 }: {
   categories: CategoryNode[];
   locale?: Locale;
+  /** Shows the custom-made section. */
+  custom?: boolean;
 }) {
   const { t, href } = translator(locale);
   return (
@@ -33,11 +36,11 @@ export function SiteHeader({
         {t.nav.skipToContent}
       </a>
       <div className={styles.row}>
-        <MobileMenu categories={categories} />
+        <MobileMenu categories={categories} custom={custom} />
         <Link href={href('/')} className={styles.logo} aria-label={t.nav.home}>
           <Wordmark />
         </Link>
-        <DesktopNav categories={categories} />
+        <DesktopNav categories={categories} custom={custom} />
         <div className={styles.actions}>
           <SearchPanel categories={categories} />
           <LanguageSwitcher className={styles.language} />
