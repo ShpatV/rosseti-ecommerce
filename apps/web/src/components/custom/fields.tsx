@@ -22,6 +22,10 @@ export function useErrorText() {
       phone: t.checkout.invalidPhone,
       email: t.checkout.invalidEmail,
       noReturns: c.noReturnsNeeded,
+      visit: c.visitInvalid,
+      person: c.teamInvalid,
+      teamEmpty: c.teamEmpty,
+      teamTooMany: c.teamTooMany,
     }[error];
   };
 }
@@ -58,6 +62,7 @@ export function Field({
           rows={4}
           value={input.value}
           maxLength={input.maxLength}
+          placeholder={input.placeholder}
           onChange={(e) => onValue(e.target.value)}
         />
       ) : (
@@ -81,6 +86,7 @@ export function Field({
 export function Choices<K extends string>({
   name,
   legend,
+  hint,
   value,
   options,
   onChange,
@@ -89,33 +95,61 @@ export function Choices<K extends string>({
 }: {
   name: string;
   legend: string;
+  hint?: string;
   value: K;
-  options: { key: K; label: string; note?: string; media?: React.ReactNode }[];
+  options: {
+    key: K;
+    label: string;
+    note?: string;
+    media?: React.ReactNode;
+    /** What the choice does. Narrow screens show it for the chosen one only. */
+    about?: string;
+    badge?: string;
+    /** A second control on the card, next to the radio. */
+    action?: React.ReactNode;
+  }[];
   onChange: (key: K) => void;
-  variant?: 'chips' | 'cards' | 'swatches' | 'rows';
+  variant?: 'chips' | 'cards' | 'swatches' | 'rows' | 'pictures';
   hideLegend?: boolean;
 }) {
+  const chosen = options.find((o) => o.key === value);
   return (
     <fieldset className={styles.group}>
       <legend className={hideLegend ? 'visually-hidden' : undefined}>{legend}</legend>
+      {hint && <p className={styles.hint}>{hint}</p>}
       <div className={styles[variant]}>
-        {options.map((o) => (
-          <label key={o.key} className={styles.choice}>
-            <input
-              type="radio"
-              name={name}
-              value={o.key}
-              checked={value === o.key}
-              onChange={() => onChange(o.key)}
-            />
-            {o.media}
-            <span className={styles.choiceText}>
-              <span>{o.label}</span>
-              {o.note && <span className={styles.hint}>{o.note}</span>}
-            </span>
-          </label>
-        ))}
+        {options.map((o) => {
+          const card = (
+            <label key={o.key} className={styles.choice}>
+              <input
+                type="radio"
+                name={name}
+                value={o.key}
+                checked={value === o.key}
+                onChange={() => onChange(o.key)}
+              />
+              {o.media}
+              <span className={styles.choiceText}>
+                <span>
+                  {o.label}
+                  {o.badge && <span className={styles.badge}>{o.badge}</span>}
+                </span>
+                {o.about && <span className={`${styles.hint} ${styles.about}`}>{o.about}</span>}
+                {o.note && <span className={styles.hint}>{o.note}</span>}
+              </span>
+            </label>
+          );
+          return o.action ? (
+            <div key={o.key} className={styles.withAction}>
+              {card}
+              {o.action}
+            </div>
+          ) : (
+            card
+          );
+        })}
       </div>
+      {chosen?.about && <p className={`${styles.hint} ${styles.aboutChosen}`}>{chosen.about}</p>}
     </fieldset>
   );
 }

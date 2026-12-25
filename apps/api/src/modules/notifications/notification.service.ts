@@ -3,6 +3,7 @@ import { setRlsContext } from '../../db/rls.js';
 import { formatOrderNumber } from '../orders/orders.schemas.js';
 import {
   customEmailText,
+  formatVisit,
   isShopEmail,
   type CustomEmailKind,
 } from '../custom-made/custom-emails.js';
@@ -228,6 +229,7 @@ export class NotificationService {
         customerPhone: r.customerPhone,
         garment: r.garment,
         quantity: r.quantity,
+        visit: formatVisit(r.visitOn, r.visitTime, locale),
         price: r.priceCents === null ? null : formatEuros(r.priceCents),
         deposit: r.depositCents === null ? null : formatEuros(r.depositCents),
         shopMessage: r.shopMessage,

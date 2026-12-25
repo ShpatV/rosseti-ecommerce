@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { safeUrl } from '../../lib/validation.js';
 
 /** What the tailoring side can make. OTHER is free text, priced by the tailor. */
 export const GARMENTS = [
@@ -100,12 +101,27 @@ export const fabricSchema = z.strictObject({
   pattern: z.enum(PATTERNS),
   garments: z.array(z.enum(GARMENTS)).min(1).max(GARMENTS.length),
   extraCents: extra,
+  /** Close-up photo of the cloth; without one the colour and pattern are drawn. */
+  imageUrl: safeUrl.nullable().default(null),
+  enabled: z.boolean(),
+});
+
+/** A finished design to start from. Dropped from the shop while part of it is not on offer. */
+export const lookSchema = z.strictObject({
+  id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/),
+  nameEn: name,
+  nameSq: name,
+  garment: z.enum(GARMENTS),
+  fabricId: z.string().max(40),
+  styles: z.record(z.string().max(20), z.string().max(20)),
   enabled: z.boolean(),
 });
 
 export const optionsSchema = z.strictObject({
   /** Off hides the whole section from the shop. */
   enabled: z.boolean(),
+  /** Which builder shoppers see. CLASSIC is the first version, kept so the shop can go back. */
+  builder: z.enum(['IMPROVED', 'CLASSIC']).default('IMPROVED'),
   /** Suggested deposit when the tailor sets a price. */
   depositPercent: z.number().int().min(0).max(100),
   logoCents: extra,
@@ -129,6 +145,13 @@ export const optionsSchema = z.strictObject({
     .refine((l) => new Set(l.map((f) => f.id)).size === l.length, {
       message: 'Two fabrics have the same id',
     }),
+  looks: z
+    .array(lookSchema)
+    .max(12)
+    .refine((l) => new Set(l.map((x) => x.id)).size === l.length, {
+      message: 'Two looks have the same id',
+    })
+    .default([]),
   /** Extra price or "not offered" per style choice, e.g. "lapel.peak". Missing = offered, no extra. */
   choices: z.partialRecord(
     z.enum(CHOICE_KEYS as [string, ...string[]]),
@@ -145,9 +168,20 @@ export const saveOptionsSchema = z.strictObject({
 
 const TAILORED: Garment[] = ['SUIT', 'JACKET', 'TROUSERS', 'WAISTCOAT'];
 
+const SUIT_BASE = {
+  lapel: 'notch',
+  closure: 'two',
+  pockets: 'flap',
+  vents: 'side',
+  lining: 'tonal',
+  front: 'flat',
+  hem: 'plain',
+};
+
 /** Sample menu until the shop saves its own in Admin > Custom made > Options. */
 export const DEFAULT_OPTIONS: CustomOptions = {
   enabled: true,
+  builder: 'IMPROVED',
   depositPercent: 30,
   logoCents: 1500,
   initialsCents: 1000,
@@ -204,8 +238,77 @@ export const DEFAULT_OPTIONS: CustomOptions = {
     pattern: pattern as (typeof PATTERNS)[number],
     garments: garments as Garment[],
     extraCents: extraCents as number,
+    imageUrl: null,
     enabled: true,
   })),
+  looks: [
+    {
+      id: 'wedding',
+      nameEn: 'Wedding',
+      nameSq: 'Dasmë',
+      garment: 'SUIT',
+      fabricId: 'black-wool',
+      styles: {
+        ...SUIT_BASE,
+        lapel: 'shawl',
+        closure: 'one',
+        pockets: 'jetted',
+        lining: 'burgundy',
+      },
+      enabled: true,
+    },
+    {
+      id: 'business',
+      nameEn: 'Business',
+      nameSq: 'Biznes',
+      garment: 'SUIT',
+      fabricId: 'navy-pinstripe',
+      styles: SUIT_BASE,
+      enabled: true,
+    },
+    {
+      id: 'double-breasted',
+      nameEn: 'Double-breasted',
+      nameSq: 'Dyrreshtore',
+      garment: 'SUIT',
+      fabricId: 'charcoal-wool',
+      styles: { ...SUIT_BASE, lapel: 'peak', closure: 'double', hem: 'cuffed' },
+      enabled: true,
+    },
+    {
+      id: 'smart-casual',
+      nameEn: 'Smart casual',
+      nameSq: 'Për çdo ditë',
+      garment: 'JACKET',
+      fabricId: 'grey-check',
+      styles: {
+        lapel: 'notch',
+        closure: 'two',
+        pockets: 'patch',
+        vents: 'center',
+        lining: 'tonal',
+      },
+      enabled: true,
+    },
+    {
+      id: 'office-shirt',
+      nameEn: 'Office shirt',
+      nameSq: 'Këmishë zyre',
+      garment: 'SHIRT',
+      fabricId: 'light-blue-cotton',
+      styles: { collar: 'cutaway', cuffs: 'button' },
+      enabled: true,
+    },
+    {
+      id: 'uniform',
+      nameEn: 'Team uniform',
+      nameSq: 'Uniformë ekipi',
+      garment: 'WAISTCOAT',
+      fabricId: 'black-wool',
+      styles: { lining: 'tonal' },
+      enabled: true,
+    },
+  ],
   choices: {
     'lapel.peak': { enabled: true, extraCents: 1000 },
     'lapel.shawl': { enabled: true, extraCents: 1500 },

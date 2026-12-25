@@ -105,6 +105,68 @@ describe('custom-made requests', () => {
     expect(JSON.stringify(seen.body)).not.toMatch(/Arta|44 123|arta@|65\.5/);
   });
 
+  it('takes a visit day, and a team list whose names stay out of the public link', async () => {
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const visit = { on: day(3), time: 'morning' };
+    const copy = { ...design(), measureMethod: 'COPY', measurements: {}, visit };
+    const sent = await send(copy);
+    expect(sent.status).toBe(201);
+    expect((await view(sent.body.accessKey)).body).toMatchObject({
+      visitTime: 'morning',
+      visitOn: `${visit.on}T00:00:00.000Z`,
+    });
+    expect((await send({ ...copy, visit: { ...visit, on: day(200) } })).status).toBe(400);
+    expect((await send({ ...design(), visit })).status).toBe(400);
+
+    const people = [
+      { name: 'Besa', size: 'M', quantity: 2 },
+      { name: 'Ilir', size: 'XL', quantity: 1 },
+    ];
+    const team = { ...design(), measureMethod: 'TEAM', measurements: {}, people };
+    expect((await send({ ...team, quantity: 2 })).status).toBe(400);
+    expect((await send({ ...team, people: undefined })).status).toBe(400);
+    await admin.customRequest.deleteMany();
+    const ok = await send({ ...team, idempotencyKey: randomUUID(), quantity: 3 });
+    expect(ok.body.estimateCents).toBe((6900 + 800) * 3);
+    expect((await detail()).people).toEqual(people);
+    expect(JSON.stringify((await view(ok.body.accessKey)).body)).not.toContain('Besa');
+  });
+
+  it('offers ready looks with a price, only while everything in them is on offer', async () => {
+    const looks = async () =>
+      (await request(app.server).get('/v1/custom-made/options')).body.looks as {
+        id: string;
+        name: string;
+        priceCents: number;
+      }[];
+    expect(await looks()).toHaveLength(6);
+    expect((await looks())[0]).toMatchObject({ id: 'wedding', name: 'Wedding' });
+    const o = structuredClone(DEFAULT_OPTIONS);
+    o.fabrics.find((f) => f.id === 'black-wool')!.enabled = false;
+    o.builder = 'CLASSIC';
+    o.fabrics[0]!.imageUrl = '/media/products/navy.webp';
+    await admin.customMadeOptions.create({ data: { options: o } });
+    expect((await looks()).map((l) => l.id)).toEqual([
+      'business',
+      'double-breasted',
+      'smart-casual',
+      'office-shirt',
+    ]);
+    const { body } = await request(app.server).get('/v1/custom-made/options');
+    expect(body.builder).toBe('CLASSIC');
+    expect(body.fabrics[0].imageUrl).toBe('/media/products/navy.webp');
+  });
+
+  it('still reads options saved before looks and photos existed', async () => {
+    const old: Partial<typeof DEFAULT_OPTIONS> = structuredClone(DEFAULT_OPTIONS);
+    delete old.looks;
+    delete old.builder;
+    const fabrics = old.fabrics!.map(({ imageUrl: _url, ...f }) => f);
+    await admin.customMadeOptions.create({ data: { options: { ...old, fabrics } } });
+    const { body } = await request(app.server).get('/v1/custom-made/options');
+    expect(body).toMatchObject({ enabled: true, builder: 'IMPROVED', looks: [] });
+  });
+
   it('returns the same request when the phone retries', async () => {
     const d = design();
     const a = await send(d);
@@ -265,7 +327,17 @@ describe('custom-made requests', () => {
   });
 
   it('writes the emails in the customer language, with their private link', async () => {
-    const { accessKey } = (await send(design())).body;
+    const { accessKey } = (
+      await send({
+        ...design(),
+        measureMethod: 'SHOP',
+        measurements: {},
+        visit: {
+          on: new Date(Date.now() + 86_400_000).toISOString().slice(0, 10),
+          time: 'morning',
+        },
+      })
+    ).body;
     const { id } = await admin.customRequest.findFirstOrThrow();
     const sent: MailMessage[] = [];
     const n = new NotificationService(
@@ -278,6 +350,8 @@ describe('custom-made requests', () => {
     expect(sent[0]).toMatchObject({ to: 'arta@example.com' });
     expect(sent[0]!.subject).toContain('RKM-1001');
     expect(sent[0]!.text).toContain(`https://rosseti-ks.com/sq/custom/request/${accessKey}`);
+    expect(sent[0]!.text).toContain('paradite');
+    expect(sent[1]!.text).toMatch(/Wants to visit: .*, morning/);
     expect(sent[1]).toMatchObject({ to: 'shop@rosseti-ks.com' });
     expect(sent[1]!.text).toContain(`/admin/custom/${id}`);
   });

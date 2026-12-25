@@ -9,14 +9,17 @@ import type { LogoFile } from '@/lib/custom-files';
 import {
   DRAFT_KEY,
   estimate,
+  isClassic,
   newDraft,
   restoreDraft,
   sendRequest,
   stepsFor,
   toRequest,
   validateStep,
+  withLook,
   type CustomDraft,
   type CustomErrors,
+  type CustomLook,
   type CustomOptions,
   type Step,
 } from '@/lib/custom-made';
@@ -129,10 +132,21 @@ export function CustomBuilder({ options }: { options: CustomOptions }) {
     setErrors(problems);
     setFailure(undefined);
     if (to !== current) {
-      window.history.pushState(null, '', to === 'garment' ? '?' : `?step=${to}`);
+      const query = new URLSearchParams(window.location.search);
+      if (to === 'garment') query.delete('step');
+      else query.set('step', to);
+      window.history.pushState(null, '', `?${query}`);
       setStep(to);
     }
     setReached((r) => Math.max(r, steps.indexOf(to)));
+  }
+
+  /** A ready look fills in every choice about the piece; all of them stay one tap away. */
+  function startWith(look: CustomLook) {
+    const next = withLook(options, draft, look);
+    setDraft(next);
+    goTo('fabric');
+    setReached((r) => Math.max(r, stepsFor(options, next.garment).indexOf('personal')));
   }
 
   const check = (s: Step) => validateStep(s, options, draft, !!logo, shopDay());
@@ -188,7 +202,14 @@ export function CustomBuilder({ options }: { options: CustomOptions }) {
   const labels = { front: c.viewFront, back: c.viewBack, inside: c.viewInside };
 
   return (
-    <form ref={root} className={styles.builder} data-step={current} onSubmit={submit} noValidate>
+    <form
+      ref={root}
+      className={styles.builder}
+      data-step={current}
+      data-builder={isClassic(options) ? 'classic' : 'improved'}
+      onSubmit={submit}
+      noValidate
+    >
       <nav aria-label={c.progress} className={styles.progress}>
         <ol>
           {steps.map((s, i) => (
@@ -237,7 +258,7 @@ export function CustomBuilder({ options }: { options: CustomOptions }) {
             {c.headings[current]}
           </h2>
         </header>
-        {current === 'garment' && <GarmentStep {...common} />}
+        {current === 'garment' && <GarmentStep {...common} startWith={startWith} />}
         {current === 'fabric' && <FabricStep {...common} />}
         {current === 'style' && <StyleStep {...common} setView={setView} />}
         {current === 'personal' && (
@@ -254,7 +275,7 @@ export function CustomBuilder({ options }: { options: CustomOptions }) {
             lostLogo={lostLogo}
           />
         )}
-        {current === 'measure' && <MeasureStep {...common} />}
+        {current === 'measure' && <MeasureStep {...common} today={shopDay()} />}
         {current === 'review' && (
           <ReviewStep
             {...common}

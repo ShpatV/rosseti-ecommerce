@@ -7,7 +7,10 @@ import {
   type MeasurementKey,
 } from './custom-made.options.js';
 
-export const MEASURE_METHODS = ['SHOP', 'SELF', 'SIZE'] as const;
+export const MEASURE_METHODS = ['SHOP', 'COPY', 'SELF', 'SIZE', 'TEAM'] as const;
+/** Ways that bring the customer to the shop. */
+export const VISIT_METHODS: readonly string[] = ['SHOP', 'COPY'];
+export const VISIT_TIMES = ['morning', 'afternoon'] as const;
 export const LOGO_SIZES = ['small', 'medium', 'large'] as const;
 export const FITS = ['slim', 'regular', 'relaxed'] as const;
 
@@ -83,6 +86,17 @@ const optionalText = (max: number) =>
 /** Today in the shop, as YYYY-MM-DD. */
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Belgrade' }).format();
 
+const VISIT_DAYS_AHEAD = 90;
+const lastVisitDay = () =>
+  new Date(Date.parse(today()) + VISIT_DAYS_AHEAD * 86_400_000).toISOString().slice(0, 10);
+
+const personSchema = z.strictObject({
+  name: z.string().trim().min(1).max(60),
+  size: z.string().trim().min(1).max(20),
+  quantity: z.number().int().min(1).max(50),
+});
+export type Person = z.output<typeof personSchema>;
+
 export const createRequestSchema = z
   .strictObject({
     /** Generated once per attempt by the client; a retry returns the same request. */
@@ -103,6 +117,16 @@ export const createRequestSchema = z
     logoRights: z.boolean().optional(),
     measureMethod: z.enum(MEASURE_METHODS),
     measurements: measurementsSchema,
+    /** A wish, not a booking: the shop calls to agree on the time. */
+    visit: z
+      .strictObject({
+        on: z.iso
+          .date()
+          .refine((d) => d >= today() && d <= lastVisitDay(), 'Choose a day in the next 90 days'),
+        time: z.enum(VISIT_TIMES),
+      })
+      .optional(),
+    people: z.array(personSchema).min(1).max(100).optional(),
     notes: optionalText(2000),
     wantedBy: z.iso
       .date()
@@ -127,6 +151,14 @@ export const createRequestSchema = z
     if (r.logo && !r.logoRights) issue(['logoRights'], 'Confirm that you may use this logo');
     if (r.measureMethod === 'SIZE' && !r.measurements.usualSize) {
       issue(['measurements', 'usualSize'], 'Add your usual size');
+    }
+    if (r.visit && !VISIT_METHODS.includes(r.measureMethod)) {
+      issue(['visit'], 'A visit goes with being measured in the shop');
+    }
+    if ((r.measureMethod === 'TEAM') !== !!r.people) {
+      issue(['people'], 'List the people and their sizes');
+    } else if (r.people && r.people.reduce((n, p) => n + p.quantity, 0) !== r.quantity) {
+      issue(['quantity'], 'The quantity must match the list');
     }
     if (r.measureMethod === 'SELF') {
       for (const k of GARMENT_MEASUREMENTS[r.garment]) {

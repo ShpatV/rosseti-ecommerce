@@ -496,11 +496,16 @@ model CustomRequest {
   quantity       Int                 @default(1)
   /// Fabric, style choices, initials and logo place, with names as they were then (designSnapshot).
   design         Json
-  /// SHOP | SELF | SIZE
+  /// SHOP | COPY | SELF | SIZE | TEAM
   measureMethod  String
   /// { usualSize?, heightCm?, weightKg?, fit?, values: { chest: 100.5, ... } }
   measurements   Json
   notes          String?
+  /// Day and half (morning | afternoon) the customer would like to come by; staff confirm it by phone.
+  visitOn        DateTime?           @db.Date
+  visitTime      String?
+  /// TEAM orders: [{ name, size, quantity }]. Quantity is their sum.
+  people         Json?
   wantedBy       DateTime?           @db.Date
   /// What the builder showed; null when only the tailor can price it.
   estimateCents  Int?

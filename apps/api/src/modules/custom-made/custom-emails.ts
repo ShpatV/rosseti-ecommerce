@@ -42,11 +42,29 @@ export interface CustomEmailData {
   customerPhone: string;
   garment: string;
   quantity: number;
+  /** The day the customer would like to come by, in words. */
+  visit: string | null;
   /** Already formatted, e.g. "349,00 €". */
   price: string | null;
   deposit: string | null;
   shopMessage: string | null;
   changeRequest: string | null;
+}
+
+const VISIT_TIME = {
+  en: { morning: 'morning', afternoon: 'afternoon' },
+  sq: { morning: 'paradite', afternoon: 'pasdite' },
+};
+/** "Tuesday 29 December, morning" (a calendar day, no time zone). */
+export function formatVisit(on: Date | null, time: string | null, locale: 'en' | 'sq') {
+  if (!on || (time !== 'morning' && time !== 'afternoon')) return null;
+  const day = new Intl.DateTimeFormat(locale === 'sq' ? 'sq-AL' : 'en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(on);
+  return `${day}, ${VISIT_TIME[locale][time]}`;
 }
 
 /** Subject, body and button of each custom-made email. Shop emails are always English. */
@@ -60,7 +78,7 @@ export function customEmailText(kind: CustomEmailKind, d: CustomEmailData, shopU
     const [subject, body] = {
       SHOP_NEW: [
         `New custom request ${n}`,
-        `${piece('en')}\n${who}\n\nCheck it and set the price.`,
+        `${piece('en')}\n${who}\n${d.visit ? `Wants to visit: ${d.visit}. Call to agree on the time.\n` : ''}\nCheck it and set the price.`,
       ],
       SHOP_ACCEPTED: [`${n}: price accepted`, `${who} accepted ${d.price}. Deposit: ${d.deposit}.`],
       SHOP_CHANGE: [`${n}: customer asked for a change`, `${who}\n\n${d.changeRequest ?? ''}`],
@@ -73,7 +91,7 @@ export function customEmailText(kind: CustomEmailKind, d: CustomEmailData, shopU
     ? {
         RECEIVED: [
           `Kërkesa ${n} u pranua`,
-          `Faleminderit, ${d.customerName}. Rrobaqepësi ynë do ta shikojë kërkesën (${piece('sq')}) dhe do t'ju dërgojë çmimin.`,
+          `Faleminderit, ${d.customerName}. Rrobaqepësi ynë do ta shikojë kërkesën (${piece('sq')}) dhe do t'ju dërgojë çmimin.${d.visit ? ` Ju telefonojmë për ta caktuar orën e vizitës (${d.visit}).` : ''}`,
         ],
         PRICED: [
           `Çmimi për kërkesën ${n}: ${d.price}`,
@@ -91,7 +109,7 @@ export function customEmailText(kind: CustomEmailKind, d: CustomEmailData, shopU
     : {
         RECEIVED: [
           `Request ${n} received`,
-          `Thank you, ${d.customerName}. Our tailor will look at your request (${piece('en')}) and send you the price.`,
+          `Thank you, ${d.customerName}. Our tailor will look at your request (${piece('en')}) and send you the price.${d.visit ? ` We will call you to agree on the time of your visit (${d.visit}).` : ''}`,
         ],
         PRICED: [
           `Your price for ${n}: ${d.price}`,

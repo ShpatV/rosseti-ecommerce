@@ -1,10 +1,13 @@
 import type {
+  CustomOptions,
   CustomStatus,
   Fit,
   Garment,
   MeasureMethod,
   Pattern,
+  Person,
   SavedDesign,
+  VisitTime,
 } from './custom-made';
 import { apiUrl } from './api';
 
@@ -48,6 +51,10 @@ export interface AdminCustomRequest extends AdminCustomSummary {
     values: Record<string, number>;
   };
   measurementFields: string[];
+  visitOn: string | null;
+  visitTime: VisitTime | null;
+  /** Company or team orders only. */
+  people: Person[] | null;
   notes: string | null;
   depositCents: number | null;
   depositPaidAt: string | null;
@@ -75,18 +82,37 @@ export interface AdminFabric {
   pattern: Pattern;
   garments: Garment[];
   extraCents: number;
+  imageUrl: string | null;
   enabled: boolean;
+}
+export interface AdminLook {
+  id: string;
+  nameEn: string;
+  nameSq: string;
+  garment: Garment;
+  fabricId: string;
+  styles: Record<string, string>;
+  enabled: boolean;
+}
+export interface StyleGroup {
+  key: string;
+  garments: Garment[];
+  choices: string[];
 }
 export interface AdminCustomOptions {
   /** 0 = never saved: the shop shows the built-in samples. */
   version: number;
+  /** Which style questions a garment has. Only when loading. */
+  styleGroups?: StyleGroup[];
   options: {
     enabled: boolean;
+    builder: CustomOptions['builder'];
     depositPercent: number;
     logoCents: number;
     initialsCents: number;
     garments: { key: Garment; enabled: boolean; baseCents: number }[];
     fabrics: AdminFabric[];
+    looks: AdminLook[];
     choices: Partial<Record<string, { enabled: boolean; extraCents: number }>>;
   };
 }
@@ -117,8 +143,10 @@ export const CUSTOM_STATUS_TONE: Record<CustomStatus, string> = {
 /** How the measurements come in. */
 export const MEASURED = {
   SHOP: 'In the shop',
+  COPY: 'In the shop, copying a piece that fits',
   SELF: 'Measured at home',
   SIZE: 'From usual size',
+  TEAM: 'Company or team, by size',
 } as const;
 
 /** Button text for moving a request on. */
@@ -150,6 +178,10 @@ export const formatDay = (iso: string) =>
     year: 'numeric',
     timeZone: 'UTC',
   }).format(new Date(iso));
+
+/** "29 Dec 2026, morning"; null when the day is agreed by phone. */
+export const visitText = (r: Pick<AdminCustomRequest, 'visitOn' | 'visitTime'>) =>
+  r.visitOn && [formatDay(r.visitOn), r.visitTime].filter(Boolean).join(', ');
 
 export const customFileUrl = (requestId: string, fileId: string) =>
   apiUrl(`/v1/admin/custom-made/requests/${requestId}/files/${fileId}`);

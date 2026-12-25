@@ -13,6 +13,7 @@ export function DesignSummary({
   logo,
   method,
   methodLabel,
+  methodNote,
   files,
   onEdit,
 }: {
@@ -25,6 +26,8 @@ export function DesignSummary({
   method: MeasureMethod;
   /** Other words for `method`, for staff. */
   methodLabel?: string;
+  /** The visit day, or how many people. */
+  methodNote?: string;
   files: string[];
   onEdit?: (step: Step) => void;
 }) {
@@ -78,7 +81,21 @@ export function DesignSummary({
           ))
         : '–',
     },
-    { step: 'measure', label: c.steps.measure, value: methodLabel ?? c.methods[method] },
+    {
+      step: 'measure',
+      label: c.steps.measure,
+      value: [
+        methodLabel ??
+          (method === 'COPY' || method === 'TEAM' ? c.methodsMore[method] : c.methods[method]),
+        methodNote,
+      ]
+        .filter(Boolean)
+        .map((line) => (
+          <span key={line} className={styles.line}>
+            {line}
+          </span>
+        )),
+    },
   ];
   return (
     <dl className={styles.summary}>

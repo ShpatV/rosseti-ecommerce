@@ -71,11 +71,42 @@ const PLACE_AT: Record<LogoPlace, { x: number; y: number; scale: number }> = {
   pocket: { x: 233, y: 66, scale: 0.9 },
 };
 
-function ClothPattern({ id, color, pattern }: { id: string; color: string; pattern: Pattern }) {
+/**
+ * Where a chest logo of this width goes on a piece with lapels: right of the
+ * widest lapel, left of the armhole, so lower the larger it is.
+ */
+const besideLapel = (width: number) => ({ x: 254, y: 168.5 + 1.39 * width, scale: 0.75 });
+
+function ClothPattern({
+  id,
+  color,
+  pattern,
+  scale = 1,
+}: {
+  id: string;
+  color: string;
+  pattern: Pattern;
+  scale?: number;
+}) {
   const line = lineOn(color);
   return (
-    <pattern id={id} width="16" height="16" patternUnits="userSpaceOnUse">
+    <pattern
+      id={id}
+      width="16"
+      height="16"
+      patternUnits="userSpaceOnUse"
+      patternTransform={scale === 1 ? undefined : `scale(${scale})`}
+    >
       <rect width="16" height="16" fill={color} />
+      {/* Close up, even a plain cloth shows its weave. */}
+      {scale > 1 && (
+        <path
+          d="M0 2L2 0M0 4L4 0M0 6L6 0M0 8L8 0M0 10L10 0M0 12L12 0M0 14L14 0M0 16L16 0M2 16L16 2M4 16L16 4M6 16L16 6M8 16L16 8M10 16L16 10M12 16L16 12M14 16L16 14"
+          stroke={line}
+          strokeOpacity="0.14"
+          strokeWidth="0.6"
+        />
+      )}
       {pattern === 'pinstripe' && (
         <path d="M4 0V16M12 0V16" stroke={line} strokeOpacity="0.32" strokeWidth="0.8" />
       )}
@@ -104,17 +135,19 @@ function ClothPattern({ id, color, pattern }: { id: string; color: string; patte
 export function FabricSwatch({
   color,
   pattern,
+  scale,
   className,
 }: {
   color: string;
   pattern: Pattern;
+  scale?: number;
   className?: string;
 }) {
   const id = `swatch-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
     <svg aria-hidden className={className} width="100%" height="100%">
       <defs>
-        <ClothPattern id={id} color={color} pattern={pattern} />
+        <ClothPattern id={id} color={color} pattern={pattern} scale={scale} />
       </defs>
       <rect width="100%" height="100%" fill={`url(#${id})`} />
     </svg>
@@ -126,12 +159,15 @@ export function GarmentPreview({
   design,
   view,
   label,
+  crop,
   className,
 }: {
   design: PreviewDesign;
   view: PreviewView;
   /** Without one the drawing is decorative. */
   label?: string;
+  /** A detail instead of the whole piece: "x y width height" on the drawing. */
+  crop?: string;
   className?: string;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -247,7 +283,7 @@ export function GarmentPreview({
         {mirrored(<path d={lapel} {...piece} strokeOpacity={0.6} />)}
         {pocket}
         {mirrored(pocket)}
-        <path d="M228 172L254 167" {...seam} strokeWidth={2.4} />
+        <path d="M252 180L269 176.5" {...seam} strokeWidth={2.4} />
         {double
           ? [268, 304].flatMap((y) => [button(176, y), button(224, y)])
           : styles.closure === 'one'
@@ -422,7 +458,11 @@ export function GarmentPreview({
   const logo = design.logo && viewOfPlace(design.logo.place) === view ? design.logo : null;
   let mark: React.ReactNode = null;
   if (logo) {
-    const at = PLACE_AT[logo.place];
+    const lapels = garment === 'SUIT' || garment === 'JACKET' || garment === 'COAT';
+    const at =
+      logo.place === 'chest' && lapels
+        ? besideLapel(LOGO_WIDTH[logo.size] * 0.75)
+        : PLACE_AT[logo.place];
     const w = LOGO_WIDTH[logo.size] * at.scale;
     const x = at.x - w / 2;
     // A shirt's chest logo sits on the pocket; trousers are drawn 36 lower.
@@ -465,7 +505,7 @@ export function GarmentPreview({
   const box = garment === 'SUIT' && view === 'inside' ? 440 : height;
   return (
     <svg
-      viewBox={`30 30 340 ${box - 30}`}
+      viewBox={crop ?? `30 30 340 ${box - 30}`}
       {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
       className={className}
     >

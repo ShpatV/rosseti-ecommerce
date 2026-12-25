@@ -112,6 +112,7 @@ export class CustomMadeService {
     const { options: o } = await this.options();
     return {
       enabled: o.enabled,
+      builder: o.builder,
       depositPercent: o.depositPercent,
       logoCents: o.logoCents,
       initialsCents: o.initialsCents,
@@ -133,7 +134,20 @@ export class CustomMadeService {
           pattern: f.pattern,
           garments: f.garments,
           extraCents: f.extraCents,
+          imageUrl: f.imageUrl,
         })),
+      looks: o.looks.flatMap((l) => {
+        const priced = l.enabled && priceDesign(o, { ...l, quantity: 1 });
+        if (!priced || priced.estimateCents === null) return [];
+        return {
+          id: l.id,
+          name: locale === 'sq' ? l.nameSq : l.nameEn,
+          garment: l.garment,
+          fabricId: l.fabricId,
+          styles: l.styles,
+          priceCents: priced.estimateCents,
+        };
+      }),
     };
   }
 
@@ -193,6 +207,7 @@ export class CustomMadeService {
                     nameSq: priced.fabric.nameSq,
                     color: priced.fabric.color,
                     pattern: priced.fabric.pattern,
+                    imageUrl: priced.fabric.imageUrl,
                   }
                 : null,
               styles: input.styles,
@@ -201,6 +216,9 @@ export class CustomMadeService {
             },
             measureMethod: input.measureMethod,
             measurements: input.measurements,
+            visitOn: input.visit ? new Date(input.visit.on) : null,
+            visitTime: input.visit?.time ?? null,
+            people: input.people ?? Prisma.DbNull,
             notes: input.notes ?? null,
             wantedBy: input.wantedBy ? new Date(input.wantedBy) : null,
             estimateCents: priced.estimateCents,
@@ -441,6 +459,8 @@ function toCustomer(r: RequestRow) {
     quantity: r.quantity,
     design: r.design,
     measureMethod: r.measureMethod,
+    visitOn: r.visitOn,
+    visitTime: r.visitTime,
     wantedBy: r.wantedBy,
     estimateCents: r.estimateCents,
     priceCents: r.status === 'NEW' ? null : r.priceCents,

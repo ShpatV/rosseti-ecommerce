@@ -12,6 +12,7 @@ import {
   formatDay,
   MEASURED,
   suggestDeposit,
+  visitText,
   type AdminCustomRequest,
 } from '@/lib/admin-custom';
 import { centsToInput, parsePriceInput } from '@/lib/admin-forms';
@@ -23,6 +24,7 @@ import { formatPrice } from '@/lib/money';
 import { useStaff } from './AdminShell';
 import { CustomDesign } from './CustomDesign';
 import { CustomFile } from './CustomFile';
+import { CustomPeople } from './CustomPeople';
 import { DetailSkeleton } from './TableSkeleton';
 import styles from './admin.module.css';
 import own from './Custom.module.css';
@@ -94,6 +96,7 @@ export function CustomDetail({ id }: { id: string }) {
     }
   }
 
+  const visit = visitText(request);
   const forward = request.nextStatuses.filter((s) => s !== 'CANCELLED');
   const canCancel = request.nextStatuses.includes('CANCELLED');
   const closed = request.nextStatuses.length === 0;
@@ -208,6 +211,7 @@ export function CustomDetail({ id }: { id: string }) {
           {request.quantity > 1 ? ` × ${request.quantity}` : ''}
         </h2>
         <CustomDesign request={request} />
+        {request.people && <CustomPeople people={request.people} />}
         {request.notes && (
           <div>
             <h3>Customer’s notes</h3>
@@ -220,6 +224,16 @@ export function CustomDetail({ id }: { id: string }) {
           </p>
         )}
       </section>
+
+      {visit && request.status === 'NEW' && (
+        <section className={styles.card} aria-label="Visit">
+          <h2>Wants to visit: {visit}</h2>
+          <p style={{ margin: 0 }}>
+            Call <a href={telHref(request.customerPhone)}>{request.customerPhone}</a> to agree on
+            the time.
+          </p>
+        </section>
+      )}
 
       {request.files.length > 0 && (
         <section className={styles.card}>

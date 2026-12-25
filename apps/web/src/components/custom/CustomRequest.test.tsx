@@ -24,6 +24,8 @@ const priced: CustomRequestView = {
     logo: { place: 'chest', size: 'small' },
   },
   measureMethod: 'SHOP',
+  visitOn: '2026-12-29T00:00:00.000Z',
+  visitTime: 'morning',
   wantedBy: null,
   estimateCents: 25000,
   priceCents: 27500,

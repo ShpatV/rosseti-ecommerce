@@ -19,6 +19,7 @@ import track from '@/components/account/TrackOrder.module.css';
 import { DesignSummary } from './DesignSummary';
 import { Field } from './fields';
 import { GarmentPreview } from './GarmentPreview';
+import { useVisitText } from './MeasureExtras';
 import builder from './CustomBuilder.module.css';
 import styles from './CustomRequest.module.css';
 
@@ -27,6 +28,7 @@ export function CustomRequest({ accessKey }: { accessKey: string }) {
   const { t, href, locale } = useI18n();
   const c = t.custom;
   const r = c.request;
+  const visitText = useVisitText();
   const isNew = useSearchParams().get('new') === '1';
   const [request, setRequest] = useState<CustomRequestView>();
   const [failure, setFailure] = useState<string>();
@@ -247,6 +249,7 @@ export function CustomRequest({ accessKey }: { accessKey: string }) {
             initials={design.initials}
             logo={design.logo}
             method={request.measureMethod}
+            methodNote={visitText(request.visitOn, request.visitTime)}
             files={request.fileCount ? [`${r.files}: ${request.fileCount}`] : []}
           />
           <Link href={href('/custom')} className={builder.edit}>

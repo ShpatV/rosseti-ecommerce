@@ -3,7 +3,13 @@ import { api } from './api';
 
 export type Garment = 'SUIT' | 'JACKET' | 'TROUSERS' | 'WAISTCOAT' | 'SHIRT' | 'COAT' | 'OTHER';
 export type Pattern = 'plain' | 'pinstripe' | 'check' | 'herringbone';
-export type MeasureMethod = 'SHOP' | 'SELF' | 'SIZE';
+export type MeasureMethod = 'SHOP' | 'COPY' | 'SELF' | 'SIZE' | 'TEAM';
+export type VisitTime = 'morning' | 'afternoon';
+export interface Person {
+  name: string;
+  size: string;
+  quantity: number;
+}
 export type LogoSize = 'small' | 'medium' | 'large';
 export type LogoPlace = 'chest' | 'sleeve' | 'cuff' | 'back' | 'inside' | 'pocket';
 export type Fit = 'slim' | 'regular' | 'relaxed';
@@ -15,6 +21,17 @@ export interface CustomFabric {
   pattern: Pattern;
   garments: Garment[];
   extraCents: number;
+  /** Close-up photo; without one the colour and pattern are drawn. */
+  imageUrl: string | null;
+}
+/** A finished design to start from. */
+export interface CustomLook {
+  id: string;
+  name: string;
+  garment: Garment;
+  fabricId: string;
+  styles: Record<string, string>;
+  priceCents: number;
 }
 export interface MeasureField {
   key: string;
@@ -33,11 +50,14 @@ export interface CustomGarment {
 /** The builder's menu, edited in Admin > Custom made > Options. */
 export interface CustomOptions {
   enabled: boolean;
+  /** CLASSIC is the first version of the builder, kept so the shop can go back to it. */
+  builder: 'IMPROVED' | 'CLASSIC';
   depositPercent: number;
   logoCents: number;
   initialsCents: number;
   garments: CustomGarment[];
   fabrics: CustomFabric[];
+  looks: CustomLook[];
 }
 
 /** Null when the section is switched off or the API is unreachable: links to it are hidden. */
@@ -47,6 +67,13 @@ export const getCustomOptionsSafe = (locale: Locale) =>
   } as RequestInit)
     .then((o) => (o.enabled && o.garments.length ? o : null))
     .catch(() => null);
+
+export interface DraftPerson {
+  name: string;
+  size: string;
+  quantity: string;
+}
+export const emptyPerson = (): DraftPerson => ({ name: '', size: '', quantity: '1' });
 
 /** Everything typed in the builder. Text stays text until it is sent. */
 export interface CustomDraft {
@@ -64,6 +91,10 @@ export interface CustomDraft {
   weight: string;
   fit: Fit;
   values: Record<string, string>;
+  /** YYYY-MM-DD; empty = agree by phone. */
+  visitOn: string;
+  visitTime: VisitTime;
+  people: DraftPerson[];
   quantity: string;
   wantedBy: string;
   notes: string;
@@ -111,6 +142,9 @@ export const newDraft = (o: CustomOptions): CustomDraft => ({
   weight: '',
   fit: 'regular',
   values: {},
+  visitOn: '',
+  visitTime: 'morning',
+  people: [emptyPerson()],
   quantity: '1',
   wantedBy: '',
   notes: '',
@@ -127,6 +161,53 @@ export const withGarment = (o: CustomOptions, d: CustomDraft, key: Garment): Cus
   ...garmentDefaults(o, key, d),
 });
 
+/** The whole look; everything about the customer stays as typed. */
+export const withLook = (o: CustomOptions, d: CustomDraft, look: CustomLook): CustomDraft =>
+  withGarment(
+    o,
+    { ...d, fabricId: look.fabricId, styles: { ...d.styles, ...look.styles } },
+    look.garment,
+  );
+
+const CLASSIC_METHODS: readonly MeasureMethod[] = ['SHOP', 'SELF', 'SIZE'];
+const METHODS: readonly MeasureMethod[] = ['SHOP', 'COPY', 'SELF', 'SIZE', 'TEAM'];
+export const isClassic = (o: CustomOptions) => o.builder === 'CLASSIC';
+export const methodsFor = (o: CustomOptions) => (isClassic(o) ? CLASSIC_METHODS : METHODS);
+/** Methods with a visit to the shop, and methods with numbers to fill in. */
+export const isVisit = (m: MeasureMethod) => m === 'SHOP' || m === 'COPY';
+const isTyped = (m: MeasureMethod) => m === 'SELF' || m === 'SIZE';
+
+export const VISIT_DAYS_AHEAD = 90;
+export const addDays = (day: string, n: number) =>
+  new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);
+
+const isBlank = (p: DraftPerson) => !p.name.trim() && !p.size.trim();
+const pieces = (p: DraftPerson) => {
+  const n = Number(p.quantity);
+  return Number.isInteger(n) && n >= 1 && n <= 50 ? n : null;
+};
+/** The list as sent: rows left empty do not count. */
+export const teamOf = (d: CustomDraft): Person[] =>
+  d.people
+    .filter((p) => !isBlank(p))
+    .map((p) => ({ name: p.name.trim(), size: p.size.trim(), quantity: pieces(p) ?? 1 }));
+
+export const MAX_PEOPLE = 100;
+/** Lines copied from a sheet or a message: "Arta Krasniqi, M, 2". */
+export function parsePeople(text: string): DraftPerson[] {
+  return text
+    .split(/\r?\n/)
+    .filter((line) => line.trim())
+    .map((line) => {
+      const [name = '', size = '', quantity = ''] = line.split(/[\t;,]/).map((s) => s.trim());
+      return {
+        name: name.slice(0, 60),
+        size: size.slice(0, 20),
+        quantity: quantity || '1',
+      };
+    });
+}
+
 export const DRAFT_KEY = 'rks_custom_draft';
 
 /** A stored draft, brought in line with today's menu; null when there is none. */
@@ -142,6 +223,9 @@ export function restoreDraft(o: CustomOptions, stored: string | null): CustomDra
     }
     const d = merged as unknown as CustomDraft;
     const next = withGarment(o, d, d.garment);
+    // Chosen while the other version of the builder was on.
+    if (!methodsFor(o).includes(next.method)) next.method = 'SHOP';
+    if (isClassic(o)) next.visitOn = '';
     return saved.fabricId === null ? { ...next, fabricId: null } : next;
   } catch {
     return null;
@@ -149,6 +233,7 @@ export function restoreDraft(o: CustomOptions, stored: string | null): CustomDra
 }
 
 const quantityOf = (d: CustomDraft) => {
+  if (d.method === 'TEAM') return teamOf(d).reduce((n, p) => n + p.quantity, 0) || null;
   const n = Number(d.quantity);
   return Number.isInteger(n) && n >= 1 && n <= 500 ? n : null;
 };
@@ -197,7 +282,11 @@ export type CustomError =
   | 'notes'
   | 'phone'
   | 'email'
-  | 'noReturns';
+  | 'noReturns'
+  | 'visit'
+  | 'person'
+  | 'teamEmpty'
+  | 'teamTooMany';
 export type CustomErrors = Record<string, CustomError>;
 
 const PHONE = /^\+?[0-9 ]{6,20}$/;
@@ -218,7 +307,19 @@ export function validateStep(
     if (d.initials.trim() && !INITIALS.test(d.initials.trim())) e.initials = 'initials';
     if (hasLogo && !d.logoRights) e.logoRights = 'rights';
   }
-  if (step === 'measure' && d.method !== 'SHOP') {
+  if (step === 'measure' && isVisit(d.method) && d.visitOn) {
+    if (d.visitOn < today || d.visitOn > addDays(today, VISIT_DAYS_AHEAD)) e.visitOn = 'visit';
+  }
+  if (step === 'measure' && d.method === 'TEAM') {
+    d.people.forEach((p, i) => {
+      if (!isBlank(p) && !(p.name.trim() && p.size.trim() && pieces(p)))
+        e[`person-${i}`] = 'person';
+    });
+    const team = teamOf(d);
+    if (!team.length) e['person-0'] = 'teamEmpty';
+    else if (team.length > MAX_PEOPLE || quantityOf(d)! > 500) e.team = 'teamTooMany';
+  }
+  if (step === 'measure' && isTyped(d.method)) {
     if (d.method === 'SIZE' && !d.usualSize.trim()) e.usualSize = 'required';
     for (const m of garmentOf(o, d.garment).measurements) {
       const n = parseCm(d.values[m.key] ?? '');
@@ -232,7 +333,7 @@ export function validateStep(
     if (weight !== undefined && outside(weight, 30, 250)) e.weight = 'range';
   }
   if (step === 'review') {
-    if (quantityOf(d) === null) e.quantity = 'quantity';
+    if (d.method !== 'TEAM' && quantityOf(d) === null) e.quantity = 'quantity';
     if (d.wantedBy && d.wantedBy < today) e.wantedBy = 'date';
     if (d.garment === 'OTHER' && !d.notes.trim()) e.notes = 'notes';
     if (!d.name.trim()) e.name = 'required';
@@ -256,7 +357,7 @@ export function toRequest(
     return n === undefined ? undefined : Math.round(n);
   };
   const values: Record<string, number> = {};
-  if (d.method !== 'SHOP') {
+  if (isTyped(d.method)) {
     // Only this garment's fields: numbers typed for another one stay in the draft.
     for (const { key } of garmentOf(o, d.garment).measurements) {
       const n = parseCm(d.values[key] ?? '');
@@ -278,9 +379,11 @@ export function toRequest(
     measurements: {
       fit: d.fit,
       ...(d.method === 'SIZE' ? { usualSize: text(d.usualSize) } : {}),
-      ...(d.method === 'SHOP' ? {} : { heightCm: whole(d.height), weightKg: whole(d.weight) }),
+      ...(isTyped(d.method) ? { heightCm: whole(d.height), weightKg: whole(d.weight) } : {}),
       values,
     },
+    ...(isVisit(d.method) && d.visitOn ? { visit: { on: d.visitOn, time: d.visitTime } } : {}),
+    ...(d.method === 'TEAM' ? { people: teamOf(d) } : {}),
     notes: text(d.notes),
     wantedBy: d.wantedBy || undefined,
     noReturnsAccepted: d.noReturns,
@@ -327,7 +430,14 @@ export type CustomStatus =
 
 /** As saved with the request: names and colours as they were then. */
 export interface SavedDesign {
-  fabric: { id: string; nameEn: string; nameSq: string; color: string; pattern: Pattern } | null;
+  fabric: {
+    id: string;
+    nameEn: string;
+    nameSq: string;
+    color: string;
+    pattern: Pattern;
+    imageUrl?: string | null;
+  } | null;
   styles: Record<string, string>;
   initials: string | null;
   logo: { place: LogoPlace; size: LogoSize } | null;
@@ -341,6 +451,8 @@ export interface CustomRequestView {
   quantity: number;
   design: SavedDesign;
   measureMethod: MeasureMethod;
+  visitOn: string | null;
+  visitTime: VisitTime | null;
   wantedBy: string | null;
   estimateCents: number | null;
   priceCents: number | null;

@@ -1,16 +1,24 @@
 'use client';
 
 import { useState } from 'react';
+import { FabricPhoto, FabricZoom } from './FabricPhoto';
+import { TeamList, useVisitText, VisitPicker } from './MeasureExtras';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { format } from '@/i18n/dictionaries';
 import {
   fabricsFor,
   garmentOf,
+  isClassic,
+  isVisit,
+  methodsFor,
   newDraft,
+  teamOf,
   withGarment,
   type CustomDraft,
   type CustomErrors,
+  type CustomLook,
   type CustomOptions,
+  type Garment,
   type Step,
 } from '@/lib/custom-made';
 import type { LogoFile } from '@/lib/custom-files';
@@ -31,10 +39,15 @@ export interface StepProps {
 
 const HELP = 'help';
 
-export function GarmentStep({ options, draft, update }: StepProps) {
+export function GarmentStep({
+  options,
+  draft,
+  update,
+  startWith,
+}: StepProps & { startWith: (look: CustomLook) => void }) {
   const { t } = useI18n();
   const c = t.custom;
-  return (
+  const choices = (
     <Choices
       name="garment"
       legend={c.headings.garment}
@@ -65,6 +78,44 @@ export function GarmentStep({ options, draft, update }: StepProps) {
       onChange={(key) => update(withGarment(options, draft, key))}
     />
   );
+  if (isClassic(options) || !options.looks.length) return choices;
+  return (
+    <>
+      <section aria-labelledby="custom-looks" className={styles.group}>
+        <h3 id="custom-looks" className={styles.legend}>
+          {c.looks}
+        </h3>
+        <p className={styles.hint}>{c.looksHint}</p>
+        <ul className={styles.looks}>
+          {options.looks.map((l) => (
+            <li key={l.id}>
+              <button type="button" className={styles.look} onClick={() => startWith(l)}>
+                <GarmentPreview
+                  design={{
+                    garment: l.garment,
+                    fabric: options.fabrics.find((f) => f.id === l.fabricId) ?? null,
+                    styles: l.styles,
+                  }}
+                  view="front"
+                  className={styles.cardArt}
+                />
+                <span className={styles.choiceText}>
+                  <span>{l.name}</span>
+                  <span className={styles.hint}>
+                    {c.garments[l.garment]}, {formatPrice(l.priceCents)}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <div className={styles.group}>
+        <h3 className={styles.legend}>{c.looksOr}</h3>
+        {choices}
+      </div>
+    </>
+  );
 }
 
 /** "+15,00 €", "Included", or nothing when the tailor prices the whole piece. */
@@ -79,6 +130,7 @@ export function FabricStep({ options, draft, update }: StepProps) {
   const { t } = useI18n();
   const c = t.custom;
   const extra = useExtra(options, draft);
+  const classic = isClassic(options);
   return (
     <Choices
       name="fabric"
@@ -93,8 +145,19 @@ export function FabricStep({ options, draft, update }: StepProps) {
           note: extra(f.extraCents) ?? c.included,
           media: (
             <span className={styles.swatch}>
-              <FabricSwatch color={f.color} pattern={f.pattern} />
+              {classic ? (
+                <FabricSwatch color={f.color} pattern={f.pattern} />
+              ) : (
+                <FabricPhoto fabric={f} sizes="(min-width: 600px) 220px, 50vw" />
+              )}
             </span>
+          ),
+          action: classic ? undefined : (
+            <FabricZoom
+              fabric={f}
+              note={extra(f.extraCents) ?? c.included}
+              onChoose={() => update({ fabricId: f.id })}
+            />
           ),
         })),
         {
@@ -116,6 +179,19 @@ export function FabricStep({ options, draft, update }: StepProps) {
 /** The side that shows the answer to a style question. */
 const VIEW_OF: Record<string, PreviewView> = { vents: 'back', lining: 'inside' };
 
+/** The part of the drawing that a style question is about. */
+const DETAIL: Record<string, { garment: Garment; view: PreviewView; crop: string }> = {
+  lapel: { garment: 'JACKET', view: 'front', crop: '112 56 176 132' },
+  closure: { garment: 'JACKET', view: 'front', crop: '112 208 176 132' },
+  pockets: { garment: 'JACKET', view: 'front', crop: '112 290 104 78' },
+  vents: { garment: 'JACKET', view: 'back', crop: '108 280 184 138' },
+  lining: { garment: 'JACKET', view: 'inside', crop: '108 62 184 138' },
+  front: { garment: 'TROUSERS', view: 'front', crop: '128 32 144 108' },
+  hem: { garment: 'TROUSERS', view: 'front', crop: '128 352 144 108' },
+  collar: { garment: 'SHIRT', view: 'front', crop: '134 48 132 99' },
+  cuffs: { garment: 'SHIRT', view: 'front', crop: '34 308 92 69' },
+};
+
 export function StyleStep({
   options,
   draft,
@@ -127,16 +203,34 @@ export function StyleStep({
   const extra = useExtra(options, draft);
   const groups = c.groups as Record<string, string>;
   const choices = c.choices as Record<string, Record<string, string>>;
+  const about = c.about as Record<string, Record<string, string>>;
+  const classic = isClassic(options);
+  const fabric = options.fabrics.find((f) => f.id === draft.fabricId) ?? null;
+  const picture = (group: string, key: string) => {
+    const d = DETAIL[group];
+    return d && !classic ? (
+      <span className={styles.detail}>
+        <GarmentPreview
+          design={{ garment: d.garment, fabric, styles: { ...draft.styles, [group]: key } }}
+          view={d.view}
+          crop={d.crop}
+        />
+      </span>
+    ) : undefined;
+  };
   return garmentOf(options, draft.garment).styles.map((s) => (
     <Choices
       key={s.key}
       name={s.key}
       legend={groups[s.key] ?? s.key}
+      variant={classic ? 'chips' : 'pictures'}
       value={draft.styles[s.key] ?? ''}
       options={s.choices.map((o) => ({
         key: o.key,
         label: choices[s.key]?.[o.key] ?? o.key,
         note: extra(o.extraCents),
+        media: picture(s.key, o.key),
+        about: classic ? undefined : about[s.key]?.[o.key],
       }))}
       onChange={(key) => {
         update({ styles: { ...draft.styles, [s.key]: key } });
@@ -146,12 +240,19 @@ export function StyleStep({
   ));
 }
 
-export function MeasureStep({ options, draft, errors, update }: StepProps) {
+export function MeasureStep({
+  options,
+  draft,
+  errors,
+  update,
+  today,
+}: StepProps & { today: string }) {
   const { t } = useI18n();
   const c = t.custom;
   const errorText = useErrorText();
   const [active, setActive] = useState<string>();
   const { measurements } = garmentOf(options, draft.garment);
+  const classic = isClassic(options);
   const labels = c.measure as Record<string, string>;
   const how = c.how as Record<string, string>;
   const body = (key: 'height' | 'weight', min: number, max: number) => (
@@ -175,13 +276,22 @@ export function MeasureStep({ options, draft, errors, update }: StepProps) {
         hideLegend
         variant="rows"
         value={draft.method}
-        options={(['SHOP', 'SELF', 'SIZE'] as const).map((key) => ({
-          key,
-          label: c.methods[key],
-          note: c.methods[`${key}Hint`],
-        }))}
+        options={methodsFor(options).map((key) =>
+          key === 'COPY' || key === 'TEAM'
+            ? { key, label: c.methodsMore[key], note: c.methodsMore[`${key}Hint`] }
+            : {
+                key,
+                label: c.methods[key],
+                note: key === 'SHOP' && !classic ? c.methodsMore.SHOPHint : c.methods[`${key}Hint`],
+                badge: key === 'SHOP' && !classic ? c.recommended : undefined,
+              },
+        )}
         onChange={(method) => update({ method })}
       />
+      {!classic && isVisit(draft.method) && (
+        <VisitPicker draft={draft} errors={errors} update={update} today={today} />
+      )}
+      {draft.method === 'TEAM' && <TeamList draft={draft} errors={errors} update={update} />}
       <Choices
         name="fit"
         legend={c.fit}
@@ -192,7 +302,7 @@ export function MeasureStep({ options, draft, errors, update }: StepProps) {
         }))}
         onChange={(fit) => update({ fit })}
       />
-      {draft.method !== 'SHOP' && (
+      {(draft.method === 'SELF' || draft.method === 'SIZE') && (
         <>
           <div className={styles.pair}>
             {draft.method === 'SIZE' && (
@@ -271,6 +381,8 @@ export function ReviewStep({
   const errorText = useErrorText();
   const fabric = options.fabrics.find((f) => f.id === draft.fabricId);
   const other = draft.garment === 'OTHER';
+  const visitText = useVisitText();
+  const team = draft.method === 'TEAM' ? teamOf(draft) : null;
   return (
     <>
       <DesignSummary
@@ -280,6 +392,16 @@ export function ReviewStep({
         initials={draft.initials.trim() || null}
         logo={logo && { place: draft.logoPlace, size: draft.logoSize }}
         method={draft.method}
+        methodNote={
+          team
+            ? format(c.teamTotal, {
+                people: team.length,
+                pieces: team.reduce((n, p) => n + p.quantity, 0),
+              })
+            : isVisit(draft.method)
+              ? visitText(draft.visitOn, draft.visitTime)
+              : undefined
+        }
         files={[...(logo ? [logo.file.name] : []), ...photos.map((p) => p.name)]}
         onEdit={goTo}
       />
@@ -294,18 +416,20 @@ export function ReviewStep({
         onValue={(notes) => update({ notes }, 'notes')}
       />
       <div className={styles.pair}>
-        <Field
-          id="custom-quantity"
-          label={c.quantity}
-          hint={c.quantityHint}
-          type="number"
-          min={1}
-          max={500}
-          inputMode="numeric"
-          value={draft.quantity}
-          error={errorText(errors.quantity)}
-          onValue={(quantity) => update({ quantity }, 'quantity')}
-        />
+        {!team && (
+          <Field
+            id="custom-quantity"
+            label={c.quantity}
+            hint={isClassic(options) ? c.quantityHint : c.quantityTeam}
+            type="number"
+            min={1}
+            max={500}
+            inputMode="numeric"
+            value={draft.quantity}
+            error={errorText(errors.quantity)}
+            onValue={(quantity) => update({ quantity }, 'quantity')}
+          />
+        )}
         <Field
           id="custom-date"
           label={c.wantedBy}

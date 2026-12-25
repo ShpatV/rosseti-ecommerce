@@ -2,7 +2,7 @@
 
 import { DesignSummary } from '@/components/custom/DesignSummary';
 import { GarmentPreview, viewsFor } from '@/components/custom/GarmentPreview';
-import { MEASURED, type AdminCustomRequest } from '@/lib/admin-custom';
+import { MEASURED, visitText, type AdminCustomRequest } from '@/lib/admin-custom';
 import { useCustomFile } from './CustomFile';
 import styles from './Custom.module.css';
 
@@ -15,6 +15,7 @@ export function CustomDesign({ request }: { request: AdminCustomRequest }) {
     request.id,
     request.files.find((f) => f.kind === 'LOGO'),
   );
+  const visit = visitText(request);
   return (
     <div className={styles.design}>
       {garment !== 'OTHER' && (
@@ -44,6 +45,7 @@ export function CustomDesign({ request }: { request: AdminCustomRequest }) {
         logo={design.logo}
         method={request.measureMethod}
         methodLabel={MEASURED[request.measureMethod]}
+        methodNote={(visit && `Wants to visit: ${visit}`) || undefined}
         files={[]}
       />
     </div>

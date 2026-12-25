@@ -4,7 +4,7 @@ import { AppError, BadRequestError } from '../../lib/errors.js';
 import { idParams } from '../admin/admin-catalog.schemas.js';
 import type { RequireStaff } from '../auth/guards.js';
 import { MAX_FILE_BYTES, MAX_INSPIRATION, type UploadedFile } from './custom-files.js';
-import { saveOptionsSchema } from './custom-made.options.js';
+import { saveOptionsSchema, STYLE_GROUPS } from './custom-made.options.js';
 import {
   acceptSchema,
   accessParams,
@@ -131,7 +131,10 @@ export const adminCustomMadeRoutes =
       reply.header('cache-control', 'no-store');
     });
 
-    app.get('/custom-made/options', anyStaff, async () => custom.options());
+    app.get('/custom-made/options', anyStaff, async () => ({
+      ...(await custom.options()),
+      styleGroups: STYLE_GROUPS,
+    }));
     app.put('/custom-made/options', adminOnly, async (req) => {
       const { version, options } = saveOptionsSchema.parse(req.body);
       return custom.saveOptions(req.staff!, version, options);

@@ -7,6 +7,7 @@ import { formatDay } from '@/lib/admin-custom';
 import { adminKeys, useAdminQuery } from '@/lib/admin-query';
 import { CustomDesign } from './CustomDesign';
 import { CustomFile } from './CustomFile';
+import { CustomPeople } from './CustomPeople';
 import { DetailSkeleton } from './TableSkeleton';
 import styles from './admin.module.css';
 import own from './Custom.module.css';
@@ -69,6 +70,7 @@ export function CustomSheet({ id }: { id: string }) {
             </table>
           </div>
         </div>
+        {r.people && <CustomPeople people={r.people} />}
         {(r.notes || r.staffNote) && (
           <div>
             <h2>Notes</h2>

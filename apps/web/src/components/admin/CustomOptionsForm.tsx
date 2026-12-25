@@ -3,12 +3,13 @@
 import { useEffect, useState } from 'react';
 import { FabricSwatch } from '@/components/custom/GarmentPreview';
 import { getDictionary } from '@/i18n/dictionaries';
-import { adminApi } from '@/lib/admin-api';
-import type { AdminCustomOptions, AdminFabric } from '@/lib/admin-custom';
+import { adminApi, uploadProductImage } from '@/lib/admin-api';
+import type { AdminCustomOptions, AdminFabric, StyleGroup } from '@/lib/admin-custom';
 import { centsToInput, parsePriceInput, slugify } from '@/lib/admin-forms';
 import { ApiError, isStaleEdit } from '@/lib/api';
 import type { Garment, Pattern } from '@/lib/custom-made';
 import { useStaff } from './AdminShell';
+import { CustomLooksEditor, type LookRow } from './CustomLooksEditor';
 import { DetailSkeleton } from './TableSkeleton';
 import styles from './admin.module.css';
 import own from './Custom.module.css';
@@ -28,6 +29,8 @@ const GARMENTS = Object.keys(c.garments) as Garment[];
 type Priced<T, K extends string> = Omit<T, K> & Record<K, string>;
 interface Form {
   enabled: boolean;
+  builder: AdminCustomOptions['options']['builder'];
+  looks: LookRow[];
   depositPercent: string;
   logoCents: string;
   initialsCents: string;
@@ -38,6 +41,8 @@ interface Form {
 
 const toForm = ({ options: o }: AdminCustomOptions): Form => ({
   enabled: o.enabled,
+  builder: o.builder,
+  looks: o.looks.map((l, row) => ({ ...l, row })),
   depositPercent: String(o.depositPercent),
   logoCents: centsToInput(o.logoCents),
   initialsCents: centsToInput(o.initialsCents),
@@ -56,6 +61,18 @@ const toForm = ({ options: o }: AdminCustomOptions): Form => ({
   ),
 });
 
+/** New ids from names, never one that is taken. */
+function idMaker(used: string[]) {
+  const taken = new Set(used.filter(Boolean));
+  return (name: string, fallback: string) => {
+    const base = slugify(name).slice(0, 34) || fallback;
+    let id = base;
+    for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+    taken.add(id);
+    return id;
+  };
+}
+
 class Invalid extends Error {}
 
 /** The form as the API wants it; throws Invalid with a message for staff. */
@@ -69,9 +86,11 @@ function fromForm(f: Form): AdminCustomOptions['options'] {
   if (!Number.isInteger(depositPercent) || depositPercent < 0 || depositPercent > 100) {
     throw new Invalid('Deposit: enter a whole number from 0 to 100.');
   }
-  const taken = new Set(f.fabrics.map((x) => x.id).filter(Boolean));
+  const fabricId = idMaker(f.fabrics.map((x) => x.id));
+  const lookId = idMaker(f.looks.map((x) => x.id));
   return {
     enabled: f.enabled,
+    builder: f.builder,
     depositPercent,
     logoCents: cents(f.logoCents, 'Logo'),
     initialsCents: cents(f.initialsCents, 'Initials'),
@@ -88,19 +107,25 @@ function fromForm(f: Form): AdminCustomOptions['options'] {
         throw new Invalid(`${name}: enter the name in English and Albanian.`);
       }
       if (!x.garments.length) throw new Invalid(`${name}: choose at least one garment.`);
-      let id = x.id;
-      if (!id) {
-        const base = slugify(x.nameEn).slice(0, 34) || 'fabric';
-        id = base;
-        for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
-        taken.add(id);
-      }
       return {
         ...x,
-        id,
+        id: x.id || fabricId(x.nameEn, 'fabric'),
         nameEn: x.nameEn.trim(),
         nameSq: x.nameSq.trim(),
         extraCents: cents(x.extraCents, name),
+      };
+    }),
+    looks: f.looks.map(({ row, ...x }) => {
+      const name = x.nameEn.trim() || `Look ${row + 1}`;
+      if (!x.nameEn.trim() || !x.nameSq.trim()) {
+        throw new Invalid(`${name}: enter the name in English and Albanian.`);
+      }
+      if (!x.fabricId) throw new Invalid(`${name}: choose a fabric.`);
+      return {
+        ...x,
+        id: x.id || lookId(x.nameEn, 'look'),
+        nameEn: x.nameEn.trim(),
+        nameSq: x.nameSq.trim(),
       };
     }),
     choices: Object.fromEntries(
@@ -121,6 +146,9 @@ export function CustomOptionsForm() {
   const staff = useStaff();
   const [version, setVersion] = useState<number>();
   const [form, setForm] = useState<Form>();
+  const [styleGroups, setStyleGroups] = useState<StyleGroup[]>([]);
+  /** The fabric whose photo is on its way. */
+  const [uploading, setUploading] = useState<number>();
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -131,6 +159,7 @@ export function CustomOptionsForm() {
       .then((o) => {
         setForm(toForm(o));
         setVersion(o.version);
+        setStyleGroups(o.styleGroups ?? []);
       })
       .catch(() => setError('Could not load the options.'));
   }, []);
@@ -149,8 +178,29 @@ export function CustomOptionsForm() {
     setForm({ ...form, ...part });
     setSaved(false);
   };
-  const setFabric = (row: number, part: Partial<Form['fabrics'][number]>) =>
-    change({ fabrics: form.fabrics.map((f) => (f.row === row ? { ...f, ...part } : f)) });
+  const setFabric = (row: number, part: Partial<Form['fabrics'][number]>) => {
+    // From the latest form: an upload can end after other fields were edited.
+    setForm(
+      (now) =>
+        now && {
+          ...now,
+          fabrics: now.fabrics.map((f) => (f.row === row ? { ...f, ...part } : f)),
+        },
+    );
+    setSaved(false);
+  };
+  async function uploadPhoto(row: number, file: File | undefined) {
+    if (!file) return;
+    setError(undefined);
+    setUploading(row);
+    try {
+      setFabric(row, { imageUrl: (await uploadProductImage(file)).url });
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'The photo could not be uploaded.');
+    } finally {
+      setUploading(undefined);
+    }
+  }
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -229,6 +279,35 @@ export function CustomOptionsForm() {
             />
             <span>Show “Custom made” in the shop</span>
           </label>
+          <fieldset className={own.builders}>
+            <legend>Which builder customers see</legend>
+            {(
+              [
+                ['IMPROVED', 'New: ready looks, fabric photos, visit day and team lists'],
+                ['CLASSIC', 'Classic: the first, simpler version'],
+              ] as const
+            ).map(([key, label]) => (
+              <div key={key} className={own.row}>
+                <label className={styles.checkbox}>
+                  <input
+                    type="radio"
+                    name="builder"
+                    checked={form.builder === key}
+                    onChange={() => change({ builder: key })}
+                  />
+                  <span>{label}</span>
+                </label>
+                <a
+                  href={`/sq/custom?builder=${key.toLowerCase()}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Preview the ${key === 'CLASSIC' ? 'classic' : 'new'} builder`}
+                >
+                  Preview
+                </a>
+              </div>
+            ))}
+          </fieldset>
           <div className={styles.grid2}>
             <label className={styles.field}>
               <span>Suggested deposit (% of the price)</span>
@@ -332,6 +411,38 @@ export function CustomOptionsForm() {
                   <FabricSwatch color={f.color} pattern={f.pattern} />
                 </div>
               </div>
+              <div className={own.photoRow}>
+                {f.imageUrl && <img src={f.imageUrl} alt="" className={own.photo} />}
+                <label className={styles.field}>
+                  <span>
+                    {uploading === f.row
+                      ? 'Uploading…'
+                      : f.imageUrl
+                        ? 'Replace the photo'
+                        : 'Close-up photo (customers can zoom in)'}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/avif,image/heic"
+                    aria-label={`Photo of ${f.nameEn || 'new fabric'}`}
+                    disabled={uploading !== undefined}
+                    onChange={(e) => {
+                      void uploadPhoto(f.row, e.target.files?.[0]);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+                {f.imageUrl && (
+                  <button
+                    type="button"
+                    className={styles.secondary}
+                    aria-label={`Remove the photo of ${f.nameEn || 'new fabric'}`}
+                    onClick={() => setFabric(f.row, { imageUrl: null })}
+                  >
+                    Remove photo
+                  </button>
+                )}
+              </div>
               <div className={own.checks}>
                 {GARMENTS.filter((g) => g !== 'OTHER').map((g) => (
                   <label key={g} className={styles.checkbox}>
@@ -387,6 +498,7 @@ export function CustomOptionsForm() {
                       pattern: 'plain',
                       garments: ['SUIT', 'JACKET', 'TROUSERS'],
                       extraCents: '0,00',
+                      imageUrl: null,
                       enabled: true,
                     },
                   ],
@@ -397,6 +509,15 @@ export function CustomOptionsForm() {
             </button>
           </div>
         </section>
+
+        <CustomLooksEditor
+          looks={form.looks}
+          fabrics={form.fabrics}
+          styleGroups={styleGroups}
+          garmentOn={(key) => form.garments.some((g) => g.key === key && g.enabled)}
+          offered={(key) => form.choices[key]?.enabled ?? false}
+          onChange={(looks) => change({ looks })}
+        />
 
         <section className={styles.card}>
           <h2>Details and what they add (€)</h2>
@@ -425,7 +546,7 @@ export function CustomOptionsForm() {
         <button
           type="submit"
           className={styles.primary}
-          disabled={saving || staff?.role !== 'ADMIN'}
+          disabled={saving || uploading !== undefined || staff?.role !== 'ADMIN'}
         >
           Save options
         </button>

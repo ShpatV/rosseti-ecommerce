@@ -39,6 +39,9 @@ const detail = (over = {}) => ({
   },
   measurements: { fit: 'slim', values: { chest: 101.5 } },
   measurementFields: ['chest', 'sleeve'],
+  visitOn: null,
+  visitTime: null,
+  people: null,
   notes: 'For a wedding',
   depositCents: null,
   depositPaidAt: null,
@@ -63,8 +66,24 @@ const detail = (over = {}) => ({
 });
 const options = {
   version: 0,
+  styleGroups: [
+    { key: 'lapel', garments: ['SUIT', 'JACKET'], choices: ['notch', 'peak'] },
+    { key: 'collar', garments: ['SHIRT'], choices: ['classic', 'band'] },
+  ],
   options: {
     enabled: true,
+    builder: 'IMPROVED',
+    looks: [
+      {
+        id: 'wedding',
+        nameEn: 'Wedding',
+        nameSq: 'Dasmë',
+        garment: 'SUIT',
+        fabricId: 'navy-wool',
+        styles: { lapel: 'peak' },
+        enabled: true,
+      },
+    ],
     depositPercent: 30,
     logoCents: 1500,
     initialsCents: 1000,
@@ -82,6 +101,7 @@ const options = {
         pattern: 'plain',
         garments: ['SUIT'],
         extraCents: 0,
+        imageUrl: null,
         enabled: true,
       },
     ],
@@ -156,6 +176,27 @@ describe('CustomDetail', () => {
     expect(await screen.findByRole('button', { name: 'Send new price' })).toBeInTheDocument();
   });
 
+  it('shows the wished visit, and a team with totals per size', async () => {
+    answer = () =>
+      reply(
+        detail({
+          visitOn: '2026-12-29T00:00:00.000Z',
+          visitTime: 'morning',
+          people: [
+            { name: 'Besa', size: 'M', quantity: 2 },
+            { name: 'Ilir', size: 'M', quantity: 1 },
+            { name: 'Dea', size: 'S', quantity: 1 },
+          ],
+        }),
+      );
+    render(<CustomDetail id="c1" />);
+    expect(
+      await screen.findByRole('heading', { name: 'Wants to visit: 29 Dec 2026, morning' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Ilir' })).toBeInTheDocument();
+    expect(screen.getByText('M × 3, S × 1')).toBeInTheDocument();
+  });
+
   it('refuses a deposit above the price', async () => {
     render(<CustomDetail id="c1" />);
     const deposit = await screen.findByLabelText('Deposit before you start (€)');
@@ -225,5 +266,43 @@ describe('CustomOptionsForm', () => {
     expect(body.options.fabrics[1]).not.toHaveProperty('row');
     expect(body.options.choices['lapel.peak'].extraCents).toBe(1000);
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
+  it('switches the builder, uploads a fabric photo and adds a look', async () => {
+    answer = (url, init) =>
+      url.endsWith('/uploads/images')
+        ? reply({ url: '/media/products/navy.webp', width: 1600, height: 1200 }, 201)
+        : reply({ ...JSON.parse(String(init!.body)), version: 1 });
+    render(<CustomOptionsForm />);
+    await userEvent.click(await screen.findByRole('radio', { name: /Classic/ }));
+    await userEvent.upload(
+      screen.getByLabelText('Photo of Navy wool'),
+      new File(['x'], 'navy.jpg', { type: 'image/jpeg' }),
+    );
+    expect(await screen.findByRole('button', { name: /Remove the photo/ })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add a look' }));
+    await userEvent.type(screen.getAllByLabelText('Look name (English)')[1]!, 'Wedding');
+    await userEvent.type(screen.getAllByLabelText('Look name (Albanian)')[1]!, 'Dasmë');
+    await userEvent.click(screen.getByRole('button', { name: 'Save options' }));
+    expect(await screen.findByText(/^Saved/)).toBeInTheDocument();
+    const { options: o } = sent('PUT').body;
+    expect(o.builder).toBe('CLASSIC');
+    expect(o.fabrics[0].imageUrl).toBe('/media/products/navy.webp');
+    expect(o.looks[1]).toEqual({
+      id: 'wedding-2',
+      nameEn: 'Wedding',
+      nameSq: 'Dasmë',
+      garment: 'SUIT',
+      fabricId: 'navy-wool',
+      styles: { lapel: 'notch' },
+      enabled: true,
+    });
+  });
+
+  it('says why a look is hidden from customers', async () => {
+    render(<CustomOptionsForm />);
+    await userEvent.click(await screen.findByLabelText('On offer'));
+    expect(screen.getByText(/Hidden from customers: its fabric/)).toBeInTheDocument();
   });
 });
