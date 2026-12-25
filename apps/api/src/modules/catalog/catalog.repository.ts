@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from '../../db/client.js';
+import type { ScoredProduct } from './recommendations.js';
 import type { ListProductsQuery } from './catalog.schemas.js';
 
 /** Escape LIKE wildcards so user search text is matched literally. */
@@ -79,6 +80,73 @@ export class CatalogRepository {
       take,
       select: CARD_SELECT,
     });
+  }
+
+  /**
+   * In-stock products ranked by likeness to the ones viewed (newest first), at
+   * most `perCategory` from each category. A product's score adds up:
+   *   3 x share of recent views in its category
+   *   2 x how often others viewed it together with these (3+ times, else noise)
+   *   1 x share of recent views in one of its colours
+   *   1 x closeness to the prices viewed in that category
+   * Each older view counts a quarter less. Ties go to the newest product.
+   */
+  rankSimilar(viewed: string[], perCategory: number) {
+    return this.prisma.$queryRaw<ScoredProduct[]>`
+      WITH seen AS (
+        SELECT p."id", p."categoryId", ln(GREATEST(p."priceCents", 1)) AS price,
+               power(0.75, r.ord - 1) / SUM(power(0.75, r.ord - 1)) OVER () AS w
+        FROM unnest(${viewed}::text[]) WITH ORDINALITY AS r(slug, ord)
+        JOIN "Product" p ON p."slug" = r.slug AND p."status" = 'ACTIVE'
+      ),
+      by_category AS (
+        SELECT "categoryId", SUM(w) AS share, SUM(w * price) / SUM(w) AS price
+        FROM seen WHERE "categoryId" IS NOT NULL GROUP BY "categoryId"
+      ),
+      by_color AS (
+        SELECT c."color", SUM(s.w) AS share
+        FROM seen s
+        JOIN (SELECT DISTINCT "productId", "color" FROM "ProductVariant") c
+          ON c."productId" = s."id"
+        GROUP BY c."color"
+      ),
+      pairs AS (
+        SELECT s."id" AS seen, s.w, c."productBId" AS other, c."count"
+        FROM seen s JOIN "ProductCoView" c ON c."productAId" = s."id"
+        UNION ALL
+        SELECT s."id", s.w, c."productAId", c."count"
+        FROM seen s JOIN "ProductCoView" c ON c."productBId" = s."id"
+      ),
+      together AS (
+        SELECT other, SUM(w * "count" / top) AS share
+        FROM (SELECT *, MAX("count") OVER (PARTITION BY seen) AS top FROM pairs) x
+        WHERE "count" >= 3
+        GROUP BY other
+      ),
+      scored AS (
+        SELECT p."id", p."categoryId", p."createdAt",
+               (3 * COALESCE(cat.share, 0)
+                + 2 * COALESCE(t.share, 0)
+                + COALESCE((SELECT MAX(col.share) FROM by_color col
+                            JOIN "ProductVariant" v ON v."color" = col."color"
+                            WHERE v."productId" = p."id" AND v."stockQty" > 0), 0)
+                + COALESCE(exp(-2 * abs(ln(GREATEST(p."priceCents", 1)) - cat.price)), 0)
+               )::float8 AS score
+        FROM "Product" p
+        LEFT JOIN by_category cat ON cat."categoryId" = p."categoryId"
+        LEFT JOIN together t ON t.other = p."id"
+        WHERE p."status" = 'ACTIVE'
+          AND EXISTS (SELECT 1 FROM seen)
+          AND p."id" NOT IN (SELECT "id" FROM seen)
+          AND EXISTS (SELECT 1 FROM "ProductVariant" v
+                      WHERE v."productId" = p."id" AND v."stockQty" > 0)
+      )
+      SELECT "id", "categoryId", score
+      FROM (SELECT *, row_number() OVER (
+              PARTITION BY "categoryId" ORDER BY score DESC, "createdAt" DESC, "id") AS place
+            FROM scored) ranked
+      WHERE place <= ${perCategory}
+      ORDER BY score DESC, "createdAt" DESC, "id"`;
   }
 
   async list(where: Prisma.ProductWhereInput, q: ListProductsQuery) {

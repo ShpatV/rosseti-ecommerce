@@ -61,6 +61,15 @@ Proven by tests that race 50 shoppers for 10 units.
   (move to Meilisearch past ~10k SKUs).
 - ISR/CDN caching for product pages so drops hit Cloudflare, not the API.
 
+## Recommendations and "Most viewed"
+
+- "Picked for you": the browser keeps the last 8 products viewed (only with the "Personal suggestions"
+  consent) and asks `GET /v1/recommendations?recent=...`. Postgres scores in-stock products by category,
+  colour, price and what others viewed together (`CatalogRepository.rankSimilar`). No AI service, no extension.
+- With analytics consent, product pages send an anonymous beacon. `InterestService` adds views up in memory
+  and saves totals every 5 s (`ProductViewHourly`, `ProductCoView`), so a drop never queues on one row.
+  No shopper or visit id is sent or stored. Admin > Most viewed draws the heatmaps.
+
 ## Environments
 
 | Env        | Where config lives                                   | Notes                                      |

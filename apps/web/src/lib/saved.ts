@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { hasConsent } from './consent';
 
 const SLUG = /^[a-z0-9-]{1,150}$/;
 const EMPTY: string[] = [];
@@ -56,6 +57,7 @@ function slugList(key: string, max: number) {
     },
     /** Keeps only these slugs, in the current order. */
     keep: (slugs: string[]) => write(get().filter((s) => slugs.includes(s))),
+    clear: () => write([]),
     subscribe(listener: () => void) {
       if (listeners.size === 0 && typeof window !== 'undefined') {
         window.addEventListener('storage', onStorage);
@@ -79,6 +81,15 @@ export type SlugList = ReturnType<typeof slugList>;
 
 export const WISHLIST = slugList('rks_wishlist', 50);
 export const RECENT = slugList('rks_recent', 8);
+
+/**
+ * Viewing history, newest first; empty unless the shopper allowed personal
+ * suggestions. It stays in this browser, so it works without an account.
+ */
+export function useRecent(): string[] {
+  const list = useSlugList(RECENT);
+  return list.length && hasConsent('marketing') ? list : EMPTY;
+}
 
 /** The list, re-rendering on change; empty during server rendering. */
 export function useSlugList(list: SlugList): string[] {

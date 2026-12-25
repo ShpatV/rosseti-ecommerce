@@ -7,7 +7,8 @@ import type { Locale } from '@/i18n/config';
 import { api } from '@/lib/api';
 import type { ProductSummary } from '@/lib/catalog';
 import { localizeCard } from '@/lib/localized';
-import { RECENT, WISHLIST, useSlugList } from '@/lib/saved';
+import { CONSENT_EVENT, hasConsent } from '@/lib/consent';
+import { RECENT, WISHLIST, useRecent, useSlugList } from '@/lib/saved';
 import { ProductGridSkeleton } from '@/components/catalog/ProductGridSkeleton';
 import { ProductCard } from './ProductCard';
 import grid from '@/components/catalog/ProductGrid.module.css';
@@ -101,22 +102,43 @@ export function WishlistView() {
   );
 }
 
-/** Records this product and shows up to four others viewed before it. */
-export function RecentlyViewed({ current }: { current: string }) {
-  const { t, locale } = useI18n();
+/** Live cards for a list of slugs; empty while loading and when it fails. */
+function useCards(slugs: string[]): ProductSummary[] {
   const [cards, setCards] = useState<ProductSummary[]>([]);
-
+  const key = slugs.join(',');
   useEffect(() => {
-    const before = RECENT.get().filter((s) => s !== current);
-    RECENT.add(current);
-    if (!before.length) return;
+    if (!key) {
+      setCards([]);
+      return;
+    }
     let live = true;
-    fetchCards(before.slice(0, 4))
+    fetchCards(key.split(','))
       .then((found) => live && setCards(found))
       .catch(() => undefined);
     return () => {
       live = false;
     };
+  }, [key]);
+  return cards;
+}
+
+/** Records this product (with permission) and shows up to four others viewed before it. */
+export function RecentlyViewed({ current }: { current: string }) {
+  const { t, locale } = useI18n();
+  const cards = useCards(
+    useRecent()
+      .filter((s) => s !== current)
+      .slice(0, 4),
+  );
+
+  useEffect(() => {
+    const remember = () => {
+      if (hasConsent('marketing')) RECENT.add(current);
+    };
+    remember();
+    // Allowed while on this page: start with this product.
+    window.addEventListener(CONSENT_EVENT, remember);
+    return () => window.removeEventListener(CONSENT_EVENT, remember);
   }, [current]);
 
   if (!cards.length) return null;

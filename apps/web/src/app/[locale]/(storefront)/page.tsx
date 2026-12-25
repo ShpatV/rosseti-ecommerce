@@ -3,6 +3,7 @@ import { Hero } from '@/components/home/Hero';
 import { CategoryTiles } from '@/components/home/CategoryTiles';
 import { CategoryIndex } from '@/components/home/CategoryIndex';
 import { ProductRail } from '@/components/home/ProductRail';
+import { PickedForYou } from '@/components/product/PickedForYou';
 import { PromoStrip } from '@/components/home/PromoStrip';
 import { getDictionary } from '@/i18n/dictionaries';
 import { localeFrom, type LocaleParams } from '@/i18n/params';
@@ -52,13 +53,20 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
     PROMO: () => <PromoStrip banner={promos[0]} locale={locale} shop={shop} />,
   };
 
+  // Right after the new arrivals; at the end when those are hidden.
+  const hasNewIn = layout.some((s) => s.key === 'NEW_IN');
+
   return (
     <>
       {/* The hero carries the page's h1; keep one for assistive tech when it is hidden. */}
       {!layout.some((s) => s.key === 'HERO') && <h1 className="visually-hidden">{t.meta.title}</h1>}
       {layout.map((s, i) => (
-        <Fragment key={s.key}>{render[s.key](s.title, i === 0)}</Fragment>
+        <Fragment key={s.key}>
+          {render[s.key](s.title, i === 0)}
+          {s.key === 'NEW_IN' && <PickedForYou />}
+        </Fragment>
       ))}
+      {!hasNewIn && <PickedForYou />}
       <JsonLd data={[storeJsonLd(siteUrl(), shop), websiteJsonLd(siteUrl(), locale)]} />
     </>
   );

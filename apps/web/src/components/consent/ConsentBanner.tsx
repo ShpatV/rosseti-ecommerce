@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useId, useState } from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { CONSENT_OPEN_EVENT, readConsent, writeConsent, type ConsentChoices } from '@/lib/consent';
+import { RECENT } from '@/lib/saved';
 import styles from './ConsentBanner.module.css';
 
 /**
@@ -35,6 +36,8 @@ export function ConsentBanner() {
 
   const decide = (next: ConsentChoices) => {
     writeConsent(next);
+    // No permission: forget what was viewed, don't just stop using it.
+    if (!next.marketing) RECENT.clear();
     setOpen(false);
     setChoosing(false);
   };

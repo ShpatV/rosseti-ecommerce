@@ -42,6 +42,7 @@ export const adminKeys = {
   alerts: ['admin', 'alerts'] as const,
   operations: ['admin', 'operations'] as const,
   sales: (range: string) => ['admin', 'sales', range] as const,
+  interest: (range: string) => ['admin', 'interest', range] as const,
   products: (params: string) => ['admin', 'products', params] as const,
   product: (id: string) => ['admin', 'products', 'one', id] as const,
   categories: ['admin', 'categories'] as const,

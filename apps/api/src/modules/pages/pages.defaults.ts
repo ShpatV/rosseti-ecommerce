@@ -126,6 +126,7 @@ Jeni mes dy masave? Na telefononi ose vizitoni dyqanin dhe ju ndihmojmë të zgj
 - Your name, phone, address and email, to deliver and to tell you about your order
 - Your orders, so you can see them in your account
 - Your password only as a secure hash
+- If you allow it in the cookie settings: the last products you viewed, kept on your device to suggest similar ones, and visit totals that don't say who you are
 
 ## What we never do
 - Sell or share your details for advertising
@@ -138,6 +139,7 @@ You can ask us to see or delete your data at any time.`,
 - Emrin, telefonin, adresën dhe email-in, për dërgesën dhe njoftimet për porosinë
 - Porositë tuaja, që t'i shihni në llogari
 - Fjalëkalimin vetëm si hash të sigurt
+- Nëse e lejoni te cilësimet e cookies: produktet e fundit që keni parë, të ruajtura në pajisjen tuaj për t'ju sugjeruar të ngjashme, dhe numrin e vizitave pa treguar kush jeni
 
 ## Çfarë nuk bëjmë kurrë
 - Nuk i shesim apo ndajmë të dhënat për reklama

@@ -3,6 +3,7 @@ import {
   listProductsQuerySchema,
   productCardsQuerySchema,
   productSlugParamsSchema,
+  recommendationsQuerySchema,
 } from './catalog.schemas.js';
 import type { CatalogService } from './catalog.service.js';
 
@@ -41,6 +42,14 @@ export const catalogRoutes =
       const { slugs } = productCardsQuerySchema.parse(req.query);
       cacheable(reply);
       return catalog.cardsBySlug(slugs);
+    });
+
+    // "Picked for you". The browser sends what it viewed; nothing is stored here.
+    app.get('/recommendations', async (req, reply) => {
+      const { recent } = recommendationsQuerySchema.parse(req.query);
+      const picks = await catalog.recommend(recent);
+      cacheable(reply);
+      return picks;
     });
 
     app.get('/categories', async (_req, reply) => {
