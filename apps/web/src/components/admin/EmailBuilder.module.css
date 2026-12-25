@@ -16,6 +16,10 @@
 
 .editor {
   display: grid;
+  grid-template-columns: minmax(
+    0,
+    1fr
+  ); /* wide content wraps instead of sliding under the preview */
   gap: var(--space-4);
   align-content: start;
 }

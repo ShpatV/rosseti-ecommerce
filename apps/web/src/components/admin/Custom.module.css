@@ -82,6 +82,8 @@
 /* Options */
 .fabric {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0; /* a fieldset is otherwise as wide as its content */
   gap: var(--space-3);
   margin: 0 0 var(--space-4);
   padding: var(--space-4);

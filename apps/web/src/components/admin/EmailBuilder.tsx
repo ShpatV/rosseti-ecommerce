@@ -318,7 +318,11 @@ export function EmailBuilder() {
               Switched off: customers won&apos;t get this email. Save the look to apply.
             </p>
           )}
-          <div className={styles.tabs} role="tablist" aria-label="Language">
+          <div
+            className={`${styles.tabs} ${styles.segmented}`}
+            role="tablist"
+            aria-label="Language"
+          >
             {(
               [
                 ['en', 'English'],

@@ -13,6 +13,10 @@ Every storefront and admin PR follows these. Reviewers check them.
 - **Motion**: transform and opacity only, `--ease-silk`, and always off for `prefers-reduced-motion`.
 - The hero runs under the header when it is the first homepage section (`data-lead-hero`).
 - The back office has its own look: `admin-theme.css` pins its fonts and colours, so storefront token changes don't reach it.
+- Back-office parts: menus and dialogs come from Base UI (`@base-ui/react`, unstyled) with our CSS modules. Reuse
+  `RowMenu` (row actions), `Dialog` (forms over a list), `ConfirmButton` (steps that cannot be undone) and
+  `SearchField` / `Pager` / `Thumb`. One black `.primary` button per view, white `.secondary` beside it, amounts
+  right-aligned with `.num`, and `.stackTable` plus `data-label` so tables become cards on phones.
 
 ## Images: small files, sharp pictures
 

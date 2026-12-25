@@ -55,12 +55,6 @@ export function RevenueChart({ days }: { days: Day[] }) {
         viewBox={`0 0 ${width} ${HEIGHT}`}
         onPointerLeave={() => setHover(undefined)}
       >
-        <defs>
-          <linearGradient id="revenue-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#8a6642" />
-            <stop offset="100%" stopColor="#c9a37c" stopOpacity="0.85" />
-          </linearGradient>
-        </defs>
         {ticks.map((t) => (
           <g key={t}>
             <line

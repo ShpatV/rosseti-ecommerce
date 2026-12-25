@@ -28,7 +28,12 @@ export function InterestReport() {
     <section aria-label="Most viewed">
       <div className={styles.salesHead}>
         <h2 className={styles.sectionTitle}>What shoppers look at</h2>
-        <div className={admin.tabs} role="tablist" aria-label="Period" style={{ margin: 0 }}>
+        <div
+          className={`${admin.tabs} ${admin.segmented}`}
+          role="tablist"
+          aria-label="Period"
+          style={{ margin: 0 }}
+        >
           {PRESETS.map((p) => (
             <button
               key={p.id}

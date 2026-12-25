@@ -7,6 +7,7 @@ import { ApiError } from '@/lib/api';
 import { adminApi } from '@/lib/admin-api';
 import { formatDateTime, PAYMENT_LABELS, STATUS_LABELS, telHref } from '@/lib/admin-orders';
 import { formatPrice } from '@/lib/money';
+import { AdminHeader } from './AdminHeader';
 import { StatTile } from './StatTile';
 import charts from './charts.module.css';
 import styles from './admin.module.css';
@@ -29,13 +30,12 @@ export function CustomerDetail({ id }: { id: string }) {
 
   return (
     <div className={styles.appear}>
-      <p>
-        <Link href="/admin/customers">← All customers</Link>
-      </p>
-      <div className={styles.toolbar} style={{ alignItems: 'center' }}>
-        <h1 style={{ margin: 0, fontSize: 'var(--text-xl)' }}>{customer.name}</h1>
-        <span className={styles.muted}>Joined {formatDateTime(customer.createdAt)}</span>
-      </div>
+      <AdminHeader
+        back={{ href: '/admin/customers', label: 'All customers' }}
+        title={customer.name}
+      >
+        Joined {formatDateTime(customer.createdAt)}
+      </AdminHeader>
 
       <div className={charts.tiles}>
         <StatTile label="Orders" value={String(customer.orderCount)} />
@@ -65,13 +65,13 @@ export function CustomerDetail({ id }: { id: string }) {
           <p className={styles.muted}>No orders yet.</p>
         ) : (
           <div className={styles.tableWrap}>
-            <table className={styles.table}>
+            <table className={`${styles.table} ${styles.stackTable}`}>
               <thead>
                 <tr>
                   <th>Order</th>
                   <th>Date</th>
-                  <th>Items</th>
-                  <th>Total</th>
+                  <th className={styles.num}>Items</th>
+                  <th className={styles.num}>Total</th>
                   <th>Payment</th>
                   <th>Status</th>
                 </tr>
@@ -79,14 +79,20 @@ export function CustomerDetail({ id }: { id: string }) {
               <tbody>
                 {customer.orders.map((o) => (
                   <tr key={o.id}>
-                    <td>
-                      <Link href={`/admin/orders/${o.id}`}>{o.orderNumber}</Link>
+                    <td data-label="Order">
+                      <Link href={`/admin/orders/${o.id}`} className={styles.rowLink}>
+                        {o.orderNumber}
+                      </Link>
                     </td>
-                    <td>{formatDateTime(o.createdAt)}</td>
-                    <td>{o.itemCount}</td>
-                    <td>{formatPrice(o.totalCents)}</td>
-                    <td>{PAYMENT_LABELS[o.paymentMethod]}</td>
-                    <td>
+                    <td data-label="Date">{formatDateTime(o.createdAt)}</td>
+                    <td data-label="Items" className={styles.num}>
+                      {o.itemCount}
+                    </td>
+                    <td data-label="Total" className={styles.num}>
+                      {formatPrice(o.totalCents)}
+                    </td>
+                    <td data-label="Payment">{PAYMENT_LABELS[o.paymentMethod]}</td>
+                    <td data-label="Status" className={styles.cornerCell}>
                       <span className={`${styles.badge} ${styles[`badge${o.status}`] ?? ''}`}>
                         {STATUS_LABELS[o.status]}
                       </span>

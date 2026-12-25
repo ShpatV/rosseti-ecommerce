@@ -9,15 +9,50 @@
   flex-wrap: wrap;
   gap: var(--space-3);
   align-items: end;
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-4);
+}
+/* Search and filters above a list: search first, the number of rows at the end. */
+.listBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+.listCount {
+  margin: 0 0 0 auto;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+.search {
+  position: relative;
+  flex: 0 1 340px;
+}
+.search svg {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  color: var(--color-ink-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.search .input {
+  width: 100%;
+  padding-left: 34px;
+}
+@media (max-width: 699px) {
+  .search {
+    flex: 1 0 100%;
+  }
 }
 .grid2 {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 @media (min-width: 700px) {
   .grid2 {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 .actions {
@@ -30,13 +65,34 @@
 /* ---------- Cards ---------- */
 .card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: var(--space-4);
-  margin: 0 0 var(--space-6);
+  margin: 0 0 var(--space-4);
   padding: var(--space-6);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-xs);
+}
+@media (max-width: 699px) {
+  .card {
+    padding: var(--space-4);
+  }
+}
+.card p {
+  margin: 0;
+}
+/* One long line of text boxes reads badly on a wide screen. */
+.card > .field {
+  max-width: 640px;
+}
+/* Title of a card with its button on the right. */
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 .card h2 {
   margin: 0;
@@ -54,6 +110,7 @@
 .field {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   gap: 6px;
   font-size: var(--text-sm);
 }
@@ -71,7 +128,7 @@
 .field select,
 .field textarea,
 .input {
-  min-height: 40px;
+  min-height: var(--control);
   padding: 0 var(--space-3);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
@@ -79,6 +136,7 @@
   box-shadow: var(--shadow-xs);
   color: var(--color-ink);
   font: inherit;
+  font-size: var(--text-sm);
   transition:
     border-color 150ms ease,
     box-shadow 150ms ease;
@@ -89,10 +147,11 @@
   line-height: 1.5;
   resize: vertical;
 }
-.field select {
+.field select,
+select.input {
   padding-right: var(--space-8);
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23786f67' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2371717a' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
   background-position: right 10px center;
   background-repeat: no-repeat;
   cursor: pointer;
@@ -101,19 +160,19 @@
 .field select:hover,
 .field textarea:hover,
 .input:hover {
-  border-color: #c4bbb0;
+  border-color: var(--color-border-hover);
 }
 .field input:focus,
 .field select:focus,
 .field textarea:focus,
 .input:focus {
   outline: none;
-  border-color: var(--color-accent);
+  border-color: var(--color-ink);
   box-shadow: var(--ring);
 }
 .field input::placeholder,
 .field textarea::placeholder {
-  color: #a59c93;
+  color: #8e8e97;
 }
 .field input[aria-invalid='true'],
 .field select[aria-invalid='true'],
@@ -123,7 +182,7 @@
 .field input[aria-invalid='true']:focus,
 .field select[aria-invalid='true']:focus,
 .field textarea[aria-invalid='true']:focus {
-  box-shadow: 0 0 0 3px rgb(180 55 43 / 0.16);
+  box-shadow: 0 0 0 3px rgb(192 38 28 / 0.14);
 }
 .field small {
   color: var(--color-ink-muted);
@@ -134,7 +193,7 @@
   gap: var(--space-2);
   align-items: center;
   align-self: end;
-  min-height: 40px;
+  min-height: var(--control);
   font-size: var(--text-sm);
   cursor: pointer;
 }
@@ -145,16 +204,70 @@
   cursor: pointer;
 }
 
+/* On or off, at once visible. Written out in full to win over the shop's checkbox. */
+input.switch[role='switch'] {
+  border: 0;
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  margin: 0;
+  appearance: none;
+  border-radius: 999px;
+  background: var(--color-border-hover);
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+input.switch[role='switch']::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  clip-path: none;
+  box-shadow: var(--shadow-sm);
+  transform: none;
+  transition: transform 160ms var(--ease-out);
+}
+input.switch[role='switch']:checked {
+  background: var(--color-primary);
+}
+input.switch[role='switch']:checked::before {
+  transform: translateX(14px);
+}
+.field input[type='file'] {
+  padding: 5px;
+}
+.field input[type='file']::file-selector-button {
+  height: calc(var(--control) - 12px);
+  margin-right: var(--space-3);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 5px;
+  background: var(--color-surface-muted);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
 /* ---------- Buttons ---------- */
+/*
+ * One black button for the main step, white ones beside it. Red text for a
+ * step that removes something; solid red only inside "are you sure?".
+ */
 .primary,
 .secondary,
-.danger {
+.danger,
+.destructive {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
-  min-height: 38px;
-  padding: 0 var(--space-4);
+  gap: 6px;
+  min-height: var(--control);
+  padding: 0 14px;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   font: inherit;
@@ -164,48 +277,62 @@
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background 150ms ease,
-    border-color 150ms ease,
-    box-shadow 150ms ease,
+    background 120ms ease,
+    border-color 120ms ease,
+    box-shadow 120ms ease,
     opacity 200ms ease,
     transform 120ms ease;
 }
-.primary:active:not(:disabled),
-.secondary:active:not(:disabled),
-.danger:active:not(:disabled) {
-  transform: scale(0.98);
-}
 .primary {
   background: var(--color-primary);
-  box-shadow:
-    var(--shadow-xs),
-    inset 0 1px 0 rgb(255 255 255 / 0.08);
   color: #fff;
 }
 .primary:hover:not(:disabled) {
   background: var(--color-primary-hover);
 }
-.secondary {
+.secondary,
+.danger {
   border-color: var(--color-border-strong);
   background: var(--color-surface);
   box-shadow: var(--shadow-xs);
   color: var(--color-ink);
 }
 .secondary:hover:not(:disabled) {
-  border-color: #c4bbb0;
-  background: #faf9f7;
+  background: var(--color-surface-muted);
 }
 .danger {
-  border-color: #f0cdc9;
-  background: var(--color-danger-soft);
   color: var(--color-danger);
 }
 .danger:hover:not(:disabled) {
-  border-color: var(--color-danger);
+  border-color: var(--color-danger-border);
+  background: var(--color-danger-soft);
+}
+.destructive {
+  background: var(--color-danger);
+  color: #fff;
+}
+.destructive:hover:not(:disabled) {
+  background: var(--color-danger-hover);
+}
+/* Square, for a button that is only an icon. */
+.iconButton {
+  width: var(--control);
+  padding: 0;
+}
+/* Inside table rows. */
+.small {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+}
+@media (pointer: coarse) {
+  .small {
+    min-height: 40px;
+  }
 }
 .primary:disabled,
 .secondary:disabled,
-.danger:disabled {
+.danger:disabled,
+.destructive:disabled {
   opacity: 0.55;
   cursor: not-allowed;
   /* A quick save finishes before the button starts to dim, so it does not blink. */
@@ -225,7 +352,7 @@ p.error[role='alert'],
 .card > .error {
   animation: appear 260ms ease backwards;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid #f0cdc9;
+  border: 1px solid var(--color-danger-border);
   border-radius: var(--radius-sm);
   background: var(--color-danger-soft);
 }
@@ -245,16 +372,19 @@ p.error[role='alert'],
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-xs);
   animation: appear 260ms ease backwards;
   transition: opacity 200ms ease;
 }
 /* "Nothing here" under an empty table. */
 .tableWrap > .muted {
   margin: 0;
-  padding: var(--space-4);
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
 }
+/* A table inside a card reaches the edges of the card. */
 .card .tableWrap {
+  margin-inline: calc(-1 * var(--space-6));
   border: 0;
   border-radius: 0;
   box-shadow: none;
@@ -271,20 +401,40 @@ p.error[role='alert'],
   text-align: left;
   vertical-align: middle;
 }
+.table :is(th, td):first-child {
+  padding-left: var(--space-6);
+}
+.table :is(th, td):last-child {
+  padding-right: var(--space-6);
+}
 .table th {
-  background: #faf9f7;
+  background: var(--color-surface-subtle);
   color: var(--color-ink-muted);
   font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+/* Amounts and counts line up on the right, under their heading. */
+.table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.table .nowrap {
+  white-space: nowrap;
+}
+.table .menuCell {
+  width: 1%;
+  padding-block: 0;
+  text-align: right;
   white-space: nowrap;
 }
 .table tbody tr {
+  position: relative;
   animation: appear 260ms ease backwards;
   transition: background 120ms ease;
 }
 .table tbody tr:hover {
-  background: #faf8f6;
+  background: var(--color-surface-subtle);
 }
 .table tbody tr:last-child td {
   border-bottom: 0;
@@ -299,6 +449,72 @@ p.error[role='alert'],
   text-underline-offset: 3px;
 }
 
+/* The whole row opens what its first link points to; other links stay on top. */
+.table a.rowLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.table a:not(.rowLink) {
+  position: relative;
+  z-index: 2;
+}
+.table a.rowLink:focus-visible {
+  outline: none;
+}
+.table a.rowLink:focus-visible::after {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+/* Picture, name, and a quiet second line. */
+.rowMain {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.rowThumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface-muted) center / cover no-repeat;
+  color: var(--color-ink-muted);
+}
+.rowText {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.rowText > strong {
+  font-weight: 500;
+}
+.sub {
+  color: var(--color-ink-muted);
+  font-size: 13px;
+}
+.table a.sub {
+  color: var(--color-ink-muted);
+  font-weight: 400;
+}
+.nested {
+  padding-left: var(--space-8);
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-6);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
 /* A second row that opens under its row (Collapse inside): no height of its own. */
 .table .foldRow:hover {
   background: none;
@@ -308,6 +524,7 @@ p.error[role='alert'],
   border-bottom: 0;
 }
 .foldRow form {
+  box-shadow: none;
   margin-block: var(--space-4);
 }
 
@@ -316,8 +533,8 @@ p.error[role='alert'],
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 10px;
-  border-radius: 999px;
+  padding: 1px 8px;
+  border-radius: 6px;
   background: var(--color-surface-muted);
   color: var(--color-ink-muted);
   font-size: 12px;
@@ -327,14 +544,6 @@ p.error[role='alert'],
   transition:
     background 250ms ease,
     color 250ms ease;
-}
-.badge::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.8;
 }
 .badgeACTIVE,
 .badgeDELIVERED {
@@ -357,51 +566,73 @@ p.error[role='alert'],
 }
 .badgeCANCELLED {
   color: var(--color-ink-muted);
-  text-decoration: line-through;
 }
 .badgeOut {
   background: var(--color-danger-soft);
   color: var(--color-danger);
 }
 
-/* ---------- Tabs (segmented) ---------- */
+/* ---------- Tabs ---------- */
+/* A line of tabs; on a phone it scrolls sideways instead of wrapping. */
 .tabs {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 2px;
+  position: relative;
+  display: flex;
+  gap: var(--space-6);
   margin-bottom: var(--space-4);
-  padding: 3px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface-muted);
+  overflow-x: auto;
+  box-shadow: inset 0 -1px 0 var(--color-border);
+  scrollbar-width: none;
 }
 .tab {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  min-height: 32px;
-  padding: 0 var(--space-3);
+  min-height: 40px;
+  padding: 0;
   border: 0;
-  border-radius: 7px;
+  border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--color-ink-muted);
   font: inherit;
   font-size: var(--text-sm);
   font-weight: 500;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
   transition:
-    background 160ms ease,
-    color 160ms ease,
-    box-shadow 160ms ease;
+    border-color 160ms ease,
+    color 160ms ease;
 }
 .tab:hover {
   color: var(--color-ink);
 }
+.tab:focus-visible {
+  outline-offset: -2px;
+}
 .tab[aria-selected='true'],
 a.tab[aria-current='page'] {
+  border-bottom-color: var(--color-ink);
+  color: var(--color-ink);
+}
+/* A small choice beside something else (period, language). */
+.segmented {
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px;
+  border-radius: var(--radius);
+  background: var(--color-surface-muted);
+  box-shadow: none;
+}
+.segmented .tab {
+  min-height: 30px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 6px;
+}
+.segmented .tab[aria-selected='true'] {
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
-  color: var(--color-ink);
 }
 
 /* ---------- Detail lists ---------- */
@@ -418,6 +649,12 @@ a.tab[aria-current='page'] {
 .dl dd {
   margin: 0;
 }
+.totals {
+  justify-self: end;
+}
+.totals dd {
+  text-align: right;
+}
 .timeline {
   display: grid;
   gap: var(--space-3);
@@ -433,22 +670,29 @@ a.tab[aria-current='page'] {
 }
 .inlineForm input,
 .inlineForm select {
-  width: 6rem;
-  min-height: 34px;
+  width: 5.5rem;
+  min-height: 32px;
   padding: 0 var(--space-2);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  background-color: var(--color-surface);
   font: inherit;
+  font-size: var(--text-sm);
+}
+.inlineForm select {
+  width: auto;
 }
 .inlineForm input:focus,
 .inlineForm select:focus {
   outline: none;
-  border-color: var(--color-accent);
+  border-color: var(--color-ink);
   box-shadow: var(--ring);
 }
-.inlineForm select {
-  width: auto;
+@media (pointer: coarse) {
+  .inlineForm input,
+  .inlineForm select {
+    min-height: 40px;
+  }
 }
 
 /* ---------- Sign in ---------- */
@@ -457,9 +701,7 @@ a.tab[aria-current='page'] {
   place-items: center;
   min-height: 100vh;
   padding: var(--space-4);
-  background:
-    radial-gradient(1200px 600px at 10% -10%, #efe5d9 0%, transparent 60%),
-    radial-gradient(900px 500px at 110% 110%, #e9dfd3 0%, transparent 55%), var(--color-paper);
+  background: var(--color-paper);
 }
 .loginCard {
   width: min(400px, 100%);
@@ -467,7 +709,7 @@ a.tab[aria-current='page'] {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-md);
   animation: rise 500ms var(--ease-out) both;
 }
 .loginCard h1 {
@@ -509,6 +751,7 @@ a.tab[aria-current='page'] {
   border: 0;
 }
 .imageManager legend {
+  padding: 0;
   margin-bottom: var(--space-2);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -589,42 +832,113 @@ label.primary:focus-within {
   justify-items: start;
 }
 
-/* "45 orders" above a table, inside its frame. */
-.tableCount {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--color-border);
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
-}
-
-/* Tables that turn into stacked cards on phones (each cell keeps its column name via data-label). */
+/*
+ * Phones: each row becomes a compact card. The first cell is its title, a menu
+ * sits in the corner, and the rest are small captions over their values, two
+ * to a line (data-label is the column name).
+ */
 @media (max-width: 699px) {
+  .card .tableWrap {
+    margin-inline: calc(-1 * var(--space-4));
+  }
   .stackTable thead {
     display: none;
   }
-  .stackTable tr {
+  .stackTable tbody tr:not(.foldRow) {
     display: grid;
-    gap: 0.5rem;
-    padding: 1rem var(--space-4);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-4);
+    padding: var(--space-4);
     border-bottom: 1px solid var(--color-border);
   }
-  .stackTable td {
-    display: grid;
-    grid-template-columns: 7rem 1fr;
-    align-items: center;
-    gap: 0.75rem;
+  .stackTable tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .stackTable tbody tr:not(.foldRow) > td {
+    display: block;
+    width: auto;
     padding: 0;
     border: 0;
     overflow-wrap: anywhere;
+    text-align: left;
   }
-  .stackTable td > * {
-    justify-self: start;
-  }
-  .stackTable td::before {
+  .stackTable td[data-label]::before {
     content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
     color: var(--color-ink-muted);
-    font-size: 0.85rem;
+    font-size: 12px;
+  }
+  .stackTable tr > td:first-child {
+    grid-column: 1 / -1;
+    font-size: var(--text-md);
+  }
+  .stackTable tr:has(.menuCell) > td:first-child {
+    padding-right: var(--space-12);
+  }
+  .stackTable tr:has(.cornerCell) > td:first-child {
+    padding-right: 7rem;
+  }
+  .stackTable td:first-child[data-label]::before {
+    content: none;
+  }
+  .stackTable tbody tr > .menuCell {
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-3);
+  }
+  /* The status, in the corner beside the title: it needs no caption. */
+  .stackTable tbody tr > .cornerCell {
+    position: absolute;
+    top: var(--space-4);
+    right: var(--space-4);
+  }
+  .stackTable td.cornerCell[data-label]::before {
+    content: none;
+  }
+  .stackTable tbody tr > .wideCell {
+    grid-column: 1 / -1;
+  }
+  .stackTable .inlineForm > input {
+    flex: 1;
+    width: 0;
+  }
+  .stackTable .foldRow,
+  .stackTable .foldRow > td {
+    display: block;
+    padding: 0;
+  }
+  .pager {
+    padding-inline: var(--space-4);
+  }
+}
+
+/* A long form: what it is on the left, price and state beside it. */
+.editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.editor .card {
+  margin: 0;
+}
+.editor .card > .field {
+  max-width: none;
+}
+.editorSide {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+@media (min-width: 1100px) {
+  .editor {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+  }
+  .editorSide:last-child {
+    position: sticky;
+    top: calc(56px + var(--space-4));
   }
 }
 
@@ -633,6 +947,32 @@ label.primary:focus-within {
   gap: var(--space-6);
 }
 @media (min-width: 1100px) {
+  /* A long form: what it is on the left, price and state beside it. */
+  .editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
+  }
+  .editor .card {
+    margin: 0;
+  }
+  .editorSide {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+  }
+  @media (min-width: 1100px) {
+    .editor {
+      grid-template-columns: minmax(0, 1fr) 320px;
+      align-items: start;
+    }
+    .editorSide:last-child {
+      position: sticky;
+      top: calc(56px + var(--space-4));
+    }
+  }
+
   .pageEditor {
     grid-template-columns: 1fr 1fr;
     align-items: start;
@@ -641,22 +981,6 @@ label.primary:focus-within {
     position: sticky;
     top: var(--space-6);
   }
-}
-
-/* Albanian copy beside the English: a quiet bordered group so it reads as a translation. */
-.translation {
-  display: grid;
-  gap: var(--space-4);
-  margin: 0;
-  padding: var(--space-4) var(--space-6) var(--space-6);
-  border: 1px dashed var(--color-border-strong);
-  border-radius: var(--radius);
-  background: #fcfbf9;
-}
-.translation legend {
-  padding: 0 var(--space-2);
-  font-size: var(--text-sm);
-  font-weight: 600;
 }
 
 .settled {

@@ -8,7 +8,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-xs);
 }
 .head,
 .row {
@@ -20,7 +20,7 @@
 .head {
   height: 40px;
   border-bottom: 1px solid var(--color-border);
-  background: #faf9f7;
+  background: var(--color-surface-subtle);
 }
 .row {
   height: 52px;
@@ -34,7 +34,7 @@
   display: block;
   height: 10px;
   border-radius: 5px;
-  background: linear-gradient(90deg, #ece8e3 0%, #f6f3ef 50%, #ece8e3 100%);
+  background: linear-gradient(90deg, #ececef 0%, #f7f7f8 50%, #ececef 100%);
   background-size: 200% 100%;
   animation: sheen 1.4s ease-in-out infinite;
 }
@@ -60,7 +60,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-xs);
 }
 @media (prefers-reduced-motion: reduce) {
   .bar,

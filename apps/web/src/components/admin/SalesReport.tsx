@@ -40,7 +40,12 @@ export function SalesReport({ initial = '30d' }: { initial?: Preset }) {
     <section aria-label="Sales">
       <div className={styles.salesHead}>
         <h2 className={styles.sectionTitle}>Sales</h2>
-        <div className={admin.tabs} role="tablist" aria-label="Period" style={{ margin: 0 }}>
+        <div
+          className={`${admin.tabs} ${admin.segmented}`}
+          role="tablist"
+          aria-label="Period"
+          style={{ margin: 0 }}
+        >
           {PRESETS.map((p) => (
             <button
               key={p.id}
