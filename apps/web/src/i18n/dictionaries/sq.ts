@@ -119,6 +119,7 @@ export const sq: Dictionary = {
     savedToast: 'U ruajt',
     youMayAlsoLike: 'Mund t’ju pëlqejë edhe',
     recentlyViewed: 'Parë së fundmi',
+    pickedForYou: 'Zgjedhur për ju',
     notifyMe: 'Më njoftoni kur të kthehet',
     notifyIntro:
       'Masa {size} është shitur. Lini emailin dhe do t’ju njoftojmë një herë kur të kthehet.',
@@ -331,7 +332,7 @@ export const sq: Dictionary = {
   },
   consent: {
     title: 'Cookies në Rosseti',
-    text: 'Përdorim cookies të domosdoshme për shportën, hyrjen dhe gjuhën. Me lejen tuaj do të donim edhe të matim vizitat dhe t’ju shfaqim oferta që ju interesojnë.',
+    text: 'Përdorim cookies të domosdoshme për shportën, hyrjen dhe gjuhën. Me lejen tuaj do të donim edhe të matim vizitat dhe të mbajmë mend çfarë shikoni, që t’ju sugjerojmë produkte që mund t’ju pëlqejnë.',
     acceptAll: 'Prano të gjitha',
     rejectAll: 'Refuzo opsionalet',
     choose: 'Zgjidh',
@@ -340,8 +341,9 @@ export const sq: Dictionary = {
     necessaryHint: 'Shporta, hyrja, gjuha dhe siguria. Gjithmonë aktive.',
     analytics: 'Analitika',
     analyticsHint: 'Statistika anonime të vizitave që na ndihmojnë ta përmirësojmë dyqanin.',
-    marketing: 'Marketing',
-    marketingHint: 'Oferta dhe reklama sipas interesave tuaja.',
+    marketing: 'Sugjerime personale',
+    marketingHint:
+      'Mban mend në këtë pajisje produktet që shikoni për t’ju sugjeruar të ngjashme dhe shfaq oferta sipas interesave tuaja.',
     policy: 'Politika e privatësisë dhe cookies',
     settings: 'Cilësimet e cookies',
   },

@@ -68,9 +68,8 @@ export function sortSizes(sizes: string[]): string[] {
   });
 }
 
-/** Wishlist and recently viewed send at most 24 slugs, comma-separated. */
-export const productCardsQuerySchema = z.strictObject({
-  slugs: z
+const slugs = (max: number) =>
+  z
     .string()
     .trim()
     .min(1)
@@ -85,6 +84,11 @@ export const productCardsQuerySchema = z.strictObject({
             .regex(/^[a-z0-9-]+$/),
         )
         .min(1)
-        .max(24),
-    ),
-});
+        .max(max),
+    );
+
+/** Wishlist and recently viewed send at most 24 slugs, comma-separated. */
+export const productCardsQuerySchema = z.strictObject({ slugs: slugs(24) });
+
+/** The products a shopper opened last, newest first. */
+export const recommendationsQuerySchema = z.strictObject({ recent: slugs(8) });

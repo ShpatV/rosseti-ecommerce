@@ -23,6 +23,7 @@ const PUBLIC = new Set([
   // Bearer METRICS_TOKEN in production (monitoring.test.ts); off without one.
   'GET /metrics',
   'POST /v1/telemetry/vitals',
+  'POST /v1/telemetry/product-views',
   'GET /media/products/:file',
   'POST /v1/admin/auth/login',
   'POST /v1/admin/auth/logout',

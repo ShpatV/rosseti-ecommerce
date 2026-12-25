@@ -81,6 +81,9 @@ model Product {
   updatedAt   DateTime         @updatedAt
   variants    ProductVariant[]
   images      ProductImage[]
+  views       ProductViewHourly[]
+  coViewsA    ProductCoView[]  @relation("CoViewA")
+  coViewsB    ProductCoView[]  @relation("CoViewB")
 
   // Storefront listing: active products in a category, newest first.
   @@index([status, categoryId, createdAt(sort: Desc)])
@@ -454,6 +457,29 @@ model InfoPage {
   version     Int      @default(1)
   updatedAt   DateTime @updatedAt
   updatedById String?  @db.Uuid
+}
+
+/// Product page views added up per hour (UTC). Totals only: nothing says who viewed.
+model ProductViewHourly {
+  productId String   @db.Uuid
+  hour      DateTime
+  views     Int
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([productId, hour])
+  @@index([hour])
+}
+
+/// How often two products were viewed in the same visit. One row per pair (A < B).
+model ProductCoView {
+  productAId String  @db.Uuid
+  productBId String  @db.Uuid
+  count      Int
+  productA   Product @relation("CoViewA", fields: [productAId], references: [id], onDelete: Cascade)
+  productB   Product @relation("CoViewB", fields: [productBId], references: [id], onDelete: Cascade)
+
+  @@id([productAId, productBId])
+  @@index([productBId])
 }
 
 /// Custom-made ("Me porosi"): garments, fabrics and prices the admin edits. A single row

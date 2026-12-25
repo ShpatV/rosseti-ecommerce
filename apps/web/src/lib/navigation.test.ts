@@ -15,6 +15,7 @@ describe('navigation', () => {
       '/admin/promotions',
       '/admin/loyalty',
       '/admin/analytics',
+      '/admin/interest',
       '/admin/settings',
     ]);
   });

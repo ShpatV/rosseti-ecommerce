@@ -1,5 +1,6 @@
 import { NotFoundError } from '../../lib/errors.js';
 import type { CatalogRepository } from './catalog.repository.js';
+import { mixCategories } from './recommendations.js';
 import {
   lowStockOf,
   sortSizes,
@@ -55,6 +56,7 @@ function toCard(p: CardRow) {
 }
 
 const RELATED_COUNT = 4;
+const PICKED_COUNT = 8;
 
 /**
  * Business rules for browsing: only ACTIVE products, never reveal exact stock
@@ -139,27 +141,28 @@ export class CatalogService {
     };
   }
 
-  /** "You may also like": same category newest first, topped up with other new arrivals. */
+  /** "You may also like": the products closest to this one, same category first. */
   async related(slug: string) {
     const p = await this.repo.findActiveBySlug(slug);
     if (!p) throw new NotFoundError('Product not found');
-    const newest = [{ createdAt: 'desc' as const }, { id: 'asc' as const }];
-    const same = p.categoryId
-      ? await this.repo.cards(
-          { categoryId: p.categoryId, id: { not: p.id } },
-          RELATED_COUNT,
-          newest,
-        )
-      : [];
-    const others =
-      same.length < RELATED_COUNT
-        ? await this.repo.cards(
-            { id: { notIn: [p.id, ...same.map((s) => s.id)] } },
-            RELATED_COUNT - same.length,
-            newest,
-          )
-        : [];
-    return [...same, ...others].map(toCard);
+    const ranked = await this.repo.rankSimilar([slug], RELATED_COUNT);
+    return this.cardsById(ranked.slice(0, RELATED_COUNT).map((r) => r.id));
+  }
+
+  /** "Picked for you": ranked by what the shopper opened last (newest first). */
+  async recommend(recent: string[]) {
+    const ranked = await this.repo.rankSimilar(recent, PICKED_COUNT);
+    return this.cardsById(mixCategories(ranked, PICKED_COUNT));
+  }
+
+  private async cardsById(ids: string[]) {
+    if (!ids.length) return [];
+    const rows = await this.repo.cards({ id: { in: ids } }, ids.length);
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    return ids.flatMap((id) => {
+      const row = byId.get(id);
+      return row ? [toCard(row)] : [];
+    });
   }
 
   /** Live cards for slugs kept in the browser (wishlist, recently viewed), in that order. */

@@ -10,6 +10,8 @@ import { AddToBag } from '@/components/product/AddToBag';
 import { ProductGallery } from '@/components/product/ProductGallery';
 import { ProductDetails } from '@/components/product/ProductDetails';
 import { ProductCard } from '@/components/product/ProductCard';
+import { PickedForYou } from '@/components/product/PickedForYou';
+import { ProductViewBeacon } from '@/components/product/ProductViewBeacon';
 import { RecentlyViewed } from '@/components/product/SavedProducts';
 import { WishlistButton } from '@/components/product/WishlistButton';
 import { StickyBuyBar } from '@/components/product/StickyBuyBar';
@@ -131,6 +133,8 @@ export default async function ProductPage({ params }: { params: Params }) {
           </ul>
         </section>
       )}
+      <PickedForYou current={p.slug} exclude={related.map((r) => r.slug)} />
+      <ProductViewBeacon slug={p.slug} />
       <div className="container">
         <RecentlyViewed current={p.slug} />
       </div>

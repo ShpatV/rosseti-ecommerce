@@ -10,6 +10,7 @@ import {
   ChartColumn,
   ChevronRight,
   ExternalLink,
+  Eye,
   FileText,
   FolderTree,
   LayoutDashboard,
@@ -41,6 +42,7 @@ export const useStaff = () => useContext(StaffContext);
 const ICONS: Record<string, LucideIcon> = {
   '/admin': LayoutDashboard,
   '/admin/analytics': ChartColumn,
+  '/admin/interest': Eye,
   '/admin/products': Package,
   '/admin/categories': FolderTree,
   '/admin/inventory': Boxes,

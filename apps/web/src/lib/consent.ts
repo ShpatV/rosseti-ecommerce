@@ -1,12 +1,12 @@
 /**
  * Cookie consent (GDPR / ePrivacy). Strictly necessary storage (bag, sign-in,
- * language) needs no consent; analytics and marketing stay off until the
- * shopper opts in. The choice lives in a first-party cookie so the server can
+ * language) needs no consent; analytics and marketing (which includes the
+ * viewing history behind "Picked for you") stay off until the shopper opts in. The choice lives in a first-party cookie so the server can
  * read it too, and expires after 180 days so we ask again.
  */
 export const CONSENT_COOKIE = 'rks_consent';
 /** Bump when the categories change, so everyone is asked again. */
-export const CONSENT_VERSION = 1;
+export const CONSENT_VERSION = 2;
 export const CONSENT_MAX_AGE = 60 * 60 * 24 * 180;
 /** Fired on window when the choice changes, and to reopen the banner. */
 export const CONSENT_EVENT = 'rks:consent';

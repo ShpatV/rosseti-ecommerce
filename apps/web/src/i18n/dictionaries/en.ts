@@ -117,6 +117,7 @@ export const en = {
     savedToast: 'Saved',
     youMayAlsoLike: 'You may also like',
     recentlyViewed: 'Recently viewed',
+    pickedForYou: 'Picked for you',
     notifyMe: 'Email me when it’s back',
     notifyIntro:
       'Size {size} is sold out. Leave your email and we will tell you once when it is back.',
@@ -329,7 +330,7 @@ export const en = {
   },
   consent: {
     title: 'Cookies at Rosseti',
-    text: 'We use strictly necessary cookies to keep your bag, sign-in and language. With your permission we would also like to measure visits and show relevant offers.',
+    text: 'We use strictly necessary cookies to keep your bag, sign-in and language. With your permission we would also like to measure visits, and remember what you view to suggest products you may like.',
     acceptAll: 'Accept all',
     rejectAll: 'Reject optional',
     choose: 'Choose',
@@ -338,8 +339,9 @@ export const en = {
     necessaryHint: 'Bag, sign-in, language and security. Always on.',
     analytics: 'Analytics',
     analyticsHint: 'Anonymous visit statistics that help us improve the shop.',
-    marketing: 'Marketing',
-    marketingHint: 'Offers and ads that match your interests.',
+    marketing: 'Personal suggestions',
+    marketingHint:
+      'Remembers the products you view on this device to suggest similar ones, and shows offers that match your interests.',
     policy: 'Privacy & cookie policy',
     settings: 'Cookie settings',
   },

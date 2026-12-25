@@ -303,6 +303,24 @@ export interface SalesReportData {
   byCity: { city: string; orders: number; revenueCents: number }[];
 }
 
+/** One heatmap row: views per period, in the order of `periods`. */
+export interface InterestRow {
+  id: string | null;
+  name: string;
+  views: number[];
+  total: number;
+}
+
+export interface InterestData {
+  periods: DateRange[];
+  totalViews: number;
+  previousViews: number;
+  products: InterestRow[];
+  categories: InterestRow[];
+  /** Seven weekdays from Monday, each with 24 hours (Kosovo time). */
+  hours: number[][];
+}
+
 export interface Operations {
   toShip: number;
   shipped: number;
@@ -676,6 +694,10 @@ export const adminApi = {
 
   salesReport: (r: DateRange) =>
     api<SalesReportData>(`/v1/admin/reports/sales?${new URLSearchParams({ ...r })}`, {
+      cache: 'no-store',
+    }),
+  interestReport: (r: DateRange) =>
+    api<InterestData>(`/v1/admin/reports/interest?${new URLSearchParams({ ...r })}`, {
       cache: 'no-store',
     }),
   operations: () => api<Operations>('/v1/admin/reports/operations', { cache: 'no-store' }),

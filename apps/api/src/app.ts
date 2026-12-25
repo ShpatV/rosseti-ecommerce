@@ -59,6 +59,8 @@ import { adminCustomersRoutes } from './modules/admin/admin-customers.routes.js'
 import { PromotionsRepository } from './modules/promotions/promotions.repository.js';
 import { PromotionsService } from './modules/promotions/promotions.service.js';
 import { adminPromotionRoutes } from './modules/promotions/promotions.routes.js';
+import { InterestRepository } from './modules/interest/interest.repository.js';
+import { FLUSH_EVERY_MS, InterestService } from './modules/interest/interest.service.js';
 import { ReportsRepository } from './modules/reports/reports.repository.js';
 import { ReportsService } from './modules/reports/reports.service.js';
 import { adminReportRoutes } from './modules/reports/reports.routes.js';
@@ -197,8 +199,17 @@ export async function buildApp({
   const customMadeRepo = new CustomMadeRepository(prisma);
   const customMade = new CustomMadeService(prisma, customMadeRepo, new AuditRepository(), jobs);
 
+  const interest = new InterestService(prisma, new InterestRepository());
+  const saveViews = () =>
+    interest.flush().catch((err: unknown) => app.log.error({ err }, 'saving product views failed'));
+  const viewTimer = setInterval(saveViews, FLUSH_EVERY_MS).unref();
+  app.addHook('onClose', async () => {
+    clearInterval(viewTimer);
+    await saveViews();
+  });
+
   await app.register(healthRoutes(prisma));
-  await app.register(telemetryRoutes({ rateLimitMax: 60 }), { prefix: '/v1' });
+  await app.register(telemetryRoutes(interest, { rateLimitMax: 60 }), { prefix: '/v1' });
   await app.register(catalogRoutes(catalog), { prefix: '/v1' });
   await app.register(stockAlertRoutes(stockAlerts, { rateLimitMax: config.LOGIN_RATE_LIMIT_MAX }), {
     prefix: '/v1',
@@ -283,7 +294,11 @@ export async function buildApp({
   if (storage instanceof LocalMediaStorage) await app.register(localMediaRoutes(storage));
   await app.register(adminPromotionRoutes(promotions, requireStaff), { prefix: '/v1/admin' });
   await app.register(
-    adminReportRoutes(new ReportsService(prisma, new ReportsRepository(), settings), requireStaff),
+    adminReportRoutes(
+      new ReportsService(prisma, new ReportsRepository(), settings),
+      interest,
+      requireStaff,
+    ),
     { prefix: '/v1/admin' },
   );
   const googleEnabled = Boolean(config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET);
