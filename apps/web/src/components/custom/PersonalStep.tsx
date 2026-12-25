@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { Collapse, Ease, Presence } from '@/components/ui/Presence';
 import { format } from '@/i18n/dictionaries';
 import { garmentOf, MAX_PHOTOS } from '@/lib/custom-made';
 import {
@@ -17,6 +18,14 @@ import { viewOfPlace, type PreviewView } from './GarmentPreview';
 import { Choices, Confirm, Field, useErrorText } from './fields';
 import type { StepProps } from './steps';
 import styles from './CustomBuilder.module.css';
+
+/** The same file twice in the list is still two entries. */
+const keys = new WeakMap<File, string>();
+let picked = 0;
+function keyOf(file: File) {
+  if (!keys.has(file)) keys.set(file, `file-${++picked}`);
+  return keys.get(file)!;
+}
 
 /** Initials, logo and inspiration photos. */
 export function PersonalStep({
@@ -76,12 +85,15 @@ export function PersonalStep({
     input.value = '';
   }
 
-  const alert = (at: 'logo' | 'photo') =>
-    problem?.at === at && (
-      <p role="alert" className={styles.error}>
-        {problem.text}
-      </p>
-    );
+  const alert = (at: 'logo' | 'photo') => (
+    <Collapse>
+      {problem?.at === at && (
+        <p role="alert" className={styles.error}>
+          {problem.text}
+        </p>
+      )}
+    </Collapse>
+  );
   const price = (cents: number) =>
     garment.baseCents === null || !cents
       ? ''
@@ -108,23 +120,25 @@ export function PersonalStep({
         <p className={styles.hint} id="custom-logo-hint">
           {`${c.logoHint}${price(options.logoCents)}`}
         </p>
-        {lostLogo && !logo && <p className={styles.notice}>{c.filesAgain}</p>}
-        {logo && (
-          <div className={styles.file}>
-            {logo.src && (
-              <img
-                src={logo.src}
-                alt=""
-                className={styles.thumb}
-                onLoad={(e) => isSmallLogo(logo.file, e.currentTarget) && setSmallLogo(logo.file)}
-              />
-            )}
-            <span>{logo.file.name}</span>
-            <button type="button" onClick={() => setLogo(null)}>
-              {c.remove}
-            </button>
-          </div>
-        )}
+        <Collapse>{lostLogo && !logo && <p className={styles.notice}>{c.filesAgain}</p>}</Collapse>
+        <Collapse>
+          {logo && (
+            <div className={styles.file}>
+              {logo.src && (
+                <img
+                  src={logo.src}
+                  alt=""
+                  className={styles.thumb}
+                  onLoad={(e) => isSmallLogo(logo.file, e.currentTarget) && setSmallLogo(logo.file)}
+                />
+              )}
+              <span>{logo.file.name}</span>
+              <button type="button" onClick={() => setLogo(null)}>
+                {c.remove}
+              </button>
+            </div>
+          )}
+        </Collapse>
         <label className={styles.upload}>
           <input
             type="file"
@@ -135,46 +149,50 @@ export function PersonalStep({
           {logo ? c.logoReplace : c.logoAdd}
         </label>
         {alert('logo')}
-        {logo && logo.file === smallLogo && <p className={styles.notice}>{c.logoSmall}</p>}
-        {logo && !logo.src && <p className={styles.hint}>{c.logoNoPreview}</p>}
+        <Collapse>
+          {logo && logo.file === smallLogo && <p className={styles.notice}>{c.logoSmall}</p>}
+        </Collapse>
+        <Collapse>{logo && !logo.src && <p className={styles.hint}>{c.logoNoPreview}</p>}</Collapse>
       </div>
 
-      {logo && (
-        <>
-          {garment.key !== 'OTHER' && (
+      <Collapse className={styles.stack}>
+        {logo && (
+          <>
+            {garment.key !== 'OTHER' && (
+              <Choices
+                name="logoPlace"
+                legend={c.logoPlace}
+                value={draft.logoPlace}
+                options={garment.logoPlaces.map((key) => ({ key, label: c.places[key] }))}
+                onChange={(logoPlace) => {
+                  update({ logoPlace });
+                  setView(viewOfPlace(logoPlace));
+                }}
+              />
+            )}
             <Choices
-              name="logoPlace"
-              legend={c.logoPlace}
-              value={draft.logoPlace}
-              options={garment.logoPlaces.map((key) => ({ key, label: c.places[key] }))}
-              onChange={(logoPlace) => {
-                update({ logoPlace });
-                setView(viewOfPlace(logoPlace));
+              name="logoSize"
+              legend={c.logoSize}
+              value={draft.logoSize}
+              options={(['small', 'medium', 'large'] as const).map((key) => ({
+                key,
+                label: c.sizes[key],
+              }))}
+              onChange={(logoSize) => {
+                update({ logoSize });
+                setView(viewOfPlace(draft.logoPlace));
               }}
             />
-          )}
-          <Choices
-            name="logoSize"
-            legend={c.logoSize}
-            value={draft.logoSize}
-            options={(['small', 'medium', 'large'] as const).map((key) => ({
-              key,
-              label: c.sizes[key],
-            }))}
-            onChange={(logoSize) => {
-              update({ logoSize });
-              setView(viewOfPlace(draft.logoPlace));
-            }}
-          />
-          <Confirm
-            id="custom-rights"
-            label={c.logoRights}
-            checked={draft.logoRights}
-            error={errorText(errors.logoRights)}
-            onChange={(logoRights) => update({ logoRights }, 'logoRights')}
-          />
-        </>
-      )}
+            <Confirm
+              id="custom-rights"
+              label={c.logoRights}
+              checked={draft.logoRights}
+              error={errorText(errors.logoRights)}
+              onChange={(logoRights) => update({ logoRights }, 'logoRights')}
+            />
+          </>
+        )}
+      </Collapse>
 
       <div className={styles.group}>
         <p className={styles.legend} id="custom-photos">
@@ -183,34 +201,40 @@ export function PersonalStep({
         <p className={styles.hint} id="custom-photos-hint">
           {c.photosHint}
         </p>
-        {photos.length > 0 && (
-          <ul aria-labelledby="custom-photos" className={styles.files}>
-            {photos.map((p, i) => (
-              <li key={`${p.name}-${i}`} className={styles.file}>
-                <span>{p.name}</span>
-                <button
-                  type="button"
-                  aria-label={format(c.removeFile, { name: p.name })}
-                  onClick={() => setPhotos(photos.filter((_, n) => n !== i))}
-                >
-                  {c.remove}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {photos.length < MAX_PHOTOS && (
-          <label className={styles.upload}>
-            <input
-              type="file"
-              accept={PHOTO_ACCEPT}
-              multiple
-              aria-describedby="custom-photos-hint"
-              onChange={(e) => pickPhotos(e.currentTarget)}
-            />
-            {c.photosAdd}
-          </label>
-        )}
+        <Collapse>
+          {photos.length > 0 && (
+            <ul aria-labelledby="custom-photos" className={styles.files}>
+              <Presence>
+                {photos.map((p, i) => (
+                  <Ease key={keyOf(p)} as="li" className={styles.file}>
+                    <span>{p.name}</span>
+                    <button
+                      type="button"
+                      aria-label={format(c.removeFile, { name: p.name })}
+                      onClick={() => setPhotos(photos.filter((_, n) => n !== i))}
+                    >
+                      {c.remove}
+                    </button>
+                  </Ease>
+                ))}
+              </Presence>
+            </ul>
+          )}
+        </Collapse>
+        <Collapse>
+          {photos.length < MAX_PHOTOS && (
+            <label className={styles.upload}>
+              <input
+                type="file"
+                accept={PHOTO_ACCEPT}
+                multiple
+                aria-describedby="custom-photos-hint"
+                onChange={(e) => pickPhotos(e.currentTarget)}
+              />
+              {c.photosAdd}
+            </label>
+          )}
+        </Collapse>
         {alert('photo')}
       </div>
     </>

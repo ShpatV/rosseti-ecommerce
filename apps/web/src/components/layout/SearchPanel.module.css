@@ -129,7 +129,7 @@
 .thumb {
   position: relative;
   width: 52px;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: var(--ratio-category);
   overflow: hidden;
   border-radius: var(--radius);
   background: var(--color-surface-muted);

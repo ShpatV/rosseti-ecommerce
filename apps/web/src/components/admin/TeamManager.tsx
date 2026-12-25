@@ -5,6 +5,10 @@ import { adminKeys, adminQueryClient, useAdminQuery } from '@/lib/admin-query';
 import { ApiError } from '@/lib/api';
 import { adminApi, type TeamMember } from '@/lib/admin-api';
 import { formatDateTime } from '@/lib/admin-orders';
+import { AdminForm } from './AdminForm';
+import { Collapse } from './Collapse';
+import { FormFooter, Message } from './Message';
+import feedback from './Feedback.module.css';
 import styles from './admin.module.css';
 import { TableSkeleton } from './TableSkeleton';
 
@@ -105,7 +109,7 @@ export function TeamManager({ currentId }: { currentId?: string }) {
   }
 
   return (
-    <>
+    <div className={styles.appear}>
       <section className={styles.card}>
         <h2>Team</h2>
         <div className={styles.tableWrap}>
@@ -190,44 +194,48 @@ export function TeamManager({ currentId }: { currentId?: string }) {
             </tbody>
           </table>
         </div>
-        {resetFor && (
-          <form className={styles.inlineForm} onSubmit={submitPassword}>
-            <label htmlFor="team-new-password" className={styles.visuallyHidden}>
-              New password for {resetFor.name}
-            </label>
-            <input
-              id="team-new-password"
-              type="password"
-              autoComplete="new-password"
-              placeholder={`New password for ${resetFor.name}`}
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-            />
-            <button type="submit" className={styles.primary} disabled={busy === resetFor.id}>
-              Set password
-            </button>
-            <button
-              type="button"
-              className={styles.secondary}
-              onClick={() => setResetFor(undefined)}
-            >
-              Cancel
-            </button>
-          </form>
-        )}
-        {status && (
-          <p role="status" className={styles.success}>
-            {status}
-          </p>
-        )}
-        {error && (
-          <p role="alert" className={styles.error}>
-            {error}
-          </p>
-        )}
+        <div>
+          <Collapse open={!!resetFor}>
+            {resetFor && (
+              <form className={styles.inlineForm} onSubmit={submitPassword}>
+                <label htmlFor="team-new-password" className={styles.visuallyHidden}>
+                  New password for {resetFor.name}
+                </label>
+                <input
+                  id="team-new-password"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder={`New password for ${resetFor.name}`}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                />
+                <button type="submit" className={styles.primary} disabled={busy === resetFor.id}>
+                  Set password
+                </button>
+                <button
+                  type="button"
+                  className={styles.secondary}
+                  onClick={() => setResetFor(undefined)}
+                >
+                  Cancel
+                </button>
+              </form>
+            )}
+          </Collapse>
+          <Message className={feedback.footerMessage}>{error}</Message>
+          <Message tone="success" className={feedback.footerMessage}>
+            {error ? undefined : status}
+          </Message>
+        </div>
       </section>
 
-      <form className={styles.card} onSubmit={submitAdd} aria-label="Add a team member" noValidate>
+      <AdminForm
+        onEdit={() => setAddError(undefined)}
+        className={styles.card}
+        onSubmit={submitAdd}
+        aria-label="Add a team member"
+        noValidate
+      >
         <h2>Add a team member</h2>
         <div className={styles.grid2}>
           <div className={styles.field}>
@@ -267,20 +275,16 @@ export function TeamManager({ currentId }: { currentId?: string }) {
               type="password"
               autoComplete="new-password"
               value={add.password}
-              onChange={(e) => {
-                setAdd({ ...add, password: e.target.value });
-                setAddError(undefined);
-              }}
+              onChange={(e) => setAdd({ ...add, password: e.target.value })}
             />
           </div>
         </div>
-        <div className={styles.actions}>
+        <FormFooter error={addError}>
           <button type="submit" className={styles.primary} disabled={busy === 'add'}>
             Add
           </button>
-          {addError && <p className={styles.error}>{addError}</p>}
-        </div>
-      </form>
-    </>
+        </FormFooter>
+      </AdminForm>
+    </div>
   );
 }

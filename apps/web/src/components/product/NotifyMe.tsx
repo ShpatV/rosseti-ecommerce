@@ -2,6 +2,8 @@
 
 import { useId, useState } from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { focusField } from '@/components/ui/motion';
+import { Collapse } from '@/components/ui/Presence';
 import { format } from '@/i18n/dictionaries';
 import { api, ApiError } from '@/lib/api';
 import styles from './VariantPicker.module.css';
@@ -24,6 +26,7 @@ export function NotifyMe({ variantId, size }: { variantId: string; size: string 
     const value = email.trim();
     if (!EMAIL.test(value)) {
       setError(t.account.invalidEmail);
+      focusField(document.getElementById(id));
       return;
     }
     setBusy(true);
@@ -46,48 +49,57 @@ export function NotifyMe({ variantId, size }: { variantId: string; size: string 
     }
   }
 
-  if (done) {
-    return (
-      <p role="status" className={styles.notifyDone}>
-        {done}
-      </p>
-    );
-  }
-
   return (
-    <form className={styles.notify} onSubmit={submit} noValidate>
-      <p className={styles.notifyIntro}>{format(t.product.notifyIntro, { size })}</p>
-      <label htmlFor={id} className="visually-hidden">
-        {t.product.yourEmail}
-      </label>
-      <input
-        id={id}
-        type="email"
-        autoComplete="email"
-        inputMode="email"
-        maxLength={254}
-        placeholder={t.product.yourEmail}
-        value={email}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-        onChange={(e) => {
-          setEmail(e.target.value);
-          setError(undefined);
-        }}
-      />
-      {error && (
-        <p id={`${id}-error`} className={styles.notifyError}>
-          {error}
-        </p>
-      )}
-      {failure && (
-        <p role="alert" className={styles.notifyError}>
-          {failure}
-        </p>
-      )}
-      <button type="submit" className={styles.add} disabled={busy}>
-        {t.product.notifyMe}
-      </button>
-    </form>
+    <>
+      <Collapse>
+        {done && (
+          <p role="status" className={styles.notifyDone}>
+            {done}
+          </p>
+        )}
+      </Collapse>
+      <Collapse>
+        {!done && (
+          <form className={styles.notify} onSubmit={submit} noValidate>
+            <p className={styles.notifyIntro}>{format(t.product.notifyIntro, { size })}</p>
+            <label htmlFor={id} className="visually-hidden">
+              {t.product.yourEmail}
+            </label>
+            <input
+              id={id}
+              type="email"
+              autoComplete="email"
+              inputMode="email"
+              maxLength={254}
+              placeholder={t.product.yourEmail}
+              value={email}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? `${id}-error` : undefined}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setError(undefined);
+              }}
+            />
+            <Collapse>
+              {error && (
+                <p id={`${id}-error`} className={styles.notifyError}>
+                  {error}
+                </p>
+              )}
+            </Collapse>
+            <Collapse>
+              {failure && (
+                <p role="alert" className={styles.notifyError}>
+                  {failure}
+                </p>
+              )}
+            </Collapse>
+            <button type="submit" className={styles.add} disabled={busy}>
+              {t.product.notifyMe}
+            </button>
+          </form>
+        )}
+      </Collapse>
+    </>
   );
 }

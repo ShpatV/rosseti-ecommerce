@@ -6,6 +6,7 @@ import { formatPrice } from '@/lib/money';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { format } from '@/i18n/dictionaries';
 import { ColorSwatch } from '@/components/ui/ColorSwatch';
+import { Collapse } from '@/components/ui/Presence';
 import { NotifyMe } from './NotifyMe';
 import styles from './VariantPicker.module.css';
 
@@ -39,9 +40,11 @@ export function VariantPicker({
   return (
     <div className={styles.picker}>
       {/* Only when this variant's price differs from the headline price. */}
-      {selected && selected.priceCents !== basePriceCents && (
-        <p className={styles.price}>{formatPrice(selected.priceCents)}</p>
-      )}
+      <Collapse>
+        {selected && selected.priceCents !== basePriceCents && (
+          <p className={styles.price}>{formatPrice(selected.priceCents)}</p>
+        )}
+      </Collapse>
 
       <fieldset className={styles.group}>
         <legend className="eyebrow">
@@ -99,21 +102,26 @@ export function VariantPicker({
       </fieldset>
 
       <p className={styles.hint} aria-live="polite">
-        {selected?.lowStock ? t.product.fewLeft : ''}
+        {selected?.lowStock && <span className="fade-in">{t.product.fewLeft}</span>}
       </p>
 
-      {selected && !selected.available ? (
-        <NotifyMe key={selected.id} variantId={selected.id} size={selected.size} />
-      ) : (
-        <button
-          type="button"
-          className={styles.add}
-          disabled={!selected}
-          onClick={() => selected && onAdd(selected)}
-        >
-          {selected ? t.product.addToBag : t.product.selectSize}
-        </button>
-      )}
+      <Collapse>
+        {selected && !selected.available && (
+          <NotifyMe key={selected.id} variantId={selected.id} size={selected.size} />
+        )}
+      </Collapse>
+      <Collapse>
+        {(!selected || selected.available) && (
+          <button
+            type="button"
+            className={styles.add}
+            disabled={!selected}
+            onClick={() => selected && onAdd(selected)}
+          >
+            {selected ? t.product.addToBag : t.product.selectSize}
+          </button>
+        )}
+      </Collapse>
     </div>
   );
 }

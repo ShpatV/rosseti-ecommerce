@@ -468,9 +468,14 @@ export interface AdminCustomer extends Omit<AdminCustomerSummary, 'lastOrderAt'>
 export const UPLOAD_HEADER = 'x-rks-upload';
 
 /** Uploads one product photo. The API checks, cleans and resizes it. */
-export async function uploadProductImage(
-  file: File,
-): Promise<{ url: string; width: number; height: number }> {
+export async function uploadProductImage(file: File): Promise<{
+  url: string;
+  width: number;
+  height: number;
+  /** File size before and after compression. */
+  originalBytes?: number;
+  bytes?: number;
+}> {
   const form = new FormData();
   form.append('file', file);
   const res = await fetch(apiUrl('/v1/admin/uploads/images'), {

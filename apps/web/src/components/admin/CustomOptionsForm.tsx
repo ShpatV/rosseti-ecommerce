@@ -11,6 +11,10 @@ import type { Garment, Pattern } from '@/lib/custom-made';
 import { useStaff } from './AdminShell';
 import { CustomLooksEditor, type LookRow } from './CustomLooksEditor';
 import { DetailSkeleton } from './TableSkeleton';
+import { FormFooter } from './Message';
+import { AdminForm } from './AdminForm';
+import { AnimatePresence } from 'motion/react';
+import { CollapseItem } from './Collapse';
 import styles from './admin.module.css';
 import own from './Custom.module.css';
 
@@ -258,7 +262,12 @@ export function CustomOptionsForm() {
   );
 
   return (
-    <form onSubmit={save} aria-label="Custom made options">
+    <AdminForm
+      className={styles.appear}
+      onEdit={() => setError(undefined)}
+      onSubmit={save}
+      aria-label="Custom made options"
+    >
       {version === 0 && (
         <p className={styles.card} role="note">
           These fabrics and prices are samples, and customers already see them. Enter your own and
@@ -358,129 +367,137 @@ export function CustomOptionsForm() {
 
         <section className={styles.card}>
           <h2>Fabrics</h2>
-          {form.fabrics.map((f) => (
-            <fieldset key={f.row} className={own.fabric}>
-              <legend>{f.nameEn || 'New fabric'}</legend>
-              <div className={own.fabricRow}>
-                <label className={styles.field}>
-                  <span>Name (English)</span>
-                  <input
-                    value={f.nameEn}
-                    maxLength={60}
-                    onChange={(e) => setFabric(f.row, { nameEn: e.target.value })}
-                  />
-                </label>
-                <label className={styles.field}>
-                  <span>Name (Albanian)</span>
-                  <input
-                    value={f.nameSq}
-                    maxLength={60}
-                    onChange={(e) => setFabric(f.row, { nameSq: e.target.value })}
-                  />
-                </label>
-                <label className={styles.field}>
-                  <span>Colour</span>
-                  <input
-                    type="color"
-                    value={f.color}
-                    onChange={(e) => setFabric(f.row, { color: e.target.value })}
-                  />
-                </label>
-                <label className={styles.field}>
-                  <span>Pattern</span>
-                  <select
-                    value={f.pattern}
-                    onChange={(e) => setFabric(f.row, { pattern: e.target.value as Pattern })}
-                  >
-                    {Object.entries(PATTERNS).map(([k, label]) => (
-                      <option key={k} value={k}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className={styles.field}>
-                  <span>Extra (€)</span>
-                  <input
-                    inputMode="decimal"
-                    value={f.extraCents}
-                    onChange={(e) => setFabric(f.row, { extraCents: e.target.value })}
-                  />
-                </label>
-                <div className={own.cloth}>
-                  <FabricSwatch color={f.color} pattern={f.pattern} />
-                </div>
-              </div>
-              <div className={own.photoRow}>
-                {f.imageUrl && <img src={f.imageUrl} alt="" className={own.photo} />}
-                <label className={styles.field}>
-                  <span>
-                    {uploading === f.row
-                      ? 'Uploading…'
-                      : f.imageUrl
-                        ? 'Replace the photo'
-                        : 'Close-up photo (customers can zoom in)'}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/avif,image/heic"
-                    aria-label={`Photo of ${f.nameEn || 'new fabric'}`}
-                    disabled={uploading !== undefined}
-                    onChange={(e) => {
-                      void uploadPhoto(f.row, e.target.files?.[0]);
-                      e.target.value = '';
-                    }}
-                  />
-                </label>
-                {f.imageUrl && (
-                  <button
-                    type="button"
-                    className={styles.secondary}
-                    aria-label={`Remove the photo of ${f.nameEn || 'new fabric'}`}
-                    onClick={() => setFabric(f.row, { imageUrl: null })}
-                  >
-                    Remove photo
-                  </button>
-                )}
-              </div>
-              <div className={own.checks}>
-                {GARMENTS.filter((g) => g !== 'OTHER').map((g) => (
-                  <label key={g} className={styles.checkbox}>
-                    <input
-                      type="checkbox"
-                      checked={f.garments.includes(g)}
-                      onChange={(e) =>
-                        setFabric(f.row, {
-                          garments: e.target.checked
-                            ? [...f.garments, g]
-                            : f.garments.filter((x) => x !== g),
-                        })
-                      }
-                    />
-                    <span>{c.garments[g]}</span>
-                  </label>
-                ))}
-              </div>
-              <div className={styles.actions}>
-                <label className={styles.checkbox}>
-                  <input
-                    type="checkbox"
-                    checked={f.enabled}
-                    onChange={(e) => setFabric(f.row, { enabled: e.target.checked })}
-                  />
-                  <span>On offer</span>
-                </label>
-                <button
-                  type="button"
-                  className={styles.secondary}
-                  aria-label={`Remove ${f.nameEn || 'new fabric'}`}
-                  onClick={() => change({ fabrics: form.fabrics.filter((x) => x.row !== f.row) })}
-                >
-                  Remove
-                </button>
-              </div>
-            </fieldset>
-          ))}
+          <div>
+            <AnimatePresence initial={false}>
+              {form.fabrics.map((f) => (
+                <CollapseItem as="div" key={f.row}>
+                  <fieldset className={own.fabric}>
+                    <legend>{f.nameEn || 'New fabric'}</legend>
+                    <div className={own.fabricRow}>
+                      <label className={styles.field}>
+                        <span>Name (English)</span>
+                        <input
+                          value={f.nameEn}
+                          maxLength={60}
+                          onChange={(e) => setFabric(f.row, { nameEn: e.target.value })}
+                        />
+                      </label>
+                      <label className={styles.field}>
+                        <span>Name (Albanian)</span>
+                        <input
+                          value={f.nameSq}
+                          maxLength={60}
+                          onChange={(e) => setFabric(f.row, { nameSq: e.target.value })}
+                        />
+                      </label>
+                      <label className={styles.field}>
+                        <span>Colour</span>
+                        <input
+                          type="color"
+                          value={f.color}
+                          onChange={(e) => setFabric(f.row, { color: e.target.value })}
+                        />
+                      </label>
+                      <label className={styles.field}>
+                        <span>Pattern</span>
+                        <select
+                          value={f.pattern}
+                          onChange={(e) => setFabric(f.row, { pattern: e.target.value as Pattern })}
+                        >
+                          {Object.entries(PATTERNS).map(([k, label]) => (
+                            <option key={k} value={k}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className={styles.field}>
+                        <span>Extra (€)</span>
+                        <input
+                          inputMode="decimal"
+                          value={f.extraCents}
+                          onChange={(e) => setFabric(f.row, { extraCents: e.target.value })}
+                        />
+                      </label>
+                      <div className={own.cloth}>
+                        <FabricSwatch color={f.color} pattern={f.pattern} />
+                      </div>
+                    </div>
+                    <div className={own.photoRow}>
+                      {f.imageUrl && <img src={f.imageUrl} alt="" className={own.photo} />}
+                      <label className={styles.field}>
+                        <span>
+                          {uploading === f.row
+                            ? 'Uploading…'
+                            : f.imageUrl
+                              ? 'Replace the photo'
+                              : 'Close-up photo (customers can zoom in)'}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,image/avif,image/heic"
+                          aria-label={`Photo of ${f.nameEn || 'new fabric'}`}
+                          disabled={uploading !== undefined}
+                          onChange={(e) => {
+                            void uploadPhoto(f.row, e.target.files?.[0]);
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                      {f.imageUrl && (
+                        <button
+                          type="button"
+                          className={styles.secondary}
+                          aria-label={`Remove the photo of ${f.nameEn || 'new fabric'}`}
+                          onClick={() => setFabric(f.row, { imageUrl: null })}
+                        >
+                          Remove photo
+                        </button>
+                      )}
+                    </div>
+                    <div className={own.checks}>
+                      {GARMENTS.filter((g) => g !== 'OTHER').map((g) => (
+                        <label key={g} className={styles.checkbox}>
+                          <input
+                            type="checkbox"
+                            checked={f.garments.includes(g)}
+                            onChange={(e) =>
+                              setFabric(f.row, {
+                                garments: e.target.checked
+                                  ? [...f.garments, g]
+                                  : f.garments.filter((x) => x !== g),
+                              })
+                            }
+                          />
+                          <span>{c.garments[g]}</span>
+                        </label>
+                      ))}
+                    </div>
+                    <div className={styles.actions}>
+                      <label className={styles.checkbox}>
+                        <input
+                          type="checkbox"
+                          checked={f.enabled}
+                          onChange={(e) => setFabric(f.row, { enabled: e.target.checked })}
+                        />
+                        <span>On offer</span>
+                      </label>
+                      <button
+                        type="button"
+                        className={styles.secondary}
+                        aria-label={`Remove ${f.nameEn || 'new fabric'}`}
+                        onClick={() =>
+                          change({ fabrics: form.fabrics.filter((x) => x.row !== f.row) })
+                        }
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </fieldset>
+                </CollapseItem>
+              ))}
+            </AnimatePresence>
+          </div>
           <div className={styles.actions}>
             <button
               type="button"
@@ -542,7 +559,10 @@ export function CustomOptionsForm() {
           </div>
         </section>
       </fieldset>
-      <div className={styles.actions}>
+      <FormFooter
+        error={error}
+        success={saved && 'Saved. The shop shows the change within a minute.'}
+      >
         <button
           type="submit"
           className={styles.primary}
@@ -553,17 +573,7 @@ export function CustomOptionsForm() {
         {staff && staff.role !== 'ADMIN' && (
           <p className={styles.muted}>Only admins can change these.</p>
         )}
-        {saved && (
-          <p role="status" className={styles.success}>
-            Saved. The shop shows the change within a minute.
-          </p>
-        )}
-        {error && (
-          <p role="alert" className={styles.error}>
-            {error}
-          </p>
-        )}
-      </div>
-    </form>
+      </FormFooter>
+    </AdminForm>
   );
 }

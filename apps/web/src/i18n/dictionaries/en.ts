@@ -22,6 +22,8 @@ export const en = {
     shopAll: 'Shop all',
     allProducts: 'All products',
     viewAll: 'View all',
+    previousProducts: 'Previous products',
+    nextProducts: 'Next products',
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
     language: 'Language',
@@ -274,6 +276,7 @@ export const en = {
   track: {
     title: 'Track your order',
     intro: 'Enter your order number and the phone or email you used at checkout.',
+    contactInvalid: 'Enter the phone or email from your order.',
     orderNumber: 'Order number',
     orderNumberHint: 'From your confirmation, for example RKS-10001',
     contact: 'Phone or email',

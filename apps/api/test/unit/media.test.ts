@@ -32,6 +32,24 @@ describe('processImage', () => {
     expect(small).toMatchObject({ width: 300, height: 400 });
   });
 
+  it('compresses a detailed photo to a small part of its size', async () => {
+    // Noise over a gradient: harder to compress than any real photo of clothes.
+    const photo = await sharp({
+      create: {
+        width: 900,
+        height: 1200,
+        channels: 3,
+        background: '#8a6642',
+        noise: { type: 'gaussian', mean: 128, sigma: 12 },
+      },
+    })
+      .png()
+      .toBuffer();
+    const out = await processImage(photo);
+    expect(out.buffer.length).toBeLessThan(photo.length / 4);
+    expect(out).toMatchObject({ width: 900, height: 1200 });
+  });
+
   it('accepts PNG and WebP', async () => {
     const png = await sharp({
       create: { width: 40, height: 40, channels: 4, background: '#fff' },

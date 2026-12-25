@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { Collapse } from '@/components/ui/Presence';
 import { format } from '@/i18n/dictionaries';
 import { ApiError } from '@/lib/api';
 import { accountApi, type CustomerProfile } from '@/lib/account';
@@ -83,7 +84,7 @@ export function AccountOverview() {
   );
 
   return (
-    <div className={styles.overview}>
+    <div className={`${styles.overview} fade-in`}>
       <section>
         <p className={styles.hint}>{format(t.account.hello, { name: profile.name })}</p>
         <h2 className={styles.heading}>{t.account.orders}</h2>
@@ -117,9 +118,15 @@ export function AccountOverview() {
           <button type="submit" className="btn btn-dark" disabled={state === 'saving'}>
             {t.account.save}
           </button>
-          <p role="status" className={state === 'error' ? styles.error : styles.hint}>
-            {state === 'saved' ? t.account.saved : state === 'error' ? t.account.failed : ''}
-          </p>
+          <div role="status">
+            <Collapse>
+              {(state === 'saved' || state === 'error') && (
+                <p className={state === 'error' ? styles.error : styles.hint}>
+                  {state === 'saved' ? t.account.saved : t.account.failed}
+                </p>
+              )}
+            </Collapse>
+          </div>
         </form>
         <button type="button" className={styles.signOut} onClick={signOut}>
           {t.account.signOut}

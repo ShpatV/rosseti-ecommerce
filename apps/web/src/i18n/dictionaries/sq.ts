@@ -24,6 +24,8 @@ export const sq: Dictionary = {
     shopAll: 'Të gjitha',
     allProducts: 'Të gjitha produktet',
     viewAll: 'Shiko të gjitha',
+    previousProducts: 'Produktet e mëparshme',
+    nextProducts: 'Produktet e tjera',
     openMenu: 'Hap menunë',
     closeMenu: 'Mbyll menunë',
     language: 'Gjuha',
@@ -277,6 +279,7 @@ export const sq: Dictionary = {
   track: {
     title: 'Gjurmo porosinë',
     intro: 'Shkruani numrin e porosisë dhe telefonin ose email-in që keni dhënë në porosi.',
+    contactInvalid: 'Shkruani telefonin ose email-in e porosisë.',
     orderNumber: 'Numri i porosisë',
     orderNumberHint: 'Nga konfirmimi, p.sh. RKS-10001',
     contact: 'Telefoni ose email-i',

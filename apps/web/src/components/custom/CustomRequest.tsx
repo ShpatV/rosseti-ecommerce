@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { Collapse } from '@/components/ui/Presence';
 import { format } from '@/i18n/dictionaries';
 import { formatOrderDate } from '@/lib/account';
 import { ApiError } from '@/lib/api';
@@ -82,10 +83,14 @@ export function CustomRequest({ accessKey }: { accessKey: string }) {
     }
   }
 
-  const alert = failure && (
-    <p role="alert" className={builder.alert}>
-      {failure}
-    </p>
+  const alert = (
+    <Collapse>
+      {failure && (
+        <p role="alert" className={builder.alert}>
+          {failure}
+        </p>
+      )}
+    </Collapse>
   );
   if (!request) return <div className={styles.loading}>{alert}</div>;
 
@@ -95,7 +100,7 @@ export function CustomRequest({ accessKey }: { accessKey: string }) {
     design.fabric && (locale === 'sq' ? design.fabric.nameSq : design.fabric.nameEn);
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} rise-in`}>
       <div className={track.head}>
         {isNew && request.status === 'NEW' && (
           <div className={styles.thanks}>
@@ -132,7 +137,9 @@ export function CustomRequest({ accessKey }: { accessKey: string }) {
       <div className={styles.grid}>
         <div className={styles.main}>
           <p className={styles.status} role="status">
-            {r.status[request.status]}
+            <span key={request.status} className="fade-in">
+              {r.status[request.status]}
+            </span>
           </p>
           {request.shopMessage && (
             <blockquote className={builder.notice}>
@@ -164,60 +171,66 @@ export function CustomRequest({ accessKey }: { accessKey: string }) {
               </div>
             )}
           </dl>
-          {request.status === 'ACCEPTED' && !!request.depositCents && (
-            <p className={builder.hint}>{r.depositHow}</p>
-          )}
+          <Collapse>
+            {request.status === 'ACCEPTED' && !!request.depositCents && (
+              <p className={builder.hint}>{r.depositHow}</p>
+            )}
+          </Collapse>
           {alert}
-          {request.status === 'PRICED' && request.priceCents !== null && change === null && (
-            <div className={track.actions}>
-              <button
-                type="button"
-                className="btn btn-dark"
-                disabled={busy}
-                onClick={() => act(() => acceptPrice(accessKey, request.priceCents!))}
-              >
-                {format(r.accept, { price: formatPrice(request.priceCents) })}
-              </button>
-              <button
-                type="button"
-                className="btn btn-outline"
-                disabled={busy}
-                onClick={() => setChange('')}
-              >
-                {r.askChange}
-              </button>
-            </div>
-          )}
-          {request.status === 'PRICED' && change !== null && (
-            <form
-              className={styles.change}
-              noValidate
-              onSubmit={(e) => {
-                e.preventDefault();
-                const message = change.trim();
-                setChangeError(!message);
-                if (message) void act(() => askForChange(accessKey, message));
-              }}
-            >
-              <Field
-                id="custom-change"
-                label={r.changeLabel}
-                multiline
-                maxLength={1000}
-                value={change}
-                error={changeError && !change.trim() ? t.checkout.required : undefined}
-                onValue={setChange}
-              />
+          <Collapse>
+            {request.status === 'PRICED' && request.priceCents !== null && change === null && (
               <div className={track.actions}>
-                <button type="submit" className="btn btn-dark" disabled={busy}>
-                  {r.changeSend}
+                <button
+                  type="button"
+                  className="btn btn-dark"
+                  disabled={busy}
+                  onClick={() => act(() => acceptPrice(accessKey, request.priceCents!))}
+                >
+                  {format(r.accept, { price: formatPrice(request.priceCents) })}
                 </button>
-                <button type="button" className={builder.edit} onClick={() => setChange(null)}>
-                  {r.cancel}
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  disabled={busy}
+                  onClick={() => setChange('')}
+                >
+                  {r.askChange}
                 </button>
               </div>
-            </form>
-          )}
+            )}
+          </Collapse>
+          <Collapse>
+            {request.status === 'PRICED' && change !== null && (
+              <form
+                className={styles.change}
+                noValidate
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const message = change.trim();
+                  setChangeError(!message);
+                  if (message) void act(() => askForChange(accessKey, message));
+                }}
+              >
+                <Field
+                  id="custom-change"
+                  label={r.changeLabel}
+                  multiline
+                  maxLength={1000}
+                  value={change}
+                  error={changeError && !change.trim() ? t.checkout.required : undefined}
+                  onValue={setChange}
+                />
+                <div className={track.actions}>
+                  <button type="submit" className="btn btn-dark" disabled={busy}>
+                    {r.changeSend}
+                  </button>
+                  <button type="button" className={builder.edit} onClick={() => setChange(null)}>
+                    {r.cancel}
+                  </button>
+                </div>
+              </form>
+            )}
+          </Collapse>
           <div className={styles.link}>
             <p className={builder.hint}>{r.keepLink}</p>
             <button type="button" className={builder.edit} onClick={copy}>

@@ -5,6 +5,12 @@ import { ApiError, isStaleEdit } from '@/lib/api';
 import { adminApi, type AdminBanner } from '@/lib/admin-api';
 import { IMAGE_SLOTS } from '@/lib/image-slots';
 import { ImageSlotField } from './ImageSlotField';
+import { AdminForm } from './AdminForm';
+import { AnimatePresence } from 'motion/react';
+import { Collapse, CollapseItem } from './Collapse';
+import { ConfirmButton } from './ConfirmButton';
+import { FormFooter, Message } from './Message';
+import { notify } from './Toaster';
 import styles from './admin.module.css';
 import own from './BannerManager.module.css';
 import { adminKeys, adminQueryClient } from '@/lib/admin-query';
@@ -176,6 +182,7 @@ export function BannerManager() {
       }
       setEditing(null);
       setError(undefined);
+      notify(editing === 'new' ? 'Banner added.' : 'Banner saved.');
       await reload();
     } catch (err) {
       if (isStaleEdit(err)) {
@@ -192,19 +199,24 @@ export function BannerManager() {
   async function toggle(b: AdminBanner) {
     try {
       await adminApi.updateBanner(b.id, b.version, { active: !b.active });
-      setError(undefined);
     } catch (err) {
-      setError(
+      notify(
         isStaleEdit(err)
           ? 'Someone else changed this banner a moment ago. The list now shows their change.'
           : 'Could not update the banner.',
+        'error',
       );
     }
     await reload();
   }
 
   async function remove(b: AdminBanner) {
-    await adminApi.deleteBanner(b.id);
+    try {
+      await adminApi.deleteBanner(b.id);
+      notify('Banner deleted.');
+    } catch (err) {
+      notify(err instanceof ApiError ? err.message : 'Could not delete the banner.', 'error');
+    }
     await reload();
   }
 
@@ -229,8 +241,13 @@ export function BannerManager() {
         It appears on its own when it starts and disappears when it ends.
       </p>
 
-      {editing && (
-        <form className={styles.card} aria-label={formTitle} onSubmit={onSubmit}>
+      <Collapse open={!!editing}>
+        <AdminForm
+          onEdit={() => setError(undefined)}
+          className={styles.card}
+          aria-label={formTitle}
+          onSubmit={onSubmit}
+        >
           <h3>{formTitle}</h3>
           <label className={styles.field}>
             <span>Where</span>
@@ -408,70 +425,65 @@ export function BannerManager() {
           </div>
           <p className={styles.muted}>Leave the dates empty to show it until you switch it off.</p>
 
-          {error && (
-            <p role="alert" className={styles.error}>
-              {error}
-            </p>
-          )}
-          <div className={styles.actions}>
+          <FormFooter error={editing && error}>
             <button type="submit" className={styles.primary}>
               {editing === 'new' ? 'Add banner' : 'Save banner'}
             </button>
             <button type="button" className={styles.secondary} onClick={() => setEditing(null)}>
               Cancel
             </button>
-          </div>
-        </form>
-      )}
+          </FormFooter>
+        </AdminForm>
+      </Collapse>
 
-      {!editing && error && (
-        <p role="alert" className={styles.error}>
-          {error}
-        </p>
-      )}
+      <Message className={own.listMessage}>{!editing && error}</Message>
 
       <ul className={own.list}>
-        {banners.map((b) => {
-          const status = bannerStatus(b);
-          return (
-            <li key={b.id} aria-label={b.title} className={own.item}>
-              <div
-                className={own.thumb}
-                style={
-                  b.imageUrl
-                    ? {
-                        backgroundImage: `url("${b.imageUrl.replace(/"/g, '%22')}")`,
-                        backgroundPosition: `${b.focusX ?? 50}% ${b.focusY ?? 50}%`,
-                      }
-                    : undefined
-                }
-                aria-hidden
-              />
-              <div className={own.meta}>
-                <span className={own.where}>{b.placement.toLowerCase()}</span>
-                <strong>{b.title}</strong>
-                {b.titleSq && <span lang="sq">{b.titleSq}</span>}
-                <span className={styles.muted}>
-                  {b.startsAt || b.endsAt
-                    ? `${when(b.startsAt) || 'Now'} → ${when(b.endsAt) || 'no end'}`
-                    : 'No dates'}
-                </span>
-              </div>
-              <span className={`${own.status} ${own[`s${status}`] ?? ''}`}>{status}</span>
-              <div className={own.buttons}>
-                <button type="button" className={styles.secondary} onClick={() => open(b)}>
-                  Edit
-                </button>
-                <button type="button" className={styles.secondary} onClick={() => toggle(b)}>
-                  {b.active ? 'Hide' : 'Show'}
-                </button>
-                <button type="button" className={styles.danger} onClick={() => remove(b)}>
-                  Delete
-                </button>
-              </div>
-            </li>
-          );
-        })}
+        <AnimatePresence initial={false}>
+          {banners.map((b) => {
+            const status = bannerStatus(b);
+            return (
+              <CollapseItem key={b.id} aria-label={b.title}>
+                <div className={own.item}>
+                  <div
+                    className={own.thumb}
+                    style={
+                      b.imageUrl
+                        ? {
+                            backgroundImage: `url("${b.imageUrl.replace(/"/g, '%22')}")`,
+                            backgroundPosition: `${b.focusX ?? 50}% ${b.focusY ?? 50}%`,
+                          }
+                        : undefined
+                    }
+                    aria-hidden
+                  />
+                  <div className={own.meta}>
+                    <span className={own.where}>{b.placement.toLowerCase()}</span>
+                    <strong>{b.title}</strong>
+                    {b.titleSq && <span lang="sq">{b.titleSq}</span>}
+                    <span className={styles.muted}>
+                      {b.startsAt || b.endsAt
+                        ? `${when(b.startsAt) || 'Now'} → ${when(b.endsAt) || 'no end'}`
+                        : 'No dates'}
+                    </span>
+                  </div>
+                  <span className={`${own.status} ${own[`s${status}`] ?? ''}`}>{status}</span>
+                  <div className={own.buttons}>
+                    <button type="button" className={styles.secondary} onClick={() => open(b)}>
+                      Edit
+                    </button>
+                    <button type="button" className={styles.secondary} onClick={() => toggle(b)}>
+                      {b.active ? 'Hide' : 'Show'}
+                    </button>
+                    <ConfirmButton confirm="Yes, delete" onConfirm={() => remove(b)}>
+                      Delete
+                    </ConfirmButton>
+                  </div>
+                </div>
+              </CollapseItem>
+            );
+          })}
+        </AnimatePresence>
         {!banners.length && (
           <li className={styles.muted}>No banners yet: the house photos show.</li>
         )}

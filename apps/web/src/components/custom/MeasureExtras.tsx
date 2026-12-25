@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { Collapse, Ease, Presence } from '@/components/ui/Presence';
+import { SmoothDetails } from '@/components/ui/SmoothDetails';
 import { format, type Dictionary } from '@/i18n/dictionaries';
 import { formatOrderDate } from '@/lib/account';
 import {
@@ -70,30 +72,34 @@ export function VisitPicker({
           update({ visitOn: key === 'later' || key === 'other' ? '' : key }, 'visitOn');
         }}
       />
-      {other && (
-        <Field
-          id="custom-visit"
-          label={c.visitDate}
-          type="date"
-          min={today}
-          max={addDays(today, VISIT_DAYS_AHEAD)}
-          value={draft.visitOn}
-          error={errorText(errors.visitOn)}
-          onValue={(visitOn) => update({ visitOn }, 'visitOn')}
-        />
-      )}
-      {draft.visitOn && (
-        <Choices
-          name="visit-time"
-          legend={c.visitTime}
-          value={draft.visitTime}
-          options={(['morning', 'afternoon'] as const).map((key) => ({
-            key,
-            label: c.visitTimes[key],
-          }))}
-          onChange={(visitTime) => update({ visitTime })}
-        />
-      )}
+      <Collapse>
+        {other && (
+          <Field
+            id="custom-visit"
+            label={c.visitDate}
+            type="date"
+            min={today}
+            max={addDays(today, VISIT_DAYS_AHEAD)}
+            value={draft.visitOn}
+            error={errorText(errors.visitOn)}
+            onValue={(visitOn) => update({ visitOn }, 'visitOn')}
+          />
+        )}
+      </Collapse>
+      <Collapse>
+        {draft.visitOn && (
+          <Choices
+            name="visit-time"
+            legend={c.visitTime}
+            value={draft.visitTime}
+            options={(['morning', 'afternoon'] as const).map((key) => ({
+              key,
+              label: c.visitTimes[key],
+            }))}
+            onChange={(visitTime) => update({ visitTime })}
+          />
+        )}
+      </Collapse>
     </>
   );
 }
@@ -104,85 +110,103 @@ export function TeamList({ draft, errors, update }: Omit<StepProps, 'options'>) 
   const c = t.custom;
   const errorText = useErrorText();
   const [pasted, setPasted] = useState('');
-  const [pasting, setPasting] = useState(false);
   const { people } = draft;
+  /** One id for each row, so the row that is removed is the one that leaves. */
+  const [ids, setIds] = useState<string[]>(() => people.map(() => crypto.randomUUID()));
   const team = teamOf(draft);
   const total = team.reduce((n, p) => n + p.quantity, 0);
   const set = (i: number, change: Partial<DraftPerson>) =>
     update({ people: people.map((p, n) => (n === i ? { ...p, ...change } : p)) }, `person-${i}`);
 
-  function addPasted() {
-    const typed = people.filter((p) => p.name.trim() || p.size.trim());
-    const next = [...typed, ...parsePeople(pasted)];
-    update({ people: next.length ? next : [emptyPerson()] }, 'person-0');
+  function add() {
+    setIds([...ids, crypto.randomUUID()]);
+    update({ people: [...people, emptyPerson()] });
+  }
+
+  function remove(i: number) {
+    setIds(ids.filter((_, n) => n !== i));
+    update({ people: people.filter((_, n) => n !== i) });
+  }
+
+  function addPasted(details: HTMLDetailsElement | null) {
+    const isTyped = (p: DraftPerson) => !!(p.name.trim() || p.size.trim());
+    const joined = [...people.filter(isTyped), ...parsePeople(pasted)];
+    const next = joined.length ? joined : [emptyPerson()];
+    const kept = ids.filter((_, i) => people[i] && isTyped(people[i]));
+    setIds(next.map((_, i) => kept[i] ?? crypto.randomUUID()));
+    update({ people: next }, 'person-0');
     setPasted('');
-    setPasting(false);
+    if (details?.open) details.querySelector('summary')?.click();
   }
 
   return (
     <fieldset className={styles.group}>
       <legend>{c.team}</legend>
       <ol className={styles.team}>
-        {people.map((p, i) => {
-          const error = errorText(errors[`person-${i}`]);
-          const field = {
-            'aria-invalid': error ? (true as const) : undefined,
-            'aria-describedby': error ? `person-${i}-error` : undefined,
-          };
-          const who = format(c.teamPerson, { n: i + 1 });
-          return (
-            <li key={i}>
-              <input
-                {...field}
-                aria-label={`${who}: ${c.teamName}`}
-                placeholder={c.teamName}
-                autoComplete="off"
-                maxLength={60}
-                value={p.name}
-                onChange={(e) => set(i, { name: e.target.value })}
-              />
-              <input
-                {...field}
-                aria-label={`${who}: ${c.teamSize}`}
-                placeholder={c.teamSize}
-                autoComplete="off"
-                maxLength={20}
-                value={p.size}
-                onChange={(e) => set(i, { size: e.target.value })}
-              />
-              <input
-                {...field}
-                aria-label={`${who}: ${c.teamQuantity}`}
-                placeholder={c.teamQuantity}
-                inputMode="numeric"
-                autoComplete="off"
-                maxLength={2}
-                value={p.quantity}
-                onChange={(e) => set(i, { quantity: e.target.value })}
-              />
-              <button
-                type="button"
-                aria-label={format(c.teamRemove, { n: i + 1 })}
-                disabled={people.length === 1}
-                onClick={() => update({ people: people.filter((_, n) => n !== i) })}
-              >
-                ×
-              </button>
-              {error && (
-                <p id={`person-${i}-error`} className={styles.error}>
-                  {error}
-                </p>
-              )}
-            </li>
-          );
-        })}
+        <Presence>
+          {people.map((p, i) => {
+            const error = errorText(errors[`person-${i}`]);
+            const field = {
+              'aria-invalid': error ? (true as const) : undefined,
+              'aria-describedby': error ? `person-${i}-error` : undefined,
+            };
+            const who = format(c.teamPerson, { n: i + 1 });
+            return (
+              <Ease key={ids[i] ?? i} as="li" className={styles.person}>
+                <input
+                  {...field}
+                  aria-label={`${who}: ${c.teamName}`}
+                  placeholder={c.teamName}
+                  autoComplete="off"
+                  maxLength={60}
+                  value={p.name}
+                  onChange={(e) => set(i, { name: e.target.value })}
+                />
+                <input
+                  {...field}
+                  aria-label={`${who}: ${c.teamSize}`}
+                  placeholder={c.teamSize}
+                  autoComplete="off"
+                  maxLength={20}
+                  value={p.size}
+                  onChange={(e) => set(i, { size: e.target.value })}
+                />
+                <input
+                  {...field}
+                  aria-label={`${who}: ${c.teamQuantity}`}
+                  placeholder={c.teamQuantity}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={2}
+                  value={p.quantity}
+                  onChange={(e) => set(i, { quantity: e.target.value })}
+                />
+                <button
+                  type="button"
+                  aria-label={format(c.teamRemove, { n: i + 1 })}
+                  disabled={people.length === 1}
+                  onClick={() => remove(i)}
+                >
+                  ×
+                </button>
+                <Collapse className={styles.personError}>
+                  {error && (
+                    <p id={`person-${i}-error`} className={styles.error}>
+                      {error}
+                    </p>
+                  )}
+                </Collapse>
+              </Ease>
+            );
+          })}
+        </Presence>
       </ol>
       <div className={styles.teamFoot}>
         <button
           type="button"
           className="btn btn-outline"
           disabled={people.length >= MAX_PEOPLE}
-          onClick={() => update({ people: [...people, emptyPerson()] })}
+          onClick={add}
         >
           {c.teamAdd}
         </button>
@@ -192,13 +216,8 @@ export function TeamList({ draft, errors, update }: Omit<StepProps, 'options'>) 
           </p>
         )}
       </div>
-      {errors.team && <p className={styles.error}>{errorText(errors.team)}</p>}
-      <details
-        className={styles.paste}
-        open={pasting}
-        onToggle={(e) => setPasting(e.currentTarget.open)}
-      >
-        <summary>{c.teamPaste}</summary>
+      <Collapse>{errors.team && <p className={styles.error}>{errorText(errors.team)}</p>}</Collapse>
+      <SmoothDetails className={styles.paste} summary={c.teamPaste}>
         <Field
           id="custom-paste"
           label={c.teamPaste}
@@ -212,11 +231,11 @@ export function TeamList({ draft, errors, update }: Omit<StepProps, 'options'>) 
           type="button"
           className="btn btn-outline"
           disabled={!pasted.trim()}
-          onClick={addPasted}
+          onClick={(e) => addPasted(e.currentTarget.closest('details'))}
         >
           {c.teamPasteAdd}
         </button>
-      </details>
+      </SmoothDetails>
     </fieldset>
   );
 }

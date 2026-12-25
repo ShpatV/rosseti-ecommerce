@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Toaster } from './Toaster';
 import { PromotionManager } from './PromotionManager';
 
 const promo = (over = {}) => ({
@@ -92,7 +93,12 @@ describe('PromotionManager', () => {
         return reply([promo(lists > 1 ? { active: false, version: 4 } : {})]);
       }),
     );
-    render(<PromotionManager />);
+    render(
+      <>
+        <PromotionManager />
+        <Toaster />
+      </>,
+    );
     const row = await screen.findByRole('row', { name: /WINTER20/ });
     await userEvent.click(within(row).getByRole('button', { name: /pause/i }));
 

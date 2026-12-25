@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { focusField } from '@/components/ui/motion';
+import { Collapse } from '@/components/ui/Presence';
 import { ApiError } from '@/lib/api';
 import { accountApi } from '@/lib/account';
 import styles from './account.module.css';
@@ -25,11 +27,13 @@ function Field({
         aria-describedby={error ? `${id}-error` : undefined}
         {...props}
       />
-      {error && (
-        <p id={`${id}-error`} className={styles.error}>
-          {error}
-        </p>
-      )}
+      <Collapse>
+        {error && (
+          <p id={`${id}-error`} className={styles.error}>
+            {error}
+          </p>
+        )}
+      </Collapse>
     </div>
   );
 }
@@ -49,6 +53,7 @@ export function ForgotPasswordForm() {
     const value = email.trim();
     if (!EMAIL.test(value)) {
       setError(t.account.invalidEmail);
+      focusField(document.getElementById('forgot-email'));
       return;
     }
     setBusy(true);
@@ -81,16 +86,20 @@ export function ForgotPasswordForm() {
             setError(undefined);
           }}
         />
-        {sentTo && (
-          <p role="status" className={styles.notice}>
-            {t.account.linkSent.replace('{email}', sentTo)}
-          </p>
-        )}
-        {failure && (
-          <p role="alert" className={styles.alert}>
-            {failure}
-          </p>
-        )}
+        <Collapse>
+          {sentTo && (
+            <p role="status" className={styles.notice}>
+              {t.account.linkSent.replace('{email}', sentTo)}
+            </p>
+          )}
+        </Collapse>
+        <Collapse>
+          {failure && (
+            <p role="alert" className={styles.alert}>
+              {failure}
+            </p>
+          )}
+        </Collapse>
         <button type="submit" className="btn btn-dark" disabled={busy}>
           {t.account.sendLink}
         </button>
@@ -121,7 +130,7 @@ export function ResetPasswordForm() {
 
   if (invalid) {
     return (
-      <div className={styles.auth}>
+      <div className={`${styles.auth} rise-in`}>
         <div className={styles.form}>
           <p role="alert" className={styles.alert}>
             {t.account.resetInvalid}
@@ -139,7 +148,10 @@ export function ResetPasswordForm() {
     if (values.password.length < 10) next.password = t.account.tooShort;
     else if (values.confirm !== values.password) next.confirm = t.account.mismatch;
     setErrors(next);
-    if (Object.keys(next).length) return;
+    if (Object.keys(next).length) {
+      focusField(document.getElementById(next.password ? 'reset-password' : 'reset-confirm'));
+      return;
+    }
     setBusy(true);
     try {
       await accountApi.resetPassword(token, values.password);
@@ -183,11 +195,13 @@ export function ResetPasswordForm() {
           onChange={set('confirm')}
         />
         <p className={styles.hint}>{t.account.passwordHint}</p>
-        {failure && (
-          <p role="alert" className={styles.alert}>
-            {failure}
-          </p>
-        )}
+        <Collapse>
+          {failure && (
+            <p role="alert" className={styles.alert}>
+              {failure}
+            </p>
+          )}
+        </Collapse>
         <button type="submit" className="btn btn-dark" disabled={busy}>
           {t.account.savePassword}
         </button>

@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { suggestDeposit } from '@/lib/admin-custom';
 import { adminQueryClient } from '@/lib/admin-query';
+import { Toaster } from './Toaster';
 import { CustomDetail } from './CustomDetail';
 import { CustomList } from './CustomList';
 import { CustomOptionsForm } from './CustomOptionsForm';
@@ -218,7 +219,12 @@ describe('CustomDetail', () => {
   });
 
   it('shows the fresh request when someone was faster', async () => {
-    render(<CustomDetail id="c1" />);
+    render(
+      <>
+        <CustomDetail id="c1" />
+        <Toaster />
+      </>,
+    );
     await screen.findByLabelText('Chest');
     answer = (_url, init) =>
       init?.method === 'POST'

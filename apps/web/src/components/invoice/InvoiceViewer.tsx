@@ -51,7 +51,7 @@ export function InvoiceViewer({
   }
 
   return (
-    <div className={styles.wrap}>
+    <div className={`${styles.wrap} fade-in`}>
       <div className={styles.bar}>
         <strong>{invoice.invoiceNumber}</strong>
         <button

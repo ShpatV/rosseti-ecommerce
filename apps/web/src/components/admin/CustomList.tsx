@@ -16,6 +16,7 @@ import { formatDateTime } from '@/lib/admin-orders';
 import { adminKeys, useAdminQuery, useDebounced } from '@/lib/admin-query';
 import { formatPrice } from '@/lib/money';
 import { TableSkeleton } from './TableSkeleton';
+import { Message } from './Message';
 import styles from './admin.module.css';
 
 const c = getDictionary('en').custom;
@@ -69,7 +70,7 @@ export function CustomList() {
           />
         </label>
       </div>
-      {isError && <p className={styles.error}>Could not load requests.</p>}
+      <Message>{isError && 'Could not load requests.'}</Message>
       {!data && !isError && <TableSkeleton columns={6} />}
       {data && (
         <div

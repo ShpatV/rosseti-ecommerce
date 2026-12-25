@@ -10,6 +10,8 @@ import { ACTION_LABELS, formatDateTime, STATUS_LABELS, telHref } from '@/lib/adm
 import { formatPrice } from '@/lib/money';
 import { useStaff } from './AdminShell';
 import { PaymentPanel } from './PaymentPanel';
+import { ConfirmButton } from './ConfirmButton';
+import { FormFooter } from './Message';
 import styles from './admin.module.css';
 
 /** One order: who, where, what, and the next steps staff can take. */
@@ -22,7 +24,6 @@ export function OrderDetail({ id }: { id: string }) {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  const [confirmCancel, setConfirmCancel] = useState(false);
   const staff = useStaff();
 
   const loadError =
@@ -41,7 +42,6 @@ export function OrderDetail({ id }: { id: string }) {
     try {
       setOrder(await adminApi.changeOrderStatus(id, status, note.trim() || undefined));
       setNote('');
-      setConfirmCancel(false);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Could not update the order.');
     } finally {
@@ -53,7 +53,7 @@ export function OrderDetail({ id }: { id: string }) {
   const canCancel = order.nextStatuses.includes('CANCELLED');
 
   return (
-    <>
+    <div className={styles.appear}>
       <p>
         <Link href="/admin/orders">← All orders</Link>
       </p>
@@ -79,7 +79,7 @@ export function OrderDetail({ id }: { id: string }) {
               onChange={(e) => setNote(e.target.value)}
             />
           </label>
-          <div className={styles.actions}>
+          <FormFooter error={error}>
             {forward.map((s) => (
               <button
                 key={s}
@@ -91,41 +91,17 @@ export function OrderDetail({ id }: { id: string }) {
                 {ACTION_LABELS[s]}
               </button>
             ))}
-            {canCancel &&
-              (confirmCancel ? (
-                <>
-                  <button
-                    type="button"
-                    className={styles.danger}
-                    disabled={busy}
-                    onClick={() => move('CANCELLED')}
-                  >
-                    Yes, cancel and restock
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.secondary}
-                    onClick={() => setConfirmCancel(false)}
-                  >
-                    Keep order
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  className={styles.danger}
-                  disabled={busy}
-                  onClick={() => setConfirmCancel(true)}
-                >
-                  {ACTION_LABELS.CANCELLED}
-                </button>
-              ))}
-          </div>
-          {error && (
-            <p role="alert" className={styles.error}>
-              {error}
-            </p>
-          )}
+            {canCancel && (
+              <ConfirmButton
+                confirm="Yes, cancel and restock"
+                keep="Keep order"
+                disabled={busy}
+                onConfirm={() => move('CANCELLED')}
+              >
+                {ACTION_LABELS.CANCELLED}
+              </ConfirmButton>
+            )}
+          </FormFooter>
         </section>
       )}
 
@@ -222,6 +198,6 @@ export function OrderDetail({ id }: { id: string }) {
           </dd>
         </dl>
       </section>
-    </>
+    </div>
   );
 }

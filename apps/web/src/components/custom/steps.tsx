@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { FabricPhoto, FabricZoom } from './FabricPhoto';
 import { TeamList, useVisitText, VisitPicker } from './MeasureExtras';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { Collapse } from '@/components/ui/Presence';
 import { format } from '@/i18n/dictionaries';
 import {
   fabricsFor,
@@ -288,10 +289,14 @@ export function MeasureStep({
         )}
         onChange={(method) => update({ method })}
       />
-      {!classic && isVisit(draft.method) && (
-        <VisitPicker draft={draft} errors={errors} update={update} today={today} />
-      )}
-      {draft.method === 'TEAM' && <TeamList draft={draft} errors={errors} update={update} />}
+      <Collapse className={styles.stack}>
+        {!classic && isVisit(draft.method) && (
+          <VisitPicker draft={draft} errors={errors} update={update} today={today} />
+        )}
+      </Collapse>
+      <Collapse>
+        {draft.method === 'TEAM' && <TeamList draft={draft} errors={errors} update={update} />}
+      </Collapse>
       <Choices
         name="fit"
         legend={c.fit}
@@ -302,59 +307,65 @@ export function MeasureStep({
         }))}
         onChange={(fit) => update({ fit })}
       />
-      {(draft.method === 'SELF' || draft.method === 'SIZE') && (
-        <>
-          <div className={styles.pair}>
-            {draft.method === 'SIZE' && (
-              <Field
-                id="custom-size"
-                label={c.usualSize}
-                placeholder={c.usualSizePlaceholder}
-                value={draft.usualSize}
-                maxLength={20}
-                autoComplete="off"
-                error={errorText(errors.usualSize)}
-                onValue={(usualSize) => update({ usualSize }, 'usualSize')}
-              />
-            )}
-            {body('height', 100, 230)}
-            {body('weight', 30, 250)}
-          </div>
-          {measurements.length > 0 && (
-            <div className={styles.measure}>
-              <BodyFigure
-                active={active}
-                fields={measurements.map((m) => m.key)}
-                label={c.figure}
-                className={styles.figure}
-              />
-              <div className={styles.group}>
-                {draft.method === 'SIZE' && <p className={styles.legend}>{c.sizeChanges}</p>}
-                <p className={styles.hint}>{c.measureTip}</p>
-                <div className={styles.measureFields}>
-                  {measurements.map((m) => (
-                    <Field
-                      key={m.key}
-                      id={`custom-m-${m.key}`}
-                      label={labels[m.key] ?? m.key}
-                      hint={how[m.key]}
-                      value={draft.values[m.key] ?? ''}
-                      inputMode="decimal"
-                      autoComplete="off"
-                      maxLength={6}
-                      error={errorText(errors[m.key], m)}
-                      onFocus={() => setActive(m.key)}
-                      onValue={(value) =>
-                        update({ values: { ...draft.values, [m.key]: value } }, m.key)
-                      }
-                    />
-                  ))}
+      <Collapse className={styles.stack}>
+        {(draft.method === 'SELF' || draft.method === 'SIZE') && (
+          <>
+            <Collapse>
+              {draft.method === 'SIZE' && (
+                <Field
+                  id="custom-size"
+                  label={c.usualSize}
+                  placeholder={c.usualSizePlaceholder}
+                  value={draft.usualSize}
+                  maxLength={20}
+                  autoComplete="off"
+                  error={errorText(errors.usualSize)}
+                  onValue={(usualSize) => update({ usualSize }, 'usualSize')}
+                />
+              )}
+            </Collapse>
+            <div className={styles.pair}>
+              {body('height', 100, 230)}
+              {body('weight', 30, 250)}
+            </div>
+            {measurements.length > 0 && (
+              <div className={styles.measure}>
+                <BodyFigure
+                  active={active}
+                  fields={measurements.map((m) => m.key)}
+                  label={c.figure}
+                  className={styles.figure}
+                />
+                <div className={styles.group}>
+                  <Collapse>
+                    {draft.method === 'SIZE' && <p className={styles.legend}>{c.sizeChanges}</p>}
+                  </Collapse>
+                  <p className={styles.hint}>{c.measureTip}</p>
+                  <div className={styles.measureFields}>
+                    {measurements.map((m) => (
+                      <Field
+                        key={m.key}
+                        id={`custom-m-${m.key}`}
+                        label={labels[m.key] ?? m.key}
+                        hint={how[m.key]}
+                        value={draft.values[m.key] ?? ''}
+                        inputMode="decimal"
+                        autoComplete="off"
+                        maxLength={6}
+                        error={errorText(errors[m.key], m)}
+                        onFocus={() => setActive(m.key)}
+                        onValue={(value) =>
+                          update({ values: { ...draft.values, [m.key]: value } }, m.key)
+                        }
+                      />
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
-        </>
-      )}
+            )}
+          </>
+        )}
+      </Collapse>
     </>
   );
 }

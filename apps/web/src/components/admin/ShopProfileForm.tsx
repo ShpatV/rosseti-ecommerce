@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { adminApi, type ShopProfile } from '@/lib/admin-api';
+import { FormFooter } from './Message';
+import { AdminForm } from './AdminForm';
 import styles from './admin.module.css';
 import { DetailSkeleton } from './TableSkeleton';
 
@@ -81,7 +83,15 @@ export function ShopProfileForm() {
   }
 
   return (
-    <form className={styles.card} onSubmit={save} aria-label="Shop details">
+    <AdminForm
+      onEdit={() => {
+        setError(undefined);
+        setStatus(undefined);
+      }}
+      className={`${styles.card} ${styles.appear}`}
+      onSubmit={save}
+      aria-label="Shop details"
+    >
       <h2>Shop details</h2>
       <div className={styles.grid2}>
         {FIELDS.map((f) => (
@@ -98,21 +108,11 @@ export function ShopProfileForm() {
           </label>
         ))}
       </div>
-      <div className={styles.actions}>
+      <FormFooter error={error} success={status}>
         <button type="submit" className={styles.primary} disabled={saving}>
           Save shop details
         </button>
-        {status && (
-          <p role="status" className={styles.success}>
-            {status}
-          </p>
-        )}
-        {error && (
-          <p role="alert" className={styles.error}>
-            {error}
-          </p>
-        )}
-      </div>
-    </form>
+      </FormFooter>
+    </AdminForm>
   );
 }

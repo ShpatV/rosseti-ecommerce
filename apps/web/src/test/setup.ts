@@ -8,3 +8,7 @@ afterEach(() => cleanup());
 import { adminQueryClient } from '@/lib/admin-query';
 adminQueryClient().setDefaultOptions({ queries: { retry: false, staleTime: 0, gcTime: 0 } });
 afterEach(() => adminQueryClient().clear());
+
+// Animations end at once: tests check what is on screen, not the way there.
+import { MotionGlobalConfig } from 'motion/react';
+MotionGlobalConfig.skipAnimations = true;

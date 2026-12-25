@@ -1,0 +1,5 @@
+/* Keeps the margins of the content inside, so nothing jumps when the animation ends. */
+.item {
+  display: flow-root;
+  min-width: 0;
+}

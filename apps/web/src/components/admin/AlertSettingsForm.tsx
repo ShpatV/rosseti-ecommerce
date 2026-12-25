@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { adminApi, type AlertSettings } from '@/lib/admin-api';
+import { FormFooter } from './Message';
+import { AdminForm } from './AdminForm';
 import styles from './admin.module.css';
 import { DetailSkeleton } from './TableSkeleton';
 
@@ -56,7 +58,15 @@ export function AlertSettingsForm() {
   }
 
   return (
-    <form className={styles.card} onSubmit={save} aria-label="Alerts">
+    <AdminForm
+      onEdit={() => {
+        setError(undefined);
+        setStatus(undefined);
+      }}
+      className={`${styles.card} ${styles.appear}`}
+      onSubmit={save}
+      aria-label="Alerts"
+    >
       <h2>Alerts</h2>
       <p className={styles.muted}>
         The bell at the top of the admin always shows new orders, sizes running out and customers
@@ -92,21 +102,11 @@ export function AlertSettingsForm() {
         />
         Morning stock email at 08:00, only when sizes are sold out or running low
       </label>
-      <div className={styles.actions}>
+      <FormFooter error={error} success={status}>
         <button type="submit" className={styles.primary} disabled={saving}>
           Save alerts
         </button>
-        {status && (
-          <p role="status" className={styles.success}>
-            {status}
-          </p>
-        )}
-        {error && (
-          <p role="alert" className={styles.error}>
-            {error}
-          </p>
-        )}
-      </div>
-    </form>
+      </FormFooter>
+    </AdminForm>
   );
 }

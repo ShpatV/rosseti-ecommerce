@@ -2,6 +2,7 @@
   display: grid;
   gap: var(--space-6);
   align-content: start;
+  transition: opacity 200ms ease;
 }
 /* Collapsible sections with hairline dividers. */
 .panel details {
@@ -150,48 +151,53 @@
   text-transform: var(--label-transform);
   cursor: pointer;
 }
-.body {
-  display: none;
-  gap: var(--space-4);
-}
-/* Phones: a drawer from the right with its own header and a results button. */
+.body,
 .bodyOpen {
-  position: fixed;
-  inset: 0 0 0 auto;
-  z-index: 80;
-  display: grid;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-4);
-  width: min(26rem, 90vw);
-  padding: 0 var(--space-4);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: var(--color-paper);
-  box-shadow: -12px 0 40px color-mix(in srgb, var(--color-ink) 20%, transparent);
 }
-@media (prefers-reduced-motion: no-preference) {
+@media (max-width: 899px) {
+  /* Phones: a drawer from the right with its own header and a results button. */
+  .body,
   .bodyOpen {
-    animation: drawer-in 420ms var(--ease-silk);
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 80;
+    width: min(26rem, 90vw);
+    padding: 0 var(--space-4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-paper);
+    box-shadow: -12px 0 40px color-mix(in srgb, var(--color-ink) 20%, transparent);
   }
-  .scrim {
-    animation: scrim-in 300ms ease-out;
-  }
-}
-@keyframes drawer-in {
-  from {
+  .body {
+    visibility: hidden;
     transform: translateX(100%);
   }
-}
-@keyframes scrim-in {
-  from {
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 79;
+    background: color-mix(in srgb, var(--color-ink) 45%, transparent);
+  }
+  .scrim:not([data-open]) {
+    visibility: hidden;
     opacity: 0;
   }
 }
-.scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 79;
-  background: color-mix(in srgb, var(--color-ink) 45%, transparent);
+@media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
+  .body,
+  .bodyOpen {
+    transition:
+      transform 420ms var(--ease-silk),
+      visibility 420ms;
+  }
+  .scrim {
+    transition:
+      opacity 300ms ease-out,
+      visibility 300ms;
+  }
 }
 .drawerHead {
   position: sticky;
@@ -243,16 +249,6 @@
   .drawerHead,
   .drawerFoot {
     display: none;
-  }
-  .body,
-  .bodyOpen {
-    position: static;
-    display: grid;
-    width: auto;
-    padding: 0;
-    overflow: visible;
-    box-shadow: none;
-    animation: none;
   }
 }
 .sizeGroups {

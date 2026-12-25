@@ -19,6 +19,7 @@ import { useI18n } from '@/components/i18n/I18nProvider';
 import { format, plural, type Dictionary } from '@/i18n/dictionaries';
 import { SmoothDetails } from '@/components/ui/SmoothDetails';
 import { ColorSwatch } from '@/components/ui/ColorSwatch';
+import { Collapse, Ease, Presence } from '@/components/ui/Presence';
 import styles from './FilterPanel.module.css';
 
 const sortLabels = (t: Dictionary): Record<Sort, string> => ({
@@ -121,7 +122,7 @@ export function FilterPanel({
           )}
         </button>
       </div>
-      {open && <div className={styles.scrim} aria-hidden onClick={close} />}
+      <div className={styles.scrim} data-open={open || undefined} aria-hidden onClick={close} />
       <div
         id="filter-body"
         className={open ? styles.bodyOpen : styles.body}
@@ -129,19 +130,18 @@ export function FilterPanel({
           ? { role: 'dialog', 'aria-modal': true, 'aria-label': t.catalog.filterSort }
           : {})}
       >
-        {open && (
-          <div className={styles.drawerHead}>
-            <p className={styles.drawerTitle}>{t.catalog.filterSort}</p>
-            <button
-              type="button"
-              className={styles.drawerClose}
-              aria-label={t.catalog.closeFilters}
-              onClick={close}
-            >
-              ×
-            </button>
-          </div>
-        )}
+        {/* Head and foot stay in place while the drawer slides away. */}
+        <div className={styles.drawerHead}>
+          <p className={styles.drawerTitle}>{t.catalog.filterSort}</p>
+          <button
+            type="button"
+            className={styles.drawerClose}
+            aria-label={t.catalog.closeFilters}
+            onClick={close}
+          >
+            ×
+          </button>
+        </div>
         <div className={styles.row}>
           <label className={styles.sort}>
             <span className="eyebrow">{t.catalog.sort}</span>
@@ -167,42 +167,46 @@ export function FilterPanel({
           )}
         </div>
 
-        {active > 0 && (
-          <ul className={styles.activeChips} aria-label={t.catalog.filters}>
-            {[
-              ...filters.sizes.map((v) => ({ v, next: toggleValue(filters, 'sizes', v) })),
-              ...filters.colors.map((v) => ({ v, next: toggleValue(filters, 'colors', v) })),
-              ...(filters.inStock
-                ? [{ v: t.catalog.inStockOnly, next: { ...filters, inStock: false, page: 1 } }]
-                : []),
-              ...(hasPrice
-                ? [
-                    {
-                      v: priceLabel,
-                      next: {
-                        ...filters,
-                        minPriceCents: undefined,
-                        maxPriceCents: undefined,
-                        page: 1,
-                      },
-                    },
-                  ]
-                : []),
-            ].map(({ v, next }) => (
-              <li key={v}>
-                <button
-                  type="button"
-                  className={styles.activeChip}
-                  aria-label={format(t.catalog.removeFilter, { value: v })}
-                  onClick={() => go(next)}
-                >
-                  {v}
-                  <span aria-hidden>×</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        <Collapse>
+          {active > 0 && (
+            <ul className={styles.activeChips} aria-label={t.catalog.filters}>
+              <Presence>
+                {[
+                  ...filters.sizes.map((v) => ({ v, next: toggleValue(filters, 'sizes', v) })),
+                  ...filters.colors.map((v) => ({ v, next: toggleValue(filters, 'colors', v) })),
+                  ...(filters.inStock
+                    ? [{ v: t.catalog.inStockOnly, next: { ...filters, inStock: false, page: 1 } }]
+                    : []),
+                  ...(hasPrice
+                    ? [
+                        {
+                          v: priceLabel,
+                          next: {
+                            ...filters,
+                            minPriceCents: undefined,
+                            maxPriceCents: undefined,
+                            page: 1,
+                          },
+                        },
+                      ]
+                    : []),
+                ].map(({ v, next }) => (
+                  <Ease key={v} as="li" kind="fade">
+                    <button
+                      type="button"
+                      className={styles.activeChip}
+                      aria-label={format(t.catalog.removeFilter, { value: v })}
+                      onClick={() => go(next)}
+                    >
+                      {v}
+                      <span aria-hidden>×</span>
+                    </button>
+                  </Ease>
+                ))}
+              </Presence>
+            </ul>
+          )}
+        </Collapse>
 
         {categories.length > 0 && (
           <SmoothDetails
@@ -264,15 +268,13 @@ export function FilterPanel({
           </label>
         </SmoothDetails>
 
-        {open && (
-          <div className={styles.drawerFoot}>
-            <button type="button" className={styles.showResults} onClick={close}>
-              {total === undefined
-                ? t.catalog.closeFilters
-                : plural(total, t.catalog.showOne, t.catalog.showOther)}
-            </button>
-          </div>
-        )}
+        <div className={styles.drawerFoot}>
+          <button type="button" className={styles.showResults} onClick={close}>
+            {total === undefined
+              ? t.catalog.closeFilters
+              : plural(total, t.catalog.showOne, t.catalog.showOther)}
+          </button>
+        </div>
       </div>
     </aside>
   );

@@ -1,6 +1,4 @@
 .wrap {
-  display: grid;
-  gap: var(--space-4);
   scroll-margin-top: var(--space-8);
 }
 .head {
@@ -36,14 +34,19 @@
   text-transform: uppercase;
   color: var(--color-accent-strong);
 }
+.wrap > p {
+  margin: var(--space-4) 0;
+}
+.listMessage {
+  padding-bottom: var(--space-3);
+}
 .list {
-  display: grid;
-  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .item {
+  margin-bottom: var(--space-3); /* inside the entry, so it folds away with it */
   display: grid;
   grid-template-columns: 96px 1fr auto;
   gap: var(--space-4);
@@ -74,6 +77,9 @@
   border-radius: 999px;
   font-size: var(--text-xs);
   background: var(--color-surface-muted);
+  transition:
+    background 250ms ease,
+    color 250ms ease;
 }
 .sLive {
   background: #e3eee5;

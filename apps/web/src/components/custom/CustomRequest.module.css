@@ -18,9 +18,9 @@
 .main,
 .change,
 .design {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-4);
-  align-content: start;
   min-width: 0;
 }
 .main > * {
@@ -48,7 +48,7 @@
 }
 .link button,
 .design > a {
-  justify-self: start;
+  align-self: flex-start;
   padding-inline: 0;
 }
 .design h2 {

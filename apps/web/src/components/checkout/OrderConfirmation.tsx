@@ -24,7 +24,7 @@ export function OrderConfirmation() {
   if (order === undefined) return <div className={styles.placeholder} aria-hidden />;
   if (order === null) {
     return (
-      <div className={styles.empty}>
+      <div className={`${styles.empty} rise-in`}>
         <p>{t.checkout.noOrder}</p>
         <Link href={href('/shop')} className="btn btn-dark">
           {t.bag.continueShopping}
@@ -34,7 +34,7 @@ export function OrderConfirmation() {
   }
 
   return (
-    <div className={styles.empty}>
+    <div className={`${styles.empty} rise-in`}>
       <h1 style={{ fontSize: 'var(--text-xl)', margin: 0 }}>{t.checkout.confirmedTitle}</h1>
       <p className="eyebrow">
         {t.checkout.orderNumber}: <strong>{order.orderNumber}</strong>
