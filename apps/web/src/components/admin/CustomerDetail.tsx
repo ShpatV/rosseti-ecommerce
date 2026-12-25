@@ -28,7 +28,7 @@ export function CustomerDetail({ id }: { id: string }) {
   const address = [customer.address, customer.city].filter(Boolean).join(', ');
 
   return (
-    <>
+    <div className={styles.appear}>
       <p>
         <Link href="/admin/customers">← All customers</Link>
       </p>
@@ -98,6 +98,6 @@ export function CustomerDetail({ id }: { id: string }) {
           </div>
         )}
       </section>
-    </>
+    </div>
   );
 }

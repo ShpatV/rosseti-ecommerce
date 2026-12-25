@@ -7,6 +7,7 @@ import { formatDateTime, telHref } from '@/lib/admin-orders';
 import { formatPrice } from '@/lib/money';
 import { adminKeys, useAdminQuery, useDebounced } from '@/lib/admin-query';
 import { TableSkeleton } from './TableSkeleton';
+import { Message } from './Message';
 import styles from './admin.module.css';
 
 const SORTS = [
@@ -62,7 +63,7 @@ export function CustomerList() {
           </select>
         </label>
       </div>
-      {error && <p className={styles.error}>{error}</p>}
+      <Message>{error}</Message>
       {!data && !error && <TableSkeleton columns={5} />}
       {data && (
         <div

@@ -15,6 +15,7 @@ import { adminApi } from '@/lib/admin-api';
 import { adminKeys, useAdminQuery } from '@/lib/admin-query';
 import { useStaff } from './AdminShell';
 import { AdminHeader } from './AdminHeader';
+import { Message } from './Message';
 import { SalesReport } from './SalesReport';
 import admin from './admin.module.css';
 import styles from './Dashboard.module.css';
@@ -74,7 +75,7 @@ export function Dashboard() {
         </p>
       </AdminHeader>
 
-      {isError && <p className={admin.error}>Could not load today’s numbers.</p>}
+      <Message>{isError && 'Could not load today’s numbers.'}</Message>
       <div className={styles.tiles} aria-label="Today">
         {cards.map((c, i) => {
           const Icon = c.icon;

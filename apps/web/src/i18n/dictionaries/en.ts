@@ -22,6 +22,8 @@ export const en = {
     shopAll: 'Shop all',
     allProducts: 'All products',
     viewAll: 'View all',
+    previousProducts: 'Previous products',
+    nextProducts: 'Next products',
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
     language: 'Language',

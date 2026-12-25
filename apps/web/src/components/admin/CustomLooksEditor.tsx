@@ -4,6 +4,8 @@ import { GarmentPreview } from '@/components/custom/GarmentPreview';
 import { getDictionary } from '@/i18n/dictionaries';
 import type { AdminFabric, AdminLook, StyleGroup } from '@/lib/admin-custom';
 import type { Garment } from '@/lib/custom-made';
+import { AnimatePresence } from 'motion/react';
+import { CollapseItem } from './Collapse';
 import styles from './admin.module.css';
 import own from './Custom.module.css';
 
@@ -74,112 +76,122 @@ export function CustomLooksEditor({
       <p className={styles.muted} style={{ margin: 0 }}>
         Finished designs that customers start from and change. Four to six work best.
       </p>
-      {looks.map((l) => {
-        const fabric = saved.find((f) => f.id === l.fabricId) ?? null;
-        const hidden = l.enabled && hiddenBecause(l, saved, garmentOn(l.garment), offered);
-        return (
-          <fieldset key={l.row} className={own.fabric}>
-            <legend>{l.nameEn || 'New look'}</legend>
-            <div className={own.lookRow}>
-              <GarmentPreview
-                design={{ garment: l.garment, fabric, styles: l.styles }}
-                view="front"
-                className={own.lookArt}
-              />
-              <div className={own.fabricRow}>
-                <label className={styles.field}>
-                  <span>Look name (English)</span>
-                  <input
-                    value={l.nameEn}
-                    maxLength={60}
-                    onChange={(e) => set(l.row, { nameEn: e.target.value })}
-                  />
-                </label>
-                <label className={styles.field}>
-                  <span>Look name (Albanian)</span>
-                  <input
-                    value={l.nameSq}
-                    maxLength={60}
-                    onChange={(e) => set(l.row, { nameSq: e.target.value })}
-                  />
-                </label>
-                <label className={styles.field}>
-                  <span>Garment</span>
-                  <select
-                    value={l.garment}
-                    onChange={(e) => {
-                      const garment = e.target.value as Garment;
-                      set(l.row, {
-                        garment,
-                        fabricId: fabricFor(garment, l.fabricId),
-                        styles: stylesFor(styleGroups, garment, l.styles),
-                      });
-                    }}
-                  >
-                    {GARMENTS.map((g) => (
-                      <option key={g} value={g}>
-                        {c.garments[g]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className={styles.field}>
-                  <span>Fabric</span>
-                  <select
-                    value={l.fabricId}
-                    onChange={(e) => set(l.row, { fabricId: e.target.value })}
-                  >
-                    {!fabric && <option value={l.fabricId}>Choose a fabric</option>}
-                    {saved
-                      .filter((f) => f.garments.includes(l.garment) || f.id === l.fabricId)
-                      .map((f) => (
-                        <option key={f.id} value={f.id}>
-                          {f.nameEn}
-                        </option>
+      <div>
+        <AnimatePresence initial={false}>
+          {looks.map((l) => {
+            const fabric = saved.find((f) => f.id === l.fabricId) ?? null;
+            const hidden = l.enabled && hiddenBecause(l, saved, garmentOn(l.garment), offered);
+            return (
+              <CollapseItem as="div" key={l.row}>
+                <fieldset className={own.fabric}>
+                  <legend>{l.nameEn || 'New look'}</legend>
+                  <div className={own.lookRow}>
+                    <GarmentPreview
+                      design={{ garment: l.garment, fabric, styles: l.styles }}
+                      view="front"
+                      className={own.lookArt}
+                    />
+                    <div className={own.fabricRow}>
+                      <label className={styles.field}>
+                        <span>Look name (English)</span>
+                        <input
+                          value={l.nameEn}
+                          maxLength={60}
+                          onChange={(e) => set(l.row, { nameEn: e.target.value })}
+                        />
+                      </label>
+                      <label className={styles.field}>
+                        <span>Look name (Albanian)</span>
+                        <input
+                          value={l.nameSq}
+                          maxLength={60}
+                          onChange={(e) => set(l.row, { nameSq: e.target.value })}
+                        />
+                      </label>
+                      <label className={styles.field}>
+                        <span>Garment</span>
+                        <select
+                          value={l.garment}
+                          onChange={(e) => {
+                            const garment = e.target.value as Garment;
+                            set(l.row, {
+                              garment,
+                              fabricId: fabricFor(garment, l.fabricId),
+                              styles: stylesFor(styleGroups, garment, l.styles),
+                            });
+                          }}
+                        >
+                          {GARMENTS.map((g) => (
+                            <option key={g} value={g}>
+                              {c.garments[g]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className={styles.field}>
+                        <span>Fabric</span>
+                        <select
+                          value={l.fabricId}
+                          onChange={(e) => set(l.row, { fabricId: e.target.value })}
+                        >
+                          {!fabric && <option value={l.fabricId}>Choose a fabric</option>}
+                          {saved
+                            .filter((f) => f.garments.includes(l.garment) || f.id === l.fabricId)
+                            .map((f) => (
+                              <option key={f.id} value={f.id}>
+                                {f.nameEn}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                      {groupsOf(styleGroups, l.garment).map((g) => (
+                        <label key={g.key} className={styles.field}>
+                          <span>{groups[g.key]}</span>
+                          <select
+                            value={l.styles[g.key] ?? ''}
+                            onChange={(e) =>
+                              set(l.row, { styles: { ...l.styles, [g.key]: e.target.value } })
+                            }
+                          >
+                            {g.choices.map((k) => (
+                              <option key={k} value={k}>
+                                {choices[g.key]?.[k]}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
                       ))}
-                  </select>
-                </label>
-                {groupsOf(styleGroups, l.garment).map((g) => (
-                  <label key={g.key} className={styles.field}>
-                    <span>{groups[g.key]}</span>
-                    <select
-                      value={l.styles[g.key] ?? ''}
-                      onChange={(e) =>
-                        set(l.row, { styles: { ...l.styles, [g.key]: e.target.value } })
-                      }
+                    </div>
+                  </div>
+                  <div className={styles.actions}>
+                    <label className={styles.checkbox}>
+                      <input
+                        type="checkbox"
+                        checked={l.enabled}
+                        onChange={(e) => set(l.row, { enabled: e.target.checked })}
+                      />
+                      <span>Show in the shop</span>
+                    </label>
+                    <button
+                      type="button"
+                      className={styles.secondary}
+                      aria-label={`Remove look ${l.nameEn || 'new look'}`}
+                      onClick={() => onChange(looks.filter((x) => x.row !== l.row))}
                     >
-                      {g.choices.map((k) => (
-                        <option key={k} value={k}>
-                          {choices[g.key]?.[k]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ))}
-              </div>
-            </div>
-            <div className={styles.actions}>
-              <label className={styles.checkbox}>
-                <input
-                  type="checkbox"
-                  checked={l.enabled}
-                  onChange={(e) => set(l.row, { enabled: e.target.checked })}
-                />
-                <span>Show in the shop</span>
-              </label>
-              <button
-                type="button"
-                className={styles.secondary}
-                aria-label={`Remove look ${l.nameEn || 'new look'}`}
-                onClick={() => onChange(looks.filter((x) => x.row !== l.row))}
-              >
-                Remove
-              </button>
-              {hidden && <p className={styles.muted}>Hidden from customers: {hidden}.</p>}
-            </div>
-          </fieldset>
-        );
-      })}
+                      Remove
+                    </button>
+                    {hidden && (
+                      <p className={`${styles.muted} ${styles.appear}`}>
+                        Hidden from customers: {hidden}.
+                      </p>
+                    )}
+                  </div>
+                </fieldset>
+              </CollapseItem>
+            );
+          })}
+        </AnimatePresence>
+      </div>
       <div className={styles.actions}>
         <button
           type="button"

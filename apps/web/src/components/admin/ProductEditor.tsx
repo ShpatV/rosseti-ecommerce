@@ -13,6 +13,11 @@ import {
 import { centsToInput, parsePriceInput, slugify } from '@/lib/admin-forms';
 import { useStaff } from './AdminShell';
 import { ImageManager, type ImageItem } from './ImageManager';
+import { AdminForm } from './AdminForm';
+import { ConfirmButton } from './ConfirmButton';
+import { FormFooter, Message } from './Message';
+import { notify } from './Toaster';
+import feedback from './Feedback.module.css';
 import styles from './admin.module.css';
 import { DetailSkeleton } from './TableSkeleton';
 import { adminKeys, adminQueryClient } from '@/lib/admin-query';
@@ -101,6 +106,7 @@ export function ProductEditor({ id }: { id?: string }) {
         setSaved('Saved');
       } else {
         const created = await adminApi.createProduct(body);
+        notify('Product created. Add its sizes and stock next.');
         router.replace(`/admin/products/${created.id}`);
       }
     } catch (err) {
@@ -115,15 +121,27 @@ export function ProductEditor({ id }: { id?: string }) {
 
   async function onArchive() {
     if (!id) return;
-    await adminApi.archiveProduct(id);
-    router.replace('/admin/products');
+    try {
+      await adminApi.archiveProduct(id);
+      notify(`${name.trim()} archived.`);
+      router.replace('/admin/products');
+    } catch (err) {
+      setError(message(err));
+    }
   }
 
   if (id && !product) return <DetailSkeleton cards={3} />;
 
   return (
-    <>
-      <form className={styles.card} onSubmit={onSave}>
+    <div className={styles.appear}>
+      <AdminForm
+        onEdit={() => {
+          setError(undefined);
+          setSaved(undefined);
+        }}
+        className={styles.card}
+        onSubmit={onSave}
+      >
         <h2>{id ? 'Details' : 'New product'}</h2>
         <div className={styles.grid2}>
           <label className={styles.field}>
@@ -227,32 +245,31 @@ export function ProductEditor({ id }: { id?: string }) {
           </label>
         </fieldset>
         <ImageManager images={images} defaultAlt={name.trim()} onChange={setImages} />
-        {error && (
-          <p role="alert" className={styles.error}>
-            {error}{' '}
-            {stale && (
-              <button type="button" className={styles.secondary} onClick={load}>
-                Load their version
-              </button>
-            )}
-          </p>
-        )}
-        {saved && (
-          <p role="status" className={styles.success}>
-            {saved}
-          </p>
-        )}
-        <div className={styles.toolbar}>
+        <FormFooter
+          error={
+            error && (
+              <>
+                {error}{' '}
+                {stale && (
+                  <button type="button" className={styles.secondary} onClick={load}>
+                    Load their version
+                  </button>
+                )}
+              </>
+            )
+          }
+          success={saved}
+        >
           <button type="submit" className={styles.primary}>
             {id ? 'Save changes' : 'Create product'}
           </button>
           {id && staff?.role === 'ADMIN' && status !== 'ARCHIVED' && (
-            <button type="button" className={styles.danger} onClick={onArchive}>
+            <ConfirmButton confirm="Yes, archive" onConfirm={onArchive}>
               Archive
-            </button>
+            </ConfirmButton>
           )}
-        </div>
-      </form>
+        </FormFooter>
+      </AdminForm>
 
       {product && (
         <VariantsCard
@@ -261,7 +278,7 @@ export function ProductEditor({ id }: { id?: string }) {
           onChange={(variants) => setProduct({ ...product, variants })}
         />
       )}
-    </>
+    </div>
   );
 }
 
@@ -334,32 +351,34 @@ function VariantsCard(props: {
           </tbody>
         </table>
       </div>
-      <form className={styles.toolbar} onSubmit={onAdd}>
-        <label className={styles.field}>
-          <span>SKU</span>
-          <input name="sku" required />
-        </label>
-        <label className={styles.field}>
-          <span>Color</span>
-          <input name="color" required />
-        </label>
-        <label className={styles.field}>
-          <span>Size</span>
-          <input name="size" required />
-        </label>
-        <label className={styles.field}>
-          <span>Stock</span>
-          <input name="stockQty" type="number" min={0} defaultValue={0} />
-        </label>
-        <button type="submit" className={styles.secondary}>
-          Add variant
-        </button>
-      </form>
-      {error && (
-        <p role="alert" className={styles.error}>
-          {error}
-        </p>
-      )}
+      <div>
+        <AdminForm
+          onEdit={() => setError(undefined)}
+          className={`${styles.toolbar} ${styles.rowForm}`}
+          onSubmit={onAdd}
+        >
+          <label className={styles.field}>
+            <span>SKU</span>
+            <input name="sku" required />
+          </label>
+          <label className={styles.field}>
+            <span>Color</span>
+            <input name="color" required />
+          </label>
+          <label className={styles.field}>
+            <span>Size</span>
+            <input name="size" required />
+          </label>
+          <label className={styles.field}>
+            <span>Stock</span>
+            <input name="stockQty" type="number" min={0} defaultValue={0} />
+          </label>
+          <button type="submit" className={styles.secondary}>
+            Add variant
+          </button>
+        </AdminForm>
+        <Message className={feedback.footerMessage}>{error}</Message>
+      </div>
     </section>
   );
 }

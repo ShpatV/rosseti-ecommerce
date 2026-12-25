@@ -9,6 +9,7 @@ import {
   type EmailLook,
   type EmailTemplate,
 } from '@/lib/admin-api';
+import { FormFooter } from './Message';
 import styles from './admin.module.css';
 import builder from './EmailBuilder.module.css';
 import { DetailSkeleton } from './TableSkeleton';
@@ -55,6 +56,8 @@ export function EmailBuilder() {
   const [preview, setPreview] = useState<{ subject: string; html: string }>();
   const [status, setStatus] = useState<string>();
   const [error, setError] = useState<string>();
+  /** The card whose button was clicked: the outcome shows there. */
+  const [area, setArea] = useState<'look' | 'text'>('text');
   const [busy, setBusy] = useState(false);
   const lastField = useRef<Field>('body');
   const refs = {
@@ -114,6 +117,7 @@ export function EmailBuilder() {
 
   const edit = (field: Field, value: string) => {
     setStatus(undefined);
+    setError(undefined);
     setDrafts((d) => ({ ...d, [key(kind, locale)]: { ...draft, [field]: value } }));
   };
 
@@ -131,7 +135,8 @@ export function EmailBuilder() {
     });
   }
 
-  async function run(fn: () => Promise<string>, fallback: string) {
+  async function run(where: typeof area, fn: () => Promise<string>, fallback: string) {
+    setArea(where);
     setBusy(true);
     setError(undefined);
     setStatus(undefined);
@@ -145,46 +150,65 @@ export function EmailBuilder() {
   }
 
   const saveTemplate = () =>
-    run(async () => {
-      const saved = await adminApi.saveEmailTemplate(kind, locale, {
-        subject: draft.subject,
-        body: draft.body,
-      });
-      setTemplates((t) => ({ ...t, [key(kind, locale)]: { ...current, ...saved, custom: true } }));
-      return 'Saved. The next email uses this text.';
-    }, 'Could not save the email.');
+    run(
+      'text',
+      async () => {
+        const saved = await adminApi.saveEmailTemplate(kind, locale, {
+          subject: draft.subject,
+          body: draft.body,
+        });
+        setTemplates((t) => ({
+          ...t,
+          [key(kind, locale)]: { ...current, ...saved, custom: true },
+        }));
+        return 'Saved. The next email uses this text.';
+      },
+      'Could not save the email.',
+    );
 
   const resetTemplate = () =>
-    run(async () => {
-      await adminApi.resetEmailTemplate(kind, locale);
-      const o = await adminApi.emailOverview();
-      setTemplates(Object.fromEntries(o.templates.map((t) => [key(t.kind, t.locale), t])));
-      setDrafts((d) => {
-        const next = { ...d };
-        delete next[key(kind, locale)];
-        return next;
-      });
-      return 'Back to the built-in text.';
-    }, 'Could not reset the email.');
+    run(
+      'text',
+      async () => {
+        await adminApi.resetEmailTemplate(kind, locale);
+        const o = await adminApi.emailOverview();
+        setTemplates(Object.fromEntries(o.templates.map((t) => [key(t.kind, t.locale), t])));
+        setDrafts((d) => {
+          const next = { ...d };
+          delete next[key(kind, locale)];
+          return next;
+        });
+        return 'Back to the built-in text.';
+      },
+      'Could not reset the email.',
+    );
 
   const saveLook = () =>
-    run(async () => {
-      if (!HEX.test(look.accentColor)) throw new Error('bad colour');
-      setLook(await adminApi.saveEmailLook(look));
-      return 'Look saved for all emails.';
-    }, 'Enter the colour as #rrggbb, e.g. #141414.');
+    run(
+      'look',
+      async () => {
+        if (!HEX.test(look.accentColor)) throw new Error('bad colour');
+        setLook(await adminApi.saveEmailLook(look));
+        return 'Look saved for all emails.';
+      },
+      'Enter the colour as #rrggbb, e.g. #141414.',
+    );
 
   const sendTest = () =>
-    run(async () => {
-      const { to } = await adminApi.sendTestEmail(kind, locale);
-      return `Test sent to ${to}. It arrives in a minute.`;
-    }, 'Could not send the test.');
+    run(
+      'text',
+      async () => {
+        const { to } = await adminApi.sendTestEmail(kind, locale);
+        return `Test sent to ${to}. It arrives in a minute.`;
+      },
+      'Could not send the test.',
+    );
 
   const enabled = !look.disabled.includes(kind);
   const dirty = draft.subject !== current.subject || draft.body !== current.body;
 
   return (
-    <div className={builder.layout}>
+    <div className={`${builder.layout} ${styles.appear}`}>
       <div className={builder.editor}>
         <section className={styles.card} aria-labelledby="look-title">
           <h2 id="look-title">Look</h2>
@@ -243,11 +267,11 @@ export function EmailBuilder() {
               />
             </label>
           </div>
-          <div className={styles.actions}>
+          <FormFooter {...(area === 'look' ? { error, success: status } : {})}>
             <button type="button" className={styles.primary} onClick={saveLook} disabled={busy}>
               Save look
             </button>
-          </div>
+          </FormFooter>
         </section>
 
         <section className={styles.card} aria-labelledby="text-title">
@@ -352,7 +376,7 @@ export function EmailBuilder() {
           <p className={styles.muted}>
             Order lines, totals and the delivery address are added below your message automatically.
           </p>
-          <div className={styles.actions}>
+          <FormFooter {...(area === 'text' ? { error, success: status } : {})}>
             <button type="button" className={styles.primary} onClick={saveTemplate} disabled={busy}>
               Save email
             </button>
@@ -367,19 +391,9 @@ export function EmailBuilder() {
             <button type="button" className={styles.secondary} onClick={sendTest} disabled={busy}>
               Send me a test
             </button>
-            {dirty && <span className={styles.muted}>Unsaved changes</span>}
-          </div>
+            {dirty && <span className={`${styles.muted} ${styles.appear}`}>Unsaved changes</span>}
+          </FormFooter>
         </section>
-        {status && (
-          <p role="status" className={styles.success}>
-            {status}
-          </p>
-        )}
-        {error && (
-          <p role="alert" className={styles.error}>
-            {error}
-          </p>
-        )}
       </div>
 
       <aside className={builder.preview} aria-label="Preview">

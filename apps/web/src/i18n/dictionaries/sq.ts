@@ -24,6 +24,8 @@ export const sq: Dictionary = {
     shopAll: 'Të gjitha',
     allProducts: 'Të gjitha produktet',
     viewAll: 'Shiko të gjitha',
+    previousProducts: 'Produktet e mëparshme',
+    nextProducts: 'Produktet e tjera',
     openMenu: 'Hap menunë',
     closeMenu: 'Mbyll menunë',
     language: 'Gjuha',

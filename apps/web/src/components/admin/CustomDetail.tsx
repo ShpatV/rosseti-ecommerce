@@ -26,6 +26,10 @@ import { CustomDesign } from './CustomDesign';
 import { CustomFile } from './CustomFile';
 import { CustomPeople } from './CustomPeople';
 import { DetailSkeleton } from './TableSkeleton';
+import { AdminForm } from './AdminForm';
+import { ConfirmButton } from './ConfirmButton';
+import { FormFooter } from './Message';
+import { notify } from './Toaster';
 import styles from './admin.module.css';
 import own from './Custom.module.css';
 
@@ -43,9 +47,7 @@ export function CustomDetail({ id }: { id: string }) {
     adminApi.getCustom(id),
   );
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
   const [note, setNote] = useState('');
-  const [confirm, setConfirm] = useState<'cancel' | 'delete'>();
 
   if (queryError && !request) {
     return (
@@ -60,7 +62,6 @@ export function CustomDetail({ id }: { id: string }) {
 
   const save: Save = async (run) => {
     setBusy(true);
-    setError(undefined);
     try {
       adminQueryClient().setQueryData(adminKeys.customRequest(id), await run());
       return true;
@@ -68,8 +69,8 @@ export function CustomDetail({ id }: { id: string }) {
       if (e instanceof ApiError && e.status === 409) {
         // The customer or a colleague was faster: show what is true now.
         await invalidateAdmin('custom');
-        setError('This request changed in the meantime. Check it and try again.');
-      } else setError(e instanceof ApiError ? e.message : 'Could not save.');
+        notify('This request changed in the meantime. Check it and try again.', 'error');
+      } else notify(e instanceof ApiError ? e.message : 'Could not save.', 'error');
       return false;
     } finally {
       setBusy(false);
@@ -82,16 +83,16 @@ export function CustomDetail({ id }: { id: string }) {
     );
     if (ok) {
       setNote('');
-      setConfirm(undefined);
     }
   }
   async function remove() {
     setBusy(true);
     try {
       await adminApi.deleteCustom(id);
+      notify(`Request ${request!.requestNumber} deleted.`);
       router.push('/admin/custom');
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Could not delete the request.');
+      notify(e instanceof ApiError ? e.message : 'Could not delete the request.', 'error');
       setBusy(false);
     }
   }
@@ -103,7 +104,7 @@ export function CustomDetail({ id }: { id: string }) {
   const canPrice = request.status === 'NEW' || request.status === 'PRICED';
 
   return (
-    <>
+    <div className={styles.appear}>
       <p>
         <Link href="/admin/custom">← All requests</Link>
       </p>
@@ -117,11 +118,6 @@ export function CustomDetail({ id }: { id: string }) {
           Tailor sheet
         </Link>
       </div>
-      {error && (
-        <p role="alert" className={styles.error}>
-          {error}
-        </p>
-      )}
       {request.changeRequest && request.status === 'NEW' && (
         <section className={styles.card} aria-label="Change asked for">
           <h2>The customer asked for a change</h2>
@@ -172,34 +168,14 @@ export function CustomDetail({ id }: { id: string }) {
                   : CUSTOM_ACTION_LABELS[s]}
               </button>
             ))}
-            {canCancel && confirm !== 'cancel' && (
-              <button
-                type="button"
-                className={styles.danger}
+            {canCancel && (
+              <ConfirmButton
+                confirm="Yes, cancel it"
                 disabled={busy}
-                onClick={() => setConfirm('cancel')}
+                onConfirm={() => move('CANCELLED')}
               >
                 {CUSTOM_ACTION_LABELS.CANCELLED}
-              </button>
-            )}
-            {confirm === 'cancel' && (
-              <>
-                <button
-                  type="button"
-                  className={styles.danger}
-                  disabled={busy}
-                  onClick={() => move('CANCELLED')}
-                >
-                  Yes, cancel it
-                </button>
-                <button
-                  type="button"
-                  className={styles.secondary}
-                  onClick={() => setConfirm(undefined)}
-                >
-                  Keep it
-                </button>
-              </>
+              </ConfirmButton>
             )}
           </div>
         </section>
@@ -323,28 +299,13 @@ export function CustomDetail({ id }: { id: string }) {
             Removes the request with its files and measurements for good.
           </p>
           <div className={styles.actions}>
-            {confirm === 'delete' ? (
-              <>
-                <button type="button" className={styles.danger} disabled={busy} onClick={remove}>
-                  Yes, delete for good
-                </button>
-                <button
-                  type="button"
-                  className={styles.secondary}
-                  onClick={() => setConfirm(undefined)}
-                >
-                  Keep it
-                </button>
-              </>
-            ) : (
-              <button type="button" className={styles.danger} onClick={() => setConfirm('delete')}>
-                Delete request
-              </button>
-            )}
+            <ConfirmButton confirm="Yes, delete for good" disabled={busy} onConfirm={remove}>
+              Delete request
+            </ConfirmButton>
           </div>
         </section>
       )}
-    </>
+    </div>
   );
 }
 
@@ -387,7 +348,12 @@ function PriceForm({ request, busy, save }: FormProps) {
   }
 
   return (
-    <form className={styles.card} onSubmit={submit} aria-label="Price">
+    <AdminForm
+      onEdit={() => setProblem(undefined)}
+      className={styles.card}
+      onSubmit={submit}
+      aria-label="Price"
+    >
       <h2>{request.status === 'PRICED' ? 'Price sent' : 'Set the price'}</h2>
       <p className={styles.muted} style={{ margin: 0 }}>
         {request.estimateCents === null
@@ -415,17 +381,12 @@ function PriceForm({ request, busy, save }: FormProps) {
         <span>Message to the customer (optional)</span>
         <textarea value={message} maxLength={1000} onChange={(e) => setMessage(e.target.value)} />
       </label>
-      {problem && (
-        <p role="alert" className={styles.error}>
-          {problem}
-        </p>
-      )}
-      <div className={styles.actions}>
+      <FormFooter error={problem}>
         <button type="submit" className={styles.primary} disabled={busy}>
           {request.status === 'PRICED' ? 'Send new price' : 'Send price'}
         </button>
-      </div>
-    </form>
+      </FormFooter>
+    </AdminForm>
   );
 }
 
@@ -478,7 +439,12 @@ function MeasurementsForm({ request, busy, save }: FormProps) {
   );
 
   return (
-    <form className={styles.card} onSubmit={submit} aria-label="Measurements">
+    <AdminForm
+      onEdit={() => setProblem(undefined)}
+      className={styles.card}
+      onSubmit={submit}
+      aria-label="Measurements"
+    >
       <h2>Measurements</h2>
       <p className={styles.muted} style={{ margin: 0 }}>
         {MEASURED[request.measureMethod]}. Fill in or correct them here; all in cm.
@@ -509,17 +475,12 @@ function MeasurementsForm({ request, busy, save }: FormProps) {
           </select>
         </label>
       </div>
-      {problem && (
-        <p role="alert" className={styles.error}>
-          {problem}
-        </p>
-      )}
-      <div className={styles.actions}>
+      <FormFooter error={problem}>
         <button type="submit" className={styles.secondary} disabled={busy}>
           Save measurements
         </button>
-      </div>
-    </form>
+      </FormFooter>
+    </AdminForm>
   );
 }
 

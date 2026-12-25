@@ -101,7 +101,7 @@ export function ProductGallery({
                   src={img.url}
                   alt={img.alt || name}
                   fill
-                  sizes="(min-width: 900px) 50vw, 100vw"
+                  sizes="(min-width: 900px) 630px, 100vw"
                   priority={i === 0}
                   unoptimized={img.url.endsWith('.svg')}
                   quality={i === 0 ? 85 : undefined}

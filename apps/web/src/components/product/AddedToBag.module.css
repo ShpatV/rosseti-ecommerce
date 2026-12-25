@@ -68,7 +68,7 @@
 }
 .thumb {
   position: relative;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: var(--ratio-product);
   background: var(--color-surface-muted);
   overflow: hidden;
 }

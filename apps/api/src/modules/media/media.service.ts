@@ -34,6 +34,13 @@ export class MediaService {
         },
       });
     });
-    return { url, width: image.width, height: image.height };
+    return {
+      url,
+      width: image.width,
+      height: image.height,
+      /** What the compression saved, for the note in the admin. */
+      originalBytes: file.length,
+      bytes: image.buffer.length,
+    };
   }
 }

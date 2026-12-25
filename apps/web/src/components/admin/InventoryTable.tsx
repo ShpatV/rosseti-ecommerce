@@ -12,6 +12,7 @@ import {
   useDebounced,
 } from '@/lib/admin-query';
 import { TableSkeleton } from './TableSkeleton';
+import { Message } from './Message';
 import styles from './admin.module.css';
 
 type Filter = 'all' | 'low' | 'out' | 'wanted';
@@ -75,7 +76,7 @@ export function InventoryTable() {
           />
         </label>
       </div>
-      {error && <p className={styles.error}>{error}</p>}
+      <Message>{error}</Message>
       {!data && !error && <TableSkeleton columns={5} />}
       {data && (
         <div

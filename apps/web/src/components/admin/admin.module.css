@@ -52,9 +52,16 @@
 
 /* ---------- Form fields ---------- */
 .field {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 6px;
   font-size: var(--text-sm);
+}
+/* A message at the end of the field brings its own space, so it opens from nothing. */
+.field > input ~ div:last-child,
+.field > select ~ div:last-child,
+.field > textarea ~ div:last-child {
+  margin-top: -6px;
 }
 .field > span:first-child {
   color: var(--color-ink);
@@ -108,6 +115,16 @@
 .field textarea::placeholder {
   color: #a59c93;
 }
+.field input[aria-invalid='true'],
+.field select[aria-invalid='true'],
+.field textarea[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+.field input[aria-invalid='true']:focus,
+.field select[aria-invalid='true']:focus,
+.field textarea[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 3px rgb(180 55 43 / 0.16);
+}
 .field small {
   color: var(--color-ink-muted);
   font-size: 12px;
@@ -150,6 +167,7 @@
     background 150ms ease,
     border-color 150ms ease,
     box-shadow 150ms ease,
+    opacity 200ms ease,
     transform 120ms ease;
 }
 .primary:active:not(:disabled),
@@ -190,6 +208,8 @@
 .danger:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+  /* A quick save finishes before the button starts to dim, so it does not blink. */
+  transition-delay: 0ms, 0ms, 0ms, 180ms, 0ms;
 }
 .primary[aria-busy='true'] {
   cursor: progress;
@@ -203,6 +223,7 @@
 }
 p.error[role='alert'],
 .card > .error {
+  animation: appear 260ms ease backwards;
   padding: var(--space-2) var(--space-3);
   border: 1px solid #f0cdc9;
   border-radius: var(--radius-sm);
@@ -225,6 +246,13 @@ p.error[role='alert'],
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
+  animation: appear 260ms ease backwards;
+  transition: opacity 200ms ease;
+}
+/* "Nothing here" under an empty table. */
+.tableWrap > .muted {
+  margin: 0;
+  padding: var(--space-4);
 }
 .card .tableWrap {
   border: 0;
@@ -252,6 +280,7 @@ p.error[role='alert'],
   white-space: nowrap;
 }
 .table tbody tr {
+  animation: appear 260ms ease backwards;
   transition: background 120ms ease;
 }
 .table tbody tr:hover {
@@ -270,6 +299,18 @@ p.error[role='alert'],
   text-underline-offset: 3px;
 }
 
+/* A second row that opens under its row (Collapse inside): no height of its own. */
+.table .foldRow:hover {
+  background: none;
+}
+.table .foldRow > td {
+  padding-block: 0;
+  border-bottom: 0;
+}
+.foldRow form {
+  margin-block: var(--space-4);
+}
+
 /* ---------- Badges ---------- */
 .badge {
   display: inline-flex;
@@ -283,6 +324,9 @@ p.error[role='alert'],
   font-weight: 500;
   line-height: 20px;
   white-space: nowrap;
+  transition:
+    background 250ms ease,
+    color 250ms ease;
 }
 .badge::before {
   content: '';
@@ -484,7 +528,7 @@ a.tab[aria-current='page'] {
 }
 .thumb {
   position: relative;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: var(--ratio-product);
   overflow: hidden;
   border-radius: var(--radius);
   background: var(--color-surface-muted);
@@ -615,8 +659,39 @@ label.primary:focus-within {
   font-weight: 600;
 }
 
+.settled {
+  transition: opacity 200ms ease;
+}
 /* A list refreshing in the background (new filter, search): stays readable, dims slightly. */
 .refreshing {
   opacity: 0.6;
-  transition: opacity 150ms ease;
+  /* Only when it takes a moment: a fast answer swaps without a blink. */
+  transition: opacity 200ms ease 180ms;
+}
+
+/* ---------- Appearing ---------- */
+/* Content that takes the place of a loading skeleton, or shows up beside a button. */
+.appear {
+  animation: appear 260ms ease backwards;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+/* Fields in one row with their button: a message under one field moves none of the others. */
+.rowForm {
+  align-items: flex-start;
+  margin-bottom: 0;
+}
+.rowForm > button {
+  margin-top: calc(1lh + 7px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .appear,
+  .tableWrap,
+  .table tbody tr,
+  .loginCard {
+    animation: none;
+  }
 }

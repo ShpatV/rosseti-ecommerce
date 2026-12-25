@@ -6,6 +6,8 @@ import { adminApi } from '@/lib/admin-api';
 import { centsToInput, parsePriceInput } from '@/lib/admin-forms';
 import { formatDateTime } from '@/lib/admin-orders';
 import { formatPrice } from '@/lib/money';
+import { FormFooter } from './Message';
+import { AdminForm } from './AdminForm';
 import styles from './admin.module.css';
 import { DetailSkeleton } from './TableSkeleton';
 
@@ -112,7 +114,15 @@ export function StoreSettingsForm() {
           : null;
 
   return (
-    <form className={styles.card} onSubmit={save} aria-label="Shop settings">
+    <AdminForm
+      onEdit={() => {
+        setError(undefined);
+        setSaved(false);
+      }}
+      className={`${styles.card} ${styles.appear}`}
+      onSubmit={save}
+      aria-label="Shop settings"
+    >
       <h2>Delivery</h2>
       <div className={styles.grid2}>
         <label className={styles.field}>
@@ -177,24 +187,14 @@ export function StoreSettingsForm() {
         Customers who reach this many orders (not cancelled) since their last reward show up under
         Loyalty.
       </p>
-      <div className={styles.actions}>
+      <FormFooter error={error} success={saved && 'Saved. Changes apply to the shop right away.'}>
         <button type="submit" className={styles.primary} disabled={saving}>
           Save settings
         </button>
-        {saved && (
-          <p role="status" className={styles.muted}>
-            Saved. Changes apply to the shop right away.
-          </p>
-        )}
-        {error && (
-          <p role="alert" className={styles.error}>
-            {error}
-          </p>
-        )}
-      </div>
+      </FormFooter>
       <p className={styles.muted}>
         {updatedAt ? `Last changed ${formatDateTime(updatedAt)}.` : 'Using the default values.'}
       </p>
-    </form>
+    </AdminForm>
   );
 }
