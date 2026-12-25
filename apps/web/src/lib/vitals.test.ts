@@ -10,6 +10,7 @@ describe('web vitals', () => {
     expect(pageTemplate('/account/orders/123')).toBe('/account');
     expect(pageTemplate('/checkout/confirmation')).toBe('/checkout');
     expect(pageTemplate('/pages/delivery')).toBe('/pages/[slug]');
+    expect(pageTemplate('/sq/custom/request/secret-key')).toBe('/custom');
     expect(pageTemplate('/wishlist')).toBe('other');
   });
 

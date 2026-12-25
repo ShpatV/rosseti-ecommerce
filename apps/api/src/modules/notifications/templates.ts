@@ -261,6 +261,32 @@ function footerLine(lang: Locale, shop?: ShopProfile) {
   return [shop.name, place, shop.phone, shop.email].filter(Boolean).join(' · ');
 }
 
+/** One heading, one text, one button: used by the custom-made emails. */
+export function renderSimpleEmail(
+  lang: Locale,
+  m: { subject: string; body: string; cta: string; link: string },
+  opts: RenderOptions = {},
+): RenderedEmail {
+  const html = layout(
+    lang,
+    m.subject,
+    `${heading(m.subject)}
+${paragraph(m.body)}${button(m.link, m.cta, accentOf(opts))}`,
+    opts,
+  );
+  const text = [
+    m.subject,
+    '',
+    m.body,
+    '',
+    `${m.cta}: ${m.link}`,
+    '',
+    ...(opts.look?.footerNote ? [opts.look.footerNote] : []),
+    footerLine(lang, opts.shop),
+  ].join('\n');
+  return { subject: m.subject, html, text };
+}
+
 /** Paragraphs of admin text: escaped, line breaks kept. */
 const paragraph = (text: string) =>
   `<p style="margin:0;font-size:15px;line-height:1.5">${escapeHtml(text).replace(/\r?\n/g, '<br>')}</p>`;

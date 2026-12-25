@@ -102,6 +102,7 @@ Lighthouse budgets, a k6 load smoke test, builds, and Docker images on every pul
 | Advanced filtering & search   | URL-driven filters (size, color, price, sort, search)           |                                                        |
 | Cart & checkout               | `/cart`, `/checkout` (cash or card on delivery, discount codes) |                                                        |
 | Orders & inventory            | order emails (EN/SQ)                                            | `/admin/orders`, `/admin/inventory`                    |
+| Custom made (Me porosi)       | `/custom` builder, `/custom/request/[key]` private link         | `/admin/custom`, `/admin/custom/options`               |
 | Customer accounts             | `/login`, `/account`, `/account/orders`                         | `/admin/customers`                                     |
 | Promotions & discount codes   |                                                                 | `/admin/promotions`                                    |
 | Analytics & sales reports     |                                                                 | `/admin` dashboard, `/admin/analytics`                 |

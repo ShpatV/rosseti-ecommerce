@@ -13,9 +13,12 @@ import styles from './CategoryIndex.module.css';
 export function CategoryIndex({
   categories,
   locale,
+  custom,
 }: {
   categories: CategoryNode[];
   locale?: Locale;
+  /** Shows the custom-made section. */
+  custom?: boolean;
 }) {
   if (!categories.length) return null;
   const { t, href } = translator(locale);
@@ -39,6 +42,13 @@ export function CategoryIndex({
             </Link>
           </li>
         ))}
+        {custom && (
+          <li>
+            <Link href={href('/custom')} className={styles.link}>
+              <span>{t.custom.nav}</span>
+            </Link>
+          </li>
+        )}
       </ul>
     </nav>
   );

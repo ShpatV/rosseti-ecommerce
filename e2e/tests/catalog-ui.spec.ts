@@ -28,7 +28,7 @@ test.describe('catalog UI @mobile', () => {
   });
 
   test('no page scrolls sideways', async ({ page }) => {
-    for (const path of ['/', '/sq', '/shop', '/products/navy-wool-suit']) {
+    for (const path of ['/', '/sq', '/shop', '/products/navy-wool-suit', '/custom']) {
       await page.goto(path);
       const extra = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

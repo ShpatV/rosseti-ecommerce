@@ -10,6 +10,7 @@ import { getCategoriesSafe } from '@/lib/catalog';
 import { getBanners } from '@/lib/banners';
 import { getShopProfileSafe } from '@/lib/shop';
 import { listInfoPages } from '@/lib/pages';
+import { getCustomOptionsSafe } from '@/lib/custom-made';
 import { ConsentBanner } from '@/components/consent/ConsentBanner';
 import { WebVitals } from '@/components/consent/WebVitals';
 
@@ -19,11 +20,12 @@ export default async function StorefrontLayout(props: {
 }) {
   const { locale } = await props.params;
   if (!isLocale(locale)) notFound();
-  const [categories, announcements, shop, pages] = await Promise.all([
+  const [categories, announcements, shop, pages, custom] = await Promise.all([
     getCategoriesSafe(locale),
     getBanners('ANNOUNCEMENT', locale),
     getShopProfileSafe(),
     listInfoPages(locale),
+    getCustomOptionsSafe(locale),
   ]);
   return (
     <CartProvider>
@@ -31,9 +33,15 @@ export default async function StorefrontLayout(props: {
         <NavigationProgress />
       </Suspense>
       <AnnouncementBar banners={announcements} locale={locale} />
-      <SiteHeader categories={categories} locale={locale} />
+      <SiteHeader categories={categories} locale={locale} custom={!!custom} />
       <main id="main">{props.children}</main>
-      <SiteFooter categories={categories} locale={locale} shop={shop} pages={pages} />
+      <SiteFooter
+        categories={categories}
+        locale={locale}
+        shop={shop}
+        pages={pages}
+        custom={!!custom}
+      />
       <ConsentBanner />
       <WebVitals />
     </CartProvider>

@@ -17,6 +17,7 @@ import {
   LogOut,
   Menu,
   Package,
+  Scissors,
   Settings,
   ShoppingBag,
   TicketPercent,
@@ -43,6 +44,7 @@ const ICONS: Record<string, LucideIcon> = {
   '/admin/categories': FolderTree,
   '/admin/inventory': Boxes,
   '/admin/orders': ShoppingBag,
+  '/admin/custom': Scissors,
   '/admin/customers': Users,
   '/admin/promotions': TicketPercent,
   '/admin/loyalty': Award,
@@ -52,7 +54,7 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 const isCurrent = (href: string, pathname: string) =>
-  href === '/admin' ? pathname === '/admin' : pathname.startsWith(href);
+  href === '/admin' ? pathname === '/admin' : pathname === href || pathname.startsWith(`${href}/`);
 
 const initials = (name: string) =>
   name

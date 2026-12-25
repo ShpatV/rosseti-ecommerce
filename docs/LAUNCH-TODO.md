@@ -47,6 +47,7 @@ Built in. It stays hidden until these two values are set.
 - [ ] **Dev:** remove the demo products and the demo orders.
 - [ ] **Client:** shop details in Admin > Settings > Shop details: address, phone, email, business number, opening hours.
 - [ ] **Client:** homepage banners and campaign photos (Admin > Homepage), using the sizes shown there.
+- [ ] **Client:** real fabrics, garments and prices for custom-made pieces (Admin > Custom made > Fabrics and prices). The ones there now are samples; switch the section off there if it is not ready.
 - [ ] **Client:** set the delivery fee, the free-delivery threshold and the low-stock level (Admin > Settings).
 
 ## 5. Legal pages (must have)
@@ -56,6 +57,8 @@ The pages exist with placeholder text. They can be edited in Admin > Pages (EN a
 - [ ] Privacy policy (incl. cookies) checked against Kosovo data-protection law
 - [ ] Terms of sale
 - [ ] Returns and exchanges (time limit, condition, who pays return shipping)
+- [ ] No returns on custom-made pieces: have the wording in the builder checked, and add it to Terms and Returns
+- [ ] Privacy policy: custom-made requests keep body measurements, logos and photos. Decide how long; staff delete closed requests by hand in Admin > Custom made
 - [ ] About
 - [ ] Size guide with real measurements
 
