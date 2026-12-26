@@ -13,9 +13,10 @@ import { createPortal } from 'react-dom';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { playOut } from '@/components/ui/motion';
 import { format } from '@/i18n/dictionaries';
+import { useChosenColor } from './ChosenColor';
 import styles from './ProductGallery.module.css';
 
-type Photo = { url: string; alt: string };
+type Photo = { url: string; alt: string; color?: string | null };
 
 /**
  * Product photos. Phones: swipe (scroll-snap) with dots. Desktop: thumbnails
@@ -51,6 +52,15 @@ export function ProductGallery({
     },
     [total],
   );
+
+  // Choosing a colour shows its photo, if the team marked one with it.
+  const { color } = useChosenColor();
+  useEffect(() => {
+    if (!color) return;
+    const i = list.findIndex((img) => img.color === color);
+    if (i >= 0) go(i);
+    // Only when the choice changes: the shopper may then browse freely.
+  }, [color]);
 
   // Swiping the track updates the counter, dots and thumbnails.
   const onScroll = () => {

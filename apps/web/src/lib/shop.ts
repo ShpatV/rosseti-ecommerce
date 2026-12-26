@@ -1,5 +1,4 @@
 import { api } from './api';
-import type { PaymentMethod } from './checkout';
 
 export interface PublicShopProfile {
   name: string;
@@ -12,24 +11,13 @@ export interface PublicShopProfile {
   website?: string | null;
   instagram?: string | null;
   facebook?: string | null;
+  /** International number for "Ask on WhatsApp"; hidden until set. */
+  whatsapp?: string | null;
 }
 
 /** Shop details from Admin > Settings, cached 60s like the rest of the catalog. */
 export const getShopProfileSafe = () =>
   api<PublicShopProfile>('/v1/settings/shop', { next: { revalidate: 60 } } as RequestInit).catch(
-    () => null,
-  );
-
-export interface ServiceOptions {
-  feeCents: number;
-  /** 0 = no free-delivery threshold. */
-  freeFromCents: number;
-  paymentMethods: PaymentMethod[];
-}
-
-/** Delivery price and ways to pay, as set in Admin > Settings; null when the API is down. */
-export const getServiceOptionsSafe = () =>
-  api<ServiceOptions>('/v1/settings/checkout', { next: { revalidate: 60 } } as RequestInit).catch(
     () => null,
   );
 

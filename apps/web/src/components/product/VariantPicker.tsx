@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from 'react';
 import type { Variant } from '@/lib/catalog';
-import { formatPrice } from '@/lib/money';
+import { colorName } from '@/lib/color-names';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { format } from '@/i18n/dictionaries';
 import { ColorSwatch } from '@/components/ui/ColorSwatch';
 import { Collapse } from '@/components/ui/Presence';
+import { Price } from './Price';
 import { NotifyMe } from './NotifyMe';
 import styles from './VariantPicker.module.css';
 
@@ -21,12 +22,17 @@ export function VariantPicker({
   variants,
   basePriceCents,
   onAdd,
+  onColor,
+  fitNote,
 }: {
   variants: Variant[];
   basePriceCents: number;
   onAdd: (v: Variant) => void;
+  /** The shopper chose a colour. */
+  onColor?: (color: string) => void;
+  fitNote?: React.ReactNode;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const colors = useMemo(() => unique(variants.map((v) => v.color)), [variants]);
   const [color, setColor] = useState(colors.length === 1 ? colors[0] : undefined);
   const [size, setSize] = useState<string>();
@@ -42,29 +48,45 @@ export function VariantPicker({
       {/* Only when this variant's price differs from the headline price. */}
       <Collapse>
         {selected && selected.priceCents !== basePriceCents && (
-          <p className={styles.price}>{formatPrice(selected.priceCents)}</p>
+          <p className={styles.price}>
+            <Price
+              priceCents={selected.priceCents}
+              wasPriceCents={selected.wasPriceCents}
+              locale={locale}
+            />
+          </p>
         )}
       </Collapse>
 
       <fieldset className={styles.group}>
         <legend className="eyebrow">
           {t.catalog.color}
-          {color ? `: ${color}` : ''}
+          {color ? `: ${colorName(color, locale)}` : ''}
         </legend>
         {/* Round swatches; the name shows in the legend, on hover and to screen readers. */}
         <div className={styles.swatches}>
           {colors.map((c) => {
             const soldOut = !variants.some((v) => v.color === c && v.available);
             return (
-              <label key={c} className={styles.swatchOption} data-name={c} title={c}>
+              <label
+                key={c}
+                className={styles.swatchOption}
+                data-name={colorName(c, locale)}
+                title={colorName(c, locale)}
+              >
                 <input
                   type="radio"
                   name="color"
                   value={c}
-                  aria-label={soldOut ? format(t.product.colorSoldOut, { color: c }) : c}
+                  aria-label={
+                    soldOut
+                      ? format(t.product.colorSoldOut, { color: colorName(c, locale) })
+                      : colorName(c, locale)
+                  }
                   checked={color === c}
                   onChange={() => {
                     setColor(c);
+                    onColor?.(c);
                     setSize(undefined);
                   }}
                 />
@@ -100,6 +122,8 @@ export function VariantPicker({
           })}
         </div>
       </fieldset>
+
+      {fitNote}
 
       <p className={styles.hint} aria-live="polite">
         {selected?.lowStock && <span className="fade-in">{t.product.fewLeft}</span>}

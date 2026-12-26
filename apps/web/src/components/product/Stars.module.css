@@ -1,0 +1,14 @@
+.stars {
+  display: inline-block;
+  background: linear-gradient(
+    90deg,
+    var(--color-ink) var(--filled),
+    var(--color-border) var(--filled)
+  );
+  background-clip: text;
+  color: transparent;
+  font-size: 1rem;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  white-space: nowrap;
+}

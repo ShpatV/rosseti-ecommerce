@@ -13,10 +13,11 @@ import { localeFrom, type LocaleParams } from '@/i18n/params';
 import { getBanners } from '@/lib/banners';
 import { getCategoriesSafe, listProducts } from '@/lib/catalog';
 import { getCustomOptionsSafe } from '@/lib/custom-made';
+import { deliveryOptionsSafe } from '@/lib/delivery';
 import { emptyFilters } from '@/lib/filters';
 import { getHomeLayout, type SectionKey } from '@/lib/home';
 import { listInfoPages } from '@/lib/pages';
-import { getServiceOptionsSafe, getShopProfileSafe } from '@/lib/shop';
+import { getShopProfileSafe } from '@/lib/shop';
 import { siteUrl, storeJsonLd, websiteJsonLd } from '@/lib/structured-data';
 import { JsonLd } from '@/components/seo/JsonLd';
 
@@ -35,7 +36,7 @@ export default async function HomePage({ params }: { params: LocaleParams }) {
       listProducts(emptyFilters, locale).catch(() => null),
       getShopProfileSafe(),
       getCustomOptionsSafe(locale),
-      getServiceOptionsSafe(),
+      deliveryOptionsSafe(),
       listInfoPages(locale),
     ]);
   const first = categories[0];

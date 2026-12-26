@@ -5,6 +5,7 @@ import { format } from '@/i18n/dictionaries';
 import { translator } from '@/i18n/server';
 import { formatPrice } from '@/lib/money';
 import { ProductCard } from '@/components/product/ProductCard';
+import { cardData } from '@/components/product/card-data';
 import { Reveal } from '@/components/motion/Reveal';
 import styles from './FeaturedCategory.module.css';
 
@@ -44,18 +45,7 @@ export function FeaturedCategory({
         <ul className={styles.grid}>
           {products.slice(0, MAX_PRODUCTS).map((p, i) => (
             <Reveal as="li" key={p.id} delay={i * 80}>
-              <ProductCard
-                locale={locale}
-                product={{
-                  slug: p.slug,
-                  name: p.name,
-                  priceCents: p.priceCents,
-                  imageUrl: p.imageUrl ?? '/placeholder.svg',
-                  hoverImageUrl: p.hoverImageUrl ?? undefined,
-                  inStock: p.inStock,
-                  colors: p.colors,
-                }}
-              />
+              <ProductCard locale={locale} product={cardData(p)} />
             </Reveal>
           ))}
         </ul>

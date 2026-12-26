@@ -3,6 +3,8 @@ import { z } from 'zod';
 export const PRODUCT_SORTS = ['newest', 'price-asc', 'price-desc'] as const;
 export const MAX_PAGE_SIZE = 60;
 export const LOW_STOCK_THRESHOLD = 3;
+/** A product carries the "New" badge for this long. */
+export const NEW_FOR_DAYS = 14;
 
 /** Where the current low-stock level comes from (admin settings in the app). */
 export interface StockPolicy {
@@ -28,6 +30,11 @@ export const listProductsQuerySchema = z
     min: cents.optional(),
     max: cents.optional(),
     inStock: z
+      .enum(['true', 'false'])
+      .transform((v) => v === 'true')
+      .optional(),
+    /** Only products with a sale running now. */
+    sale: z
       .enum(['true', 'false'])
       .transform((v) => v === 'true')
       .optional(),

@@ -4,8 +4,10 @@ import type { AdminCatalogService } from './admin-catalog.service.js';
 import {
   categoryInput,
   createProductSchema,
+  createSaleSchema,
   idParams,
   listAdminProductsSchema,
+  saleScopeSchema,
   stockAdjustmentSchema,
   updateCategorySchema,
   updateProductSchema,
@@ -48,6 +50,15 @@ export const adminCatalogRoutes =
       await catalog.archiveProduct(req.staff!, idParams.parse(req.params).id);
       return reply.code(204).send();
     });
+
+    // Discounts cost money: only admins change many prices at once.
+    app.post('/sales', adminOnly, async (req) =>
+      catalog.startSale(req.staff!, createSaleSchema.parse(req.body)),
+    );
+
+    app.delete('/sales', adminOnly, async (req) =>
+      catalog.endSale(req.staff!, saleScopeSchema.parse(req.query).categoryId),
+    );
 
     app.post('/products/:id/variants', anyStaff, async (req, reply) => {
       const v = await catalog.addVariant(

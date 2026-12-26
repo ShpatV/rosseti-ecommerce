@@ -3,9 +3,10 @@ import { Banknote, MapPin, RefreshCw, Truck, type LucideIcon } from 'lucide-reac
 import type { Locale } from '@/i18n/config';
 import { format, type Dictionary } from '@/i18n/dictionaries';
 import { translator } from '@/i18n/server';
+import type { CheckoutOptions } from '@/lib/checkout';
 import { formatPrice } from '@/lib/money';
 import type { InfoPageLink } from '@/lib/pages';
-import { mapLink, type PublicShopProfile, type ServiceOptions } from '@/lib/shop';
+import { mapLink, type PublicShopProfile } from '@/lib/shop';
 import styles from './ServiceStrip.module.css';
 
 interface Fact {
@@ -16,7 +17,7 @@ interface Fact {
   href?: string;
 }
 
-function deliveryText(o: ServiceOptions, t: Dictionary) {
+function deliveryText(o: CheckoutOptions, t: Dictionary) {
   if (o.feeCents === 0) return t.home.deliveryFree;
   const fee = formatPrice(o.feeCents);
   return o.freeFromCents > 0
@@ -24,7 +25,7 @@ function deliveryText(o: ServiceOptions, t: Dictionary) {
     : format(t.home.deliveryFee, { fee });
 }
 
-function paymentText(o: ServiceOptions, t: Dictionary) {
+function paymentText(o: CheckoutOptions, t: Dictionary) {
   const card = o.paymentMethods.includes('CARD_POS');
   if (!o.paymentMethods.includes('COD')) return card ? t.home.payCard : null;
   return card ? t.home.payBoth : t.home.payCash;
@@ -41,7 +42,7 @@ export function ServiceStrip({
   shop,
   locale,
 }: {
-  options: ServiceOptions | null;
+  options: CheckoutOptions | null;
   pages: InfoPageLink[];
   shop: PublicShopProfile | null;
   locale?: Locale;

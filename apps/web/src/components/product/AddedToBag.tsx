@@ -7,7 +7,8 @@ import { createPortal } from 'react-dom';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { playOut } from '@/components/ui/motion';
 import { format } from '@/i18n/dictionaries';
-import { formatPrice } from '@/lib/money';
+import { colorName } from '@/lib/color-names';
+import { Price } from './Price';
 import styles from './AddedToBag.module.css';
 
 export interface AddedItem {
@@ -15,6 +16,7 @@ export interface AddedItem {
   size: string;
   color: string;
   priceCents: number;
+  wasPriceCents?: number | null;
   imageUrl?: string;
 }
 
@@ -28,7 +30,7 @@ export function AddedToBag({
   count: number;
   onClose: () => void;
 }) {
-  const { t, href } = useI18n();
+  const { t, href, locale } = useI18n();
   const first = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
@@ -122,9 +124,15 @@ export function AddedToBag({
           <div>
             <p className={styles.name}>{item.name}</p>
             <p className={styles.meta}>
-              {item.size} · {item.color}
+              {item.size} · {colorName(item.color, locale)}
             </p>
-            <p>{formatPrice(item.priceCents)}</p>
+            <p>
+              <Price
+                priceCents={item.priceCents}
+                wasPriceCents={item.wasPriceCents}
+                locale={locale}
+              />
+            </p>
           </div>
         </div>
         <div className={styles.actions}>

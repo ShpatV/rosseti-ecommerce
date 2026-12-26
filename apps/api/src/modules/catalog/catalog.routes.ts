@@ -52,6 +52,12 @@ export const catalogRoutes =
       return picks;
     });
 
+    app.get('/sale', async (_req, reply) => {
+      const summary = await catalog.saleSummary();
+      cacheable(reply);
+      return summary;
+    });
+
     app.get('/categories', async (_req, reply) => {
       cacheable(reply);
       return catalog.categoryTree();

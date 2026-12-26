@@ -224,6 +224,7 @@ describe('catalog API', () => {
           { value: 'White', count: 1 },
         ],
         priceCents: { min: 1500, max: 2500 },
+        sale: null,
       });
     });
 

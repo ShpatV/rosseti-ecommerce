@@ -22,6 +22,7 @@
   --color-border-dark: rgb(245 242 236 / 0.16); /* hairline on espresso */
   --color-control: #8f8172; /* checkbox and radio outline (3:1) */
   --color-danger: #a02c21;
+  --color-danger-on-dark: #eb9c8f; /* sale price on espresso (8:1) */
   --color-success: #3c6547;
   --color-focus: #6e5d4f;
 

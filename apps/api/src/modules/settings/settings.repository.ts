@@ -13,6 +13,8 @@ const select = {
   lowStockThreshold: true,
   codEnabled: true,
   cardOnDeliveryEnabled: true,
+  deliveryDaysMin: true,
+  deliveryDaysMax: true,
   updatedAt: true,
 } as const;
 
@@ -25,7 +27,8 @@ export class SettingsRepository {
   async findForUpdate(tx: TransactionClient) {
     const rows = await tx.$queryRaw<Settings[]>`
       SELECT "deliveryFeeCents", "freeDeliveryFromCents", "loyaltyMinOrders",
-             "lowStockThreshold", "codEnabled", "cardOnDeliveryEnabled" FROM "StoreSettings" WHERE id = ${SINGLETON} FOR UPDATE`;
+             "lowStockThreshold", "codEnabled", "cardOnDeliveryEnabled",
+             "deliveryDaysMin", "deliveryDaysMax" FROM "StoreSettings" WHERE id = ${SINGLETON} FOR UPDATE`;
     return rows[0] ?? null;
   }
 

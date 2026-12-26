@@ -1,4 +1,4 @@
-import { centsToInput, parsePriceInput, slugify } from './admin-forms';
+import { centsToInput, parsePriceInput, percentOff, slugify, toLocalInput } from './admin-forms';
 
 describe('parsePriceInput', () => {
   it.each([
@@ -19,6 +19,22 @@ describe('parsePriceInput', () => {
 describe('centsToInput', () => {
   it('formats cents for an editable field', () => {
     expect(centsToInput(2490)).toBe('24,90');
+  });
+});
+
+describe('percentOff', () => {
+  it('rounds in the shopper’s favour', () => {
+    expect(percentOff(24900, 20)).toBe(19920);
+    expect(percentOff(999, 33)).toBe(669);
+  });
+});
+
+describe('toLocalInput', () => {
+  it('gives a value a datetime-local input can hold and read back', () => {
+    const iso = '2026-12-26T14:05:00.000Z';
+    expect(toLocalInput(iso)).toMatch(/^2026-12-2\dT\d\d:\d5$/);
+    expect(new Date(toLocalInput(iso)).toISOString()).toBe(iso);
+    expect(toLocalInput(null)).toBe('');
   });
 });
 

@@ -143,3 +143,6 @@
   align-items: center;
   gap: var(--space-3);
 }
+.list a.sale {
+  color: var(--color-danger);
+}

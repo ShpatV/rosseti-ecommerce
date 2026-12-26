@@ -1,6 +1,6 @@
 import type { Locale } from '@/i18n/config';
 
-/** Albanian for the colour names the shop uses. Keys are lower case. */
+/** Albanian names for the colours products are saved with (keys lower case). */
 const SQ: Record<string, string> = {
   black: 'E zezë',
   white: 'E bardhë',
@@ -11,25 +11,38 @@ const SQ: Record<string, string> = {
   beige: 'Bezhë',
   stone: 'Gur',
   sand: 'Rërë',
+  taupe: 'Kafe në gri',
   camel: 'Kamel',
   tan: 'Kafe e çelët',
   cognac: 'Konjak',
   brown: 'Kafe',
+  'light brown': 'Kafe e çelët',
   'dark brown': 'Kafe e errët',
   chocolate: 'Çokollatë',
   burgundy: 'Bordo',
+  wine: 'Verë',
   red: 'E kuqe',
+  'dark red': 'E kuqe e errët',
+  rust: 'Ndryshk',
   orange: 'Portokalli',
   mustard: 'Mustardë',
   yellow: 'E verdhë',
   pink: 'Rozë',
+  'dusty pink': 'Rozë e zbehtë',
+  'light pink': 'Rozë e çelët',
   purple: 'Vjollcë',
-  navy: 'Blu e errët',
+  navy: 'Blu marine',
+  'midnight blue': 'Blu nate',
   blue: 'Blu',
+  'dark blue': 'Blu e errët',
   'royal blue': 'Blu mbretërore',
-  'sky blue': 'Blu qielli',
-  'light blue': 'Blu e çelët',
+  'sky blue': 'E kaltër qielli',
+  'light blue': 'E kaltër',
+  teal: 'Blu në të gjelbër',
   green: 'E gjelbër',
+  'dark green': 'E gjelbër e errët',
+  'light green': 'E gjelbër e çelët',
+  'bottle green': 'E gjelbër shishe',
   olive: 'Ulliri',
   khaki: 'Kaki',
   mint: 'Mente',
@@ -39,13 +52,21 @@ const SQ: Record<string, string> = {
   'light gray': 'Gri e çelët',
   'dark grey': 'Gri e errët',
   'dark gray': 'Gri e errët',
-  charcoal: 'Gri antracit',
+  charcoal: 'Antracit',
+  'charcoal grey': 'Antracit',
   silver: 'Argjend',
   gold: 'Ari',
 };
 
-/** A colour's name for the shopper; names we don't know are shown as saved. */
+/**
+ * A colour's name for the page's language. Two-colour names ("Black/White") are translated
+ * part by part; a name we do not know ("Prince of Wales") stays as the team saved it.
+ * For display only: filters, bags and orders keep the saved value.
+ */
 export function colorName(name: string, locale: Locale): string {
   if (locale !== 'sq') return name;
-  return SQ[name.trim().toLowerCase().replace(/\s+/g, ' ')] ?? name;
+  return name
+    .split(/(\s*[/&+,]\s*)/)
+    .map((part) => SQ[part.trim().toLowerCase().replace(/\s+/g, ' ')] ?? part)
+    .join('');
 }

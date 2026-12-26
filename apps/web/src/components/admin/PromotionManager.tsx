@@ -9,6 +9,7 @@ import { formatDateTime } from '@/lib/admin-orders';
 import { formatPrice } from '@/lib/money';
 import { Plus } from 'lucide-react';
 import { AdminHeader } from './AdminHeader';
+import { CategorySale } from './CategorySale';
 import { Dialog } from './Dialog';
 import { FormFooter, Message } from './Message';
 import { TableSkeleton } from './TableSkeleton';
@@ -136,19 +137,22 @@ export function PromotionManager() {
   return (
     <>
       <AdminHeader
-        title="Discount codes"
+        title="Sales and discount codes"
         actions={
-          <button
-            type="button"
-            className={styles.primary}
-            onClick={() => {
-              setError(undefined);
-              setAdding(true);
-            }}
-          >
-            <Plus size={16} aria-hidden />
-            New code
-          </button>
+          <>
+            <CategorySale />
+            <button
+              type="button"
+              className={styles.primary}
+              onClick={() => {
+                setError(undefined);
+                setAdding(true);
+              }}
+            >
+              <Plus size={16} aria-hidden />
+              New code
+            </button>
+          </>
         }
       />
       <Message>{isError && !items && 'Could not load discount codes.'}</Message>

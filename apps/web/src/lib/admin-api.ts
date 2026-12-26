@@ -1,6 +1,7 @@
 import type { AdminCustomOptions, AdminCustomRequest, AdminCustomSummary } from './admin-custom';
 import type { CustomStatus } from './custom-made';
 import { api as baseApi, ApiError, apiUrl } from './api';
+import type { Fit } from './catalog';
 
 type MutationListener = (path: string) => void;
 const mutationListeners = new Set<MutationListener>();
@@ -114,12 +115,33 @@ export interface AdminProduct {
   descriptionSq: string | null;
   detailsSq: string | null;
   priceCents: number;
+  /** null = no sale. The dates are optional limits. */
+  salePriceCents: number | null;
+  saleStartsAt: string | null;
+  saleEndsAt: string | null;
+  fit: Fit | null;
+  modelHeightCm: number | null;
+  modelSize: string | null;
+  /** "Complete the look", in display order. */
+  look: { id: string; name: string; status: ProductStatus }[];
   status: ProductStatus;
   category: { id: string; slug: string; name: string } | null;
-  images: { id: string; url: string; alt: string; position: number }[];
+  /** `color` ties a photo to one variant colour; null = shown for all. */
+  images: { id: string; url: string; alt: string; color: string | null; position: number }[];
   variants: AdminVariant[];
   totalStock: number;
   updatedAt: string;
+}
+
+export type ReviewStatus = 'PENDING' | 'APPROVED' | 'HIDDEN';
+export interface AdminReview {
+  id: string;
+  rating: number;
+  body: string | null;
+  authorName: string;
+  status: ReviewStatus;
+  createdAt: string;
+  product: { id: string; name: string };
 }
 
 export interface AdminBanner {
@@ -411,6 +433,7 @@ export interface ShopProfile {
   website?: string | null;
   instagram?: string | null;
   facebook?: string | null;
+  whatsapp?: string | null;
 }
 
 export type InvoiceField =
@@ -446,6 +469,9 @@ export interface StoreSettings {
   lowStockThreshold: number;
   codEnabled: boolean;
   cardOnDeliveryEnabled: boolean;
+  /** Both null = no delivery time shown. */
+  deliveryDaysMin: number | null;
+  deliveryDaysMax: number | null;
   /** null while the server's defaults are in use. */
   updatedAt: string | null;
 }
@@ -602,6 +628,27 @@ export const adminApi = {
   getCustomer: (id: string) =>
     api<AdminCustomer>(`/v1/admin/customers/${id}`, { cache: 'no-store' }),
 
+  /** Same percentage off a category (with its sub-categories), or the whole shop. */
+  startSale: (body: {
+    percent: number;
+    categoryId?: string;
+    startsAt: string | null;
+    endsAt: string | null;
+  }) => api<{ count: number }>('/v1/admin/sales', json('POST', body)),
+  endSale: (categoryId?: string) =>
+    api<{ count: number }>(
+      `/v1/admin/sales${categoryId ? `?${new URLSearchParams({ categoryId })}` : ''}`,
+      { method: 'DELETE' },
+    ),
+
+  listReviews: (params: URLSearchParams) =>
+    api<Paged<AdminReview> & { counts: Record<ReviewStatus, number> }>(
+      `/v1/admin/reviews?${params}`,
+      { cache: 'no-store' },
+    ),
+  moderateReview: (id: string, status: 'APPROVED' | 'HIDDEN') =>
+    api<unknown>(`/v1/admin/reviews/${id}`, json('PATCH', { status })),
+
   listPromotions: () => api<AdminPromotion[]>('/v1/admin/promotions', { cache: 'no-store' }),
   createPromotion: (body: unknown) =>
     api<AdminPromotion>('/v1/admin/promotions', json('POST', body)),
@@ -688,7 +735,12 @@ export const adminApi = {
     body: Partial<
       Pick<
         StoreSettings,
-        'loyaltyMinOrders' | 'lowStockThreshold' | 'codEnabled' | 'cardOnDeliveryEnabled'
+        | 'loyaltyMinOrders'
+        | 'lowStockThreshold'
+        | 'codEnabled'
+        | 'cardOnDeliveryEnabled'
+        | 'deliveryDaysMin'
+        | 'deliveryDaysMax'
       >
     > &
       Pick<StoreSettings, 'deliveryFeeCents' | 'freeDeliveryFromCents'>,
