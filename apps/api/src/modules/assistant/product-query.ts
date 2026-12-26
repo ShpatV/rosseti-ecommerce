@@ -27,19 +27,43 @@ export interface ProductQuery {
 const GARMENTS: { words: string[]; kind?: string[] }[] = [
   { words: ['suit', 'kostum'] },
   { words: ['shirt', 'kemishe'] },
-  { words: ['shoe', 'kepuce'] },
-  { words: ['coat', 'pallto', 'mantel'] },
-  { words: ['jacket', 'xhakete'] },
-  { words: ['knitwear', 'triko', 'pulover', 'xhemper', 'sweater', 'bluze'] },
-  { words: ['trouser', 'pantallona', 'pants', 'pantollona'] },
+  { words: ['shoe', 'kepuce', 'kpuce', 'footwear', 'sneaker', 'trainers', 'patika', 'atlete'] },
+  { words: ['coat', 'pallto', 'mantel', 'overcoat', 'kaput', 'kapute'] },
+  { words: ['jacket', 'xhakete', 'jakne', 'jakete'] },
+  { words: ['knitwear', 'triko', 'pulover', 'xhemper', 'sweater', 'jumper', 'bluze', 'dukser'] },
+  { words: ['trouser', 'pantallona', 'pants', 'pantollona', 'pantolla'] },
   { words: ['tie', 'kravate'] },
   { words: ['belt', 'rrip'] },
   { words: ['blazer', 'sako'], kind: ['jacket', 'xhakete'] },
   { words: ['tuxedo', 'smoking', 'smokingje'], kind: ['suit', 'kostum'] },
   { words: ['tshirt', 't-shirt', 'maice', 'fanelle'], kind: ['knitwear', 'triko'] },
   { words: ['polo'], kind: ['knitwear', 'triko'] },
-  { words: ['boot', 'cizme'], kind: ['shoe', 'kepuce'] },
+  { words: ['boot', 'cizme', 'qizme'], kind: ['shoe', 'kepuce'] },
   { words: ['loafer', 'mokasina'], kind: ['shoe', 'kepuce'] },
+];
+
+/** Every garment word we know. */
+export const GARMENT_WORDS = GARMENTS.flatMap((g) => g.words);
+
+/** What a shopper means without naming a garment. */
+const OCCASIONS: { words: string[]; garment: string[] }[] = [
+  {
+    words: [
+      'dasem',
+      'dasme',
+      'martese',
+      'dhender',
+      'wedding',
+      'groom',
+      'mature',
+      'fejese',
+      'prom',
+      'elegant',
+      'formal',
+    ],
+    garment: ['suit', 'kostum'],
+  },
+  { words: ['dimer', 'winter', 'warm', 'ngrohte'], garment: ['coat', 'pallto', 'mantel'] },
 ];
 
 /** `ask`: words for the colour. `also`: shades that count when only the plain colour is asked. */
@@ -126,12 +150,17 @@ export function parseProductQuery(question: string, vocab: Vocabulary): ProductQ
       ),
     )?.slug;
 
-  const garments = GARMENTS.filter((g) => isOneOf(g.words));
+  // "Shoes for a suit" is about shoes: the garment named first. "Polo shirts" are polos.
+  const garments = asked.flatMap((w) => GARMENTS.filter((g) => g.words.some((x) => similar(w, x))));
   const garment = garments.find((g) => g.kind) ?? garments[0];
   query.category =
     (garment && categoryFor(garment.words)) ??
     // A category the shop added itself, e.g. "Accessories".
     (garment ? undefined : categoryFor(tokens(joinTshirt(question))));
+  if (!garment && !query.category) {
+    const occasion = OCCASIONS.find((o) => isOneOf(o.words));
+    if (occasion) query.category = categoryFor(occasion.garment);
+  }
   if (!query.category) delete query.category;
   if (garment && !query.category) query.names = garment.words;
 

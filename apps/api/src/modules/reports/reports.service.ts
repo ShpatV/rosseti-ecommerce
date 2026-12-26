@@ -4,7 +4,8 @@ import { setRlsContext } from '../../db/rls.js';
 import { formatOrderNumber } from '../orders/orders.schemas.js';
 import type { StaffActor } from '../admin/admin-orders.service.js';
 import type { ReportsRepository } from './reports.repository.js';
-import { csvCell, euros, previousRange, type DateRange } from './reports.schemas.js';
+import { csvCell } from '../../lib/csv.js';
+import { euros, previousRange, type DateRange } from './reports.schemas.js';
 
 export const CSV_HEADER = [
   'order',

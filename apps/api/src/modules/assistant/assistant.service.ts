@@ -4,17 +4,19 @@ import type { CatalogService, CategoryNode } from '../catalog/catalog.service.js
 import type { ListProductsQuery } from '../catalog/catalog.schemas.js';
 import { formatEuros } from '../notifications/templates.js';
 import type { SettingsService } from '../settings/settings.service.js';
-import type { AssistantRepository } from './assistant.repository.js';
+import type { AssistantRepository, SavedReading } from './assistant.repository.js';
 import type { AskInput } from './assistant.schemas.js';
 import type { Reading, QuestionReader } from './question-reader.js';
-import { LOOSE, NEAR, rank, STRONG, type Locale, type Match } from './matcher.js';
+import { QuestionClassifier, type Guess } from './classifier.js';
+import { NEAR, rank, SAME, wordingsOf, type Locale, type Match } from './matcher.js';
 import {
   parseProductQuery,
   widerCategory,
   type ProductQuery,
   type Vocabulary,
 } from './product-query.js';
-import { fillLiveValues, redact, tokens, words, type LiveValue } from './text.js';
+import { OTHER, PRODUCTS, TOPIC_EXAMPLES } from './topics.js';
+import { fillLiveValues, questionKey, redact, tokens, type LiveValue } from './text.js';
 
 type Answer = Awaited<ReturnType<AssistantRepository['answers']>>[number];
 type Card = Awaited<ReturnType<CatalogService['listProducts']>>['items'][number];
@@ -42,6 +44,15 @@ interface ShopFilters {
   sort: ListProductsQuery['sort'];
 }
 
+/**
+ * How sure the trained model is of a topic, measured with `pnpm assistant:eval`:
+ * from CERTAIN on it is nearly always right, below that Gemini is asked first.
+ */
+const CERTAIN = 0.8;
+/** Without Gemini: answer before looking at products. */
+const LIKELY = 0.5;
+/** Without Gemini: answer when the question is not about a product. */
+const POSSIBLE = 0.35;
 const CARDS = 4;
 const SUGGESTIONS = 6;
 const PAYMENT = {
@@ -57,7 +68,15 @@ export interface AssistantAi {
 }
 
 /** What happened with Gemini for one question. Staff see it in "Try it". */
-export type AiOutcome = 'not-needed' | 'off' | 'limit' | 'failed' | 'no-idea' | 'understood';
+export type AiOutcome =
+  | 'not-needed'
+  | 'off'
+  | 'limit'
+  | 'failed'
+  | 'no-idea'
+  | 'understood'
+  /** Understood before: answered from our database, nothing sent. */
+  | 'remembered';
 
 interface Asker {
   /** Null: staff trying it out, who only count for the month. */
@@ -66,6 +85,9 @@ interface Asker {
 
 /** Answers shoppers' questions from saved answers and the live catalog. See docs/assistant.md. */
 export class AssistantService {
+  /** Trained from the saved questions; replaced when staff change them. */
+  private trained?: { key: string; model: Promise<QuestionClassifier> };
+
   constructor(
     private readonly repo: AssistantRepository,
     private readonly catalog: CatalogService,
@@ -79,6 +101,8 @@ export class AssistantService {
     const { enabled, aiEnabled } = await this.settings.assistant();
     if (!enabled) return { enabled, ai: false, suggestions: [] };
     const answers = await this.repo.answers({ publishedOnly: true });
+    // Trained before the first question, so nobody waits for it.
+    void this.model(answers);
     // The chat tells shoppers when Google may read their question.
     return { enabled, ai: aiEnabled && !!this.ai, suggestions: suggested(answers, locale) };
   }
@@ -94,6 +118,7 @@ export class AssistantService {
   /** The shopper says the answer was not what they meant. */
   async reportWrong(input: AskInput): Promise<void> {
     await this.assertEnabled();
+    await this.repo.forgetReading(questionKey(redact(input.question)));
     await this.remember(input);
   }
 
@@ -107,34 +132,16 @@ export class AssistantService {
     { question, locale }: AskInput,
     asker: Asker,
   ): Promise<{ reply: Reply; ai: AiOutcome }> {
-    const own = (reply: Reply) => ({ reply, ai: 'not-needed' as const });
     const answers = await this.repo.answers({ publishedOnly: true });
     const matches = rank(question, answers, locale);
-    const best = matches[0];
-
-    if (best && best.score >= STRONG) {
-      const answer = await this.toAnswer(best);
-      if (answer) return own(answer);
-    }
     const vocab = await this.vocabulary();
-    const query = parseProductQuery(question, vocab);
-    const products = query && (await this.products(query, vocab));
-    if (products) return own(products);
-
-    // "White shirts" with none in stock: a size chart for shirts is no answer.
-    const wantsGarment = !!(query?.category ?? query?.names);
-    if (best && best.score >= LOOSE && !wantsGarment) {
-      const answer = await this.toAnswer(best);
-      if (answer) return own(answer);
-    }
-    const named = await this.byName(question);
-    if (named) return own(named);
-
-    // A garment we understood but do not have: Gemini could not find it either.
-    const read = wantsGarment
+    const own = await this.fromOurData({ question, locale }, answers, matches, vocab);
+    const read = own.sure
       ? { ai: 'not-needed' as const }
       : await this.readWithAi({ question, locale }, asker, answers, vocab);
     if (read.reply) return { reply: read.reply, ai: read.ai };
+    // Gemini saw every saved answer and none fits: our own unsure guess is not worth giving.
+    if (own.reply && read.ai !== 'no-idea') return { reply: own.reply, ai: read.ai };
 
     const near = matches.filter((m) => m.score >= NEAR).slice(0, 3);
     return {
@@ -146,6 +153,55 @@ export class AssistantService {
           : suggested(answers, locale).slice(0, 3),
       },
     };
+  }
+
+  /** Without Gemini. `sure`: it is not worth paying to ask. */
+  private async fromOurData(
+    { question, locale }: AskInput,
+    answers: Answer[],
+    matches: Match<Answer>[],
+    vocab: Vocabulary,
+  ): Promise<{ reply: Reply | null; sure: boolean }> {
+    const best = matches[0];
+    if (best && best.score >= SAME) {
+      const reply = await this.toAnswer(best);
+      if (reply) return { reply, sure: true };
+    }
+    const topic = (await this.model(answers)).classify(question)[0]!;
+    const sure = topic.confidence >= CERTAIN;
+    const guessed = guessedAnswer(topic, answers, matches, locale);
+    if (guessed && topic.confidence >= LIKELY) {
+      const reply = await this.toAnswer(guessed);
+      if (reply) return { reply, sure };
+    }
+    if (topic.label === OTHER && sure) return { reply: null, sure };
+
+    const query = parseProductQuery(question, vocab);
+    const shopping = topic.label === PRODUCTS;
+    const products = query && (await this.products(query, vocab));
+    if (products) return { reply: products, sure: shopping };
+
+    // "White shirts" with none in stock: a size chart for shirts is no answer,
+    // and Gemini could not find them either.
+    if (query?.category ?? query?.names) return { reply: null, sure: shopping };
+    if (guessed && topic.confidence >= POSSIBLE) {
+      const reply = await this.toAnswer(guessed);
+      if (reply) return { reply, sure: false };
+    }
+    const named = shopping ? await this.byName(question) : null;
+    return { reply: named, sure: !!named };
+  }
+
+  /** The model for these answers; servers train the same one from the same answers. */
+  private model(answers: Answer[]): Promise<QuestionClassifier> {
+    const key = answers.map((a) => `${a.id}:${a.version}`).join();
+    if (this.trained?.key !== key) {
+      const saved = answers.flatMap((a) =>
+        wordingsOf(a).map(([, text]) => ({ text, label: a.id })),
+      );
+      this.trained = { key, model: QuestionClassifier.train([...saved, ...TOPIC_EXAMPLES]) };
+    }
+    return this.trained.model;
   }
 
   /**
@@ -160,6 +216,12 @@ export class AssistantService {
   ): Promise<{ reply?: Reply; ai: AiOutcome }> {
     const limits = await this.settings.assistant();
     if (!this.ai || !limits.aiEnabled) return { ai: 'off' };
+    const clean = redact(question);
+    const key = questionKey(clean);
+    const known = await this.repo.reuseReading(key);
+    const again = known && (await this.fromReading(known, answers, locale, vocab));
+    if (again) return { reply: again, ai: 'remembered' };
+
     const taken = await this.repo.takeAiQuestion(this.visitorOf(asker), {
       visitorDay: limits.aiPerVisitorDay,
       month: limits.aiPerMonth,
@@ -169,7 +231,7 @@ export class AssistantService {
     let reading: Reading;
     try {
       reading = await this.ai.reader.read({
-        question: redact(question),
+        question: clean,
         savedQuestions: answers.map((a) => a.questionEn),
         vocab,
       });
@@ -177,16 +239,28 @@ export class AssistantService {
       this.ai.onError(err);
       return { ai: 'failed' };
     }
-    if (reading.kind === 'answer') {
-      const answer = answers[reading.index];
-      const reply = answer && (await this.toAnswer({ answer, locale, score: 1 }));
-      if (reply) return { reply, ai: 'understood' };
-    }
-    if (reading.kind === 'products') {
-      const reply = await this.products(reading.query, vocab);
-      if (reply) return { reply, ai: 'understood' };
-    }
-    return { ai: 'no-idea' };
+    const answer = reading.kind === 'answer' && answers[reading.index];
+    const saved: SavedReading | null = answer
+      ? { answerId: answer.id }
+      : reading.kind === 'products'
+        ? { query: reading.query }
+        : null;
+    const reply = saved && (await this.fromReading(saved, answers, locale, vocab));
+    if (!reply) return { ai: 'no-idea' };
+    await this.repo.saveReading({ key, question: clean.slice(0, 300), locale }, saved);
+    return { reply, ai: 'understood' };
+  }
+
+  /** What Gemini understood, answered with today's texts, prices and stock. */
+  private async fromReading(
+    reading: SavedReading,
+    answers: Answer[],
+    locale: Locale,
+    vocab: Vocabulary,
+  ): Promise<Reply | null> {
+    if ('query' in reading) return this.products(reading.query, vocab);
+    const answer = answers.find((a) => a.id === reading.answerId);
+    return answer ? this.toAnswer({ answer, locale, score: 1 }) : null;
   }
 
   /** The same visitor on the same day, without keeping who that is. */
@@ -204,10 +278,9 @@ export class AssistantService {
 
   private async remember({ question, locale }: AskInput) {
     const clean = redact(question);
-    const key = words(clean).join(' ');
+    const key = questionKey(clean);
     // Nothing to learn from "??" or a bare number.
-    if (/[a-z]{2}/.test(key))
-      await this.repo.recordMiss(key.slice(0, 300), clean.slice(0, 300), locale);
+    if (/[a-z]{2}/.test(key)) await this.repo.recordMiss(key, clean.slice(0, 300), locale);
   }
 
   private async toAnswer({ answer, locale }: Match<Answer>): Promise<Reply | null> {
@@ -335,6 +408,18 @@ export class AssistantService {
       },
     };
   }
+}
+
+/** The saved answer the model means, in the language of its closest wording. */
+function guessedAnswer(
+  topic: Guess,
+  answers: Answer[],
+  matches: Match<Answer>[],
+  locale: Locale,
+): Match<Answer> | undefined {
+  const answer = answers.find((a) => a.id === topic.label);
+  if (!answer) return undefined;
+  return matches.find((m) => m.answer === answer) ?? { answer, locale, score: topic.confidence };
 }
 
 const titleOf = (a: Answer, locale: Locale) => (locale === 'sq' ? a.questionSq : a.questionEn);
