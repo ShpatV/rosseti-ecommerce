@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { Select } from '@/components/ui/Select';
 import { adminApi } from '@/lib/admin-api';
 import { formatDateTime, telHref } from '@/lib/admin-orders';
 import { formatPrice } from '@/lib/money';
@@ -45,20 +46,15 @@ export function CustomerList() {
         />
         <label>
           <span className={styles.visuallyHidden}>Sort</span>
-          <select
+          <Select
             className={styles.input}
             value={sort}
-            onChange={(e) => {
-              setSort(e.target.value as typeof sort);
+            onValueChange={(v) => {
+              setSort(v);
               setPage(1);
             }}
-          >
-            {SORTS.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
-          </select>
+            options={SORTS.map((s) => ({ value: s.id, label: s.label }))}
+          />
         </label>
         {data && <p className={styles.listCount}>{data.total} customers</p>}
       </div>

@@ -85,18 +85,9 @@ h3 {
   border-color: var(--color-paper);
   color: var(--color-ink);
 }
-.btn-light:hover {
-  background: transparent;
-  color: var(--color-paper);
-}
 .btn-dark {
   background: var(--color-primary);
   border-color: var(--color-primary);
-  color: var(--color-on-dark);
-}
-.btn-dark:hover {
-  background: var(--color-primary-hover);
-  border-color: var(--color-primary-hover);
   color: var(--color-on-dark);
 }
 .btn-outline {
@@ -105,9 +96,137 @@ h3 {
   color: var(--color-primary);
   cursor: pointer;
 }
-.btn-outline:hover {
-  background: var(--color-primary);
-  color: var(--color-on-dark);
+/* Only with a mouse: on a phone the hover look would stay after a tap. */
+@media (hover: hover) {
+  .btn-light:not(:disabled):hover {
+    background: transparent;
+    color: var(--color-paper);
+  }
+  .btn-dark:not(:disabled):hover {
+    background: var(--color-primary-hover);
+    border-color: var(--color-primary-hover);
+    color: var(--color-on-dark);
+  }
+  .btn-outline:not(:disabled):hover {
+    background: var(--color-primary);
+    color: var(--color-on-dark);
+  }
+}
+/* The step that buys: add to bag, checkout, place order. */
+.btn-lg {
+  width: 100%;
+  min-height: 52px;
+  font-size: var(--text-md);
+}
+.btn:disabled {
+  opacity: 0.5;
+}
+.btn[aria-busy='true'] {
+  cursor: progress;
+}
+
+/*
+ * The one text field. One frame that darkens, so focus never draws a second
+ * box around the first.
+ */
+.input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-control);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: max(16px, var(--text-md)); /* smaller makes iPhones zoom in */
+}
+textarea.input {
+  padding-block: var(--space-3);
+  resize: vertical;
+}
+@media (hover: hover) {
+  .input:not(:disabled):hover {
+    border-color: var(--color-ink);
+  }
+}
+.input:focus {
+  border-color: var(--color-ink);
+  outline: 2px solid transparent; /* shows in high-contrast mode */
+  box-shadow: inset 0 0 0 1px var(--color-ink);
+}
+.input[aria-invalid='true'],
+.input[aria-invalid='true']:not(:disabled):hover {
+  border-color: var(--color-danger);
+}
+.input[aria-invalid='true']:focus {
+  box-shadow: inset 0 0 0 1px var(--color-danger);
+}
+.input:disabled {
+  opacity: 0.5;
+}
+/* The browser's little arrows and calendar don't match the icon set. */
+.input[type='number'] {
+  appearance: textfield;
+}
+.input::-webkit-inner-spin-button,
+.input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+input::-webkit-calendar-picker-indicator {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236e5d4f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 6h15v14h-15zM4.5 10h15M8.5 3.5V7M15.5 3.5V7'/%3E%3C/svg%3E")
+    center / 20px no-repeat;
+  cursor: pointer;
+}
+input[list]::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
+.input::-webkit-date-and-time-value {
+  text-align: start;
+}
+legend {
+  padding: 0;
+}
+
+/* The one message box: something to know, good news, or a problem. */
+.message {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--color-accent);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+}
+.message[data-tone='success'] {
+  border-color: var(--color-success);
+}
+.message[data-tone='danger'] {
+  border-color: var(--color-danger);
+}
+
+/* Nothing here yet: what is empty, then the way on. */
+.empty-state {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  padding-block: var(--space-8) var(--space-16);
+}
+.empty-state > p {
+  max-width: 52ch;
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+.empty-state > .empty-title {
+  text-wrap: balance;
+  color: var(--color-ink);
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  letter-spacing: var(--serif-tracking);
+  line-height: 1.2;
 }
 /* Neighbouring sections add up, so each brings half the gap. */
 .section {
@@ -275,7 +394,7 @@ label:has(> input[type='radio']),
   transition-property: background, color, border-color, transform, opacity;
 }
 
-/* Checkboxes and radios in the house style (camel focus, chocolate fill). */
+/* Checkboxes and radios in the house style. */
 input[type='checkbox'],
 input[type='radio'] {
   display: inline-grid;
@@ -334,8 +453,8 @@ label:hover > input[type='radio']:not(:disabled) {
 }
 input[type='checkbox']:focus-visible,
 input[type='radio']:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 35%, transparent);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 input[type='checkbox']:disabled,
 input[type='radio']:disabled {
@@ -381,7 +500,7 @@ input:autofill {
 
 ::placeholder {
   color: var(--color-ink-muted);
-  opacity: 0.7;
+  opacity: 0.9;
 }
 
 /* Fields: the frame changes colour gently, also when something is wrong with it. */

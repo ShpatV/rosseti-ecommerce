@@ -34,3 +34,9 @@ export function slugify(text: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 150);
 }
+
+/** What a discount code or loyalty reward takes off. */
+export const DISCOUNT_TYPES = [
+  { value: 'PERCENT', label: 'Percentage off' },
+  { value: 'FIXED', label: 'Fixed amount off' },
+] as const;

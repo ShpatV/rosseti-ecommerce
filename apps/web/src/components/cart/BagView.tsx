@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { Icon } from '@/components/ui/Icon';
 import { Collapse, Ease, Presence } from '@/components/ui/Presence';
 import { format } from '@/i18n/dictionaries';
 import { MAX_QTY_PER_ITEM } from '@/lib/cart';
@@ -24,11 +25,11 @@ export function BagView() {
 
   if (!cart.lines.length) {
     return (
-      <div className={`${styles.empty} rise-in`}>
+      <div className="empty-state rise-in">
         {notices.removed.length > 0 && (
           <p role="status">{format(t.bag.removed, { names: notices.removed.join(', ') })}</p>
         )}
-        <p>{t.bag.empty}</p>
+        <p className="empty-title">{t.bag.empty}</p>
         <Link href={href('/shop')} className="btn btn-dark">
           {t.bag.continueShopping}
         </Link>
@@ -48,7 +49,7 @@ export function BagView() {
       <div>
         <Collapse>
           {notices.removed.length > 0 && (
-            <p role="status" className={styles.notice}>
+            <p role="status" className={`message ${styles.notice}`}>
               {format(t.bag.removed, { names: notices.removed.join(', ') })}
             </p>
           )}
@@ -89,7 +90,7 @@ export function BagView() {
                           aria-label={t.bag.decrease}
                           onClick={() => setQuantity(l.variantId, l.quantity - 1)}
                         >
-                          −
+                          <Icon name="minus" size={16} />
                         </button>
                         <output role="status" aria-label={t.bag.quantity}>
                           {l.quantity}
@@ -100,7 +101,7 @@ export function BagView() {
                           disabled={l.quantity >= MAX_QTY_PER_ITEM || soldOut}
                           onClick={() => setQuantity(l.variantId, l.quantity + 1)}
                         >
-                          +
+                          <Icon name="plus" size={16} />
                         </button>
                       </div>
                       <button
@@ -109,7 +110,7 @@ export function BagView() {
                         aria-label={format(t.bag.remove, { name: l.name })}
                         onClick={() => remove(l.variantId)}
                       >
-                        ×
+                        <Icon name="close" size={18} />
                       </button>
                     </div>
                   </div>
@@ -137,7 +138,7 @@ export function BagView() {
         <PromoCodeField quote={quote} />
         <Collapse>
           {!blocked && (
-            <Link href={href('/checkout')} className={`btn btn-dark ${styles.cta}`}>
+            <Link href={href('/checkout')} className={`btn btn-dark btn-lg ${styles.cta}`}>
               {t.bag.checkout}
             </Link>
           )}

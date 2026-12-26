@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon } from '@/components/ui/Icon';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { Collapse, Ease, Presence } from '@/components/ui/Presence';
 import { format, type Dictionary } from '@/i18n/dictionaries';
@@ -87,7 +88,7 @@ export function ActiveFilters({
                       onClick={() => go(next)}
                     >
                       {label}
-                      <span aria-hidden>×</span>
+                      <Icon name="close" size={14} />
                     </button>
                   </Ease>
                 ))}

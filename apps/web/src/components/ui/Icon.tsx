@@ -40,6 +40,11 @@ const paths = {
   ),
   arrow: <path d="M5 12h13.5m-5-5 5 5-5 5" />,
   chat: <path d="M4 5.5h16v11h-8.5L7 20.25V16.5H4v-11ZM8 9.75h8M8 12.75h5" />,
+  plus: <path d="M12 5.5v13M5.5 12h13" />,
+  minus: <path d="M5.5 12h13" />,
+  check: <path d="m5.5 12.5 4.25 4.25 8.75-9" />,
+  previous: <path d="m14.5 6-6 6 6 6" />,
+  next: <path d="m9.5 6 6 6-6 6" />,
   close: <path d="m6.5 6.5 11 11m0-11-11 11" />,
 } as const;
 

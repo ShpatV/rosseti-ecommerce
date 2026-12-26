@@ -18,6 +18,7 @@ export function Select<V extends string = string>({
   options,
   onValueChange,
   onChange,
+  onKeyDown,
   className,
   ...rest
 }: Omit<ComponentProps<'select'>, 'children' | 'value' | 'defaultValue' | 'multiple' | 'size'> & {
@@ -30,6 +31,14 @@ export function Select<V extends string = string>({
     <select
       {...rest}
       className={className ? `${styles.select} ${className}` : styles.select}
+      onKeyDown={(e) => {
+        onKeyDown?.(e);
+        // Escape closes the open list only, not the dialog around it.
+        if (e.key === 'Escape' && isOpen(e.currentTarget)) {
+          e.stopPropagation();
+          e.nativeEvent.stopImmediatePropagation();
+        }
+      }}
       onChange={(e) => {
         onChange?.(e);
         onValueChange?.(e.target.value as V);
@@ -42,4 +51,12 @@ export function Select<V extends string = string>({
       ))}
     </select>
   );
+}
+
+function isOpen(select: HTMLSelectElement) {
+  try {
+    return select.matches(':open');
+  } catch {
+    return false; // an older browser: its own list handles Escape itself
+  }
 }

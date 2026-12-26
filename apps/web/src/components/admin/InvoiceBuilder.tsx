@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Select } from '@/components/ui/Select';
 import { ApiError } from '@/lib/api';
 import { adminApi, type InvoiceField, type InvoiceSettings } from '@/lib/admin-api';
 import { FormFooter } from './Message';
@@ -152,15 +153,16 @@ export function InvoiceBuilder() {
           <div className={styles.grid2}>
             <div className={styles.field}>
               <label htmlFor="inv-language">Language</label>
-              <select
+              <Select
                 id="inv-language"
                 value={s.language}
-                onChange={(e) => set({ language: e.target.value as InvoiceSettings['language'] })}
-              >
-                <option value="sq">Shqip</option>
-                <option value="en">English</option>
-                <option value="customer">The customer&apos;s language</option>
-              </select>
+                onValueChange={(language) => set({ language })}
+                options={[
+                  { value: 'sq', label: 'Shqip' },
+                  { value: 'en', label: 'English' },
+                  { value: 'customer', label: "The customer's language" },
+                ]}
+              />
             </div>
             <div className={styles.field}>
               <span id="inv-accent">Accent colour</span>

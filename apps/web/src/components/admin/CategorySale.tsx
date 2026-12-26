@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { Tag } from 'lucide-react';
+import { Select } from '@/components/ui/Select';
 import { ApiError } from '@/lib/api';
 import { adminApi } from '@/lib/admin-api';
 import { adminKeys, invalidateAdmin, useAdminQuery } from '@/lib/admin-query';
@@ -99,15 +100,17 @@ export function CategorySale() {
           <div className={styles.grid2}>
             <label className={styles.field}>
               <span>Products</span>
-              <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-                <option value="">The whole shop</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.parentId ? '— ' : ''}
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              <Select
+                value={categoryId}
+                onValueChange={setCategoryId}
+                options={[
+                  { value: '', label: 'The whole shop' },
+                  ...categories.map((c) => ({
+                    value: c.id,
+                    label: `${c.parentId ? '— ' : ''}${c.name}`,
+                  })),
+                ]}
+              />
             </label>
             <label className={styles.field}>
               <span>Percent off (%)</span>

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { CategoryNode, Facet, Facets } from '@/lib/catalog';
 import { groupSizes, type SizeGroupKind } from '@/lib/size-groups';
 import { activeCount, clearFilters, pathKeeping, toggleValue } from '@/lib/filters';
+import { Icon } from '@/components/ui/Icon';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { format, plural, type Dictionary } from '@/i18n/dictionaries';
 import { colorName } from '@/lib/color-names';
@@ -104,7 +105,7 @@ export function FilterPanel({
             aria-label={t.catalog.closeFilters}
             onClick={close}
           >
-            ×
+            <Icon name="close" size={22} />
           </button>
         </div>
         {categories.length > 0 && (
@@ -395,6 +396,7 @@ function PriceRange(props: {
         <div className={styles.priceInputs}>
           <label>
             <input
+              className="input"
               name="min"
               inputMode="decimal"
               aria-label={t.catalog.priceMin}
@@ -406,6 +408,7 @@ function PriceRange(props: {
           <span aria-hidden>–</span>
           <label>
             <input
+              className="input"
               name="max"
               inputMode="decimal"
               aria-label={t.catalog.priceMax}

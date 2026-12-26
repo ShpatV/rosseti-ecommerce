@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { Select } from '@/components/ui/Select';
+import { DISCOUNT_TYPES } from '@/lib/admin-forms';
 import { adminKeys, invalidateAdmin, useAdminQuery } from '@/lib/admin-query';
 import { ApiError } from '@/lib/api';
 import { adminApi, type CreatedReward, type LoyaltyPage, type LoyaltyRow } from '@/lib/admin-api';
@@ -244,10 +246,7 @@ function RewardForm({
       <div className={styles.grid2}>
         <label className={styles.field}>
           <span>Type</span>
-          <select value={type} onChange={(e) => setType(e.target.value as typeof type)}>
-            <option value="PERCENT">Percentage off</option>
-            <option value="FIXED">Fixed amount off</option>
-          </select>
+          <Select value={type} onValueChange={setType} options={DISCOUNT_TYPES} />
         </label>
         <label className={styles.field}>
           <span>{type === 'PERCENT' ? 'Percent off (%)' : 'Amount off (€)'}</span>

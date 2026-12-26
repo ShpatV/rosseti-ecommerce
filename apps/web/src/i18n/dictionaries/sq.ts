@@ -211,6 +211,7 @@ export const sq: Dictionary = {
     colorSoldOut: '{color}, pa stok',
     moreColors: '+{count}',
     colorsLabel: 'Ngjyrat: {list}',
+    selectColor: 'Zgjidhni ngjyrën',
     selectSize: 'Zgjidhni masën',
     addToBag: 'Shto në shportë',
     fewLeft: 'Kanë mbetur vetëm pak copë',

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { Icon } from '@/components/ui/Icon';
 import { playOut } from '@/components/ui/motion';
 import { format } from '@/i18n/dictionaries';
 import { colorName } from '@/lib/color-names';
@@ -101,12 +102,12 @@ export function AddedToBag({
         <div className={styles.head}>
           <h2 id="added-title">
             <span aria-hidden className={styles.check}>
-              ✓
-            </span>{' '}
+              <Icon name="check" size={16} />
+            </span>
             {t.bag.addedTitle}
           </h2>
           <button type="button" className={styles.close} onClick={leave} aria-label={t.bag.close}>
-            ×
+            <Icon name="close" size={22} />
           </button>
         </div>
         <div className={styles.item}>
@@ -136,10 +137,10 @@ export function AddedToBag({
           </div>
         </div>
         <div className={styles.actions}>
-          <Link href={href('/checkout')} className="btn btn-dark">
+          <Link href={href('/checkout')} className="btn btn-dark btn-lg">
             {t.bag.checkout}
           </Link>
-          <Link href={href('/cart')} className="btn btn-outline">
+          <Link href={href('/cart')} className="btn btn-outline btn-lg">
             {format(t.bag.viewBag, { count })}
           </Link>
           <button ref={first} type="button" className={styles.continue} onClick={leave}>

@@ -70,7 +70,7 @@ export function ReviewForm({ slug }: { slug: string }) {
 
   if (done) {
     return (
-      <p role="status" className={styles.done}>
+      <p role="status" className="message" data-tone="success">
         {r.thanks}
       </p>
     );
@@ -110,19 +110,31 @@ export function ReviewForm({ slug }: { slug: string }) {
       </fieldset>
       <label className={styles.field}>
         {r.body}
-        <textarea name="body" rows={4} maxLength={1500} placeholder={r.bodyHint} />
+        <textarea
+          className="input"
+          name="body"
+          rows={4}
+          maxLength={1500}
+          placeholder={r.bodyHint}
+        />
       </label>
       <label className={styles.field}>
         {r.name}
-        <input name="name" maxLength={60} autoComplete="given-name" />
+        <input className="input" name="name" maxLength={60} autoComplete="given-name" />
       </label>
       <label className={styles.field}>
         {r.orderNumber}
-        <input name="orderNumber" maxLength={20} placeholder="RKS-10001" autoComplete="off" />
+        <input
+          className="input"
+          name="orderNumber"
+          maxLength={20}
+          placeholder="RKS-10001"
+          autoComplete="off"
+        />
       </label>
       <label className={styles.field}>
         {r.contact}
-        <input name="contact" maxLength={254} autoComplete="tel" />
+        <input className="input" name="contact" maxLength={254} autoComplete="tel" />
       </label>
       <p className={styles.muted}>{r.proof}</p>
       <Collapse>
