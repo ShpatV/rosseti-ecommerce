@@ -670,6 +670,20 @@ model AssistantMiss {
   @@index([lastAt])
 }
 
+/// What Gemini understood, so the same question is answered without asking it again. No shopper data.
+model AssistantReading {
+  key      String   @id @db.VarChar(300)
+  question String   @db.VarChar(300)
+  locale   String   @db.VarChar(5)
+  /// A saved answer, or else `query`: a product search in our own filters.
+  answerId String?  @db.Uuid
+  query    Json?
+  count    Int      @default(1)
+  lastAt   DateTime @default(now())
+
+  @@index([lastAt])
+}
+
 /// Questions sent to Gemini per day, to keep the limits. One row per visitor and one, "*", for the shop.
 model AssistantAiUse {
   day     DateTime @db.Date

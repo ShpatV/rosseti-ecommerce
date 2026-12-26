@@ -40,7 +40,18 @@ export interface AiStatus {
 }
 export interface TryResult {
   reply: AssistantReply;
-  ai: 'not-needed' | 'off' | 'limit' | 'failed' | 'no-idea' | 'understood';
+  ai: 'not-needed' | 'off' | 'limit' | 'failed' | 'no-idea' | 'understood' | 'remembered';
+}
+
+/** What became of the questions in a CSV. */
+export interface ImportResult {
+  added: number;
+  known: number;
+  unanswered: number;
+  invalid: number;
+  full: number;
+  /** Names in the file that no saved answer has. */
+  missingAnswers: string[];
 }
 
 /** What an answer can fill in by itself, from the shop's settings. Same list as the API's. */
@@ -100,6 +111,7 @@ export const assistantApi = {
   teach: (missId: string, answerId: string, locale: Locale) =>
     api<void>(`${BASE}/misses/${missId}/teach`, json('POST', { answerId, locale })),
   dismiss: (missId: string) => api<void>(`${BASE}/misses/${missId}`, { method: 'DELETE' }),
+  importCsv: (csv: string) => api<ImportResult>(`${BASE}/questions/import`, json('POST', { csv })),
   tryIt: (question: string, locale: Locale) =>
     api<TryResult>(`${BASE}/try`, json('POST', { question, locale })),
 };

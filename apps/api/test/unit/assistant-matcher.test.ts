@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LOOSE, rank, STRONG } from '../../src/modules/assistant/matcher.js';
+import { rank, SAME } from '../../src/modules/assistant/matcher.js';
 import { STARTER_ANSWERS } from '../../src/modules/assistant/starters.js';
 import { answerSchema } from '../../src/modules/assistant/assistant.schemas.js';
 
@@ -44,9 +44,7 @@ describe('starter answers', () => {
   });
 
   it.each(ASKED)('"%s" -> %s', (q, id) => {
-    const top = best(q);
-    expect(top?.answer.id).toBe(id);
-    expect(top!.score).toBeGreaterThanOrEqual(LOOSE);
+    expect(best(q)?.answer.id).toBe(id);
   });
 
   it('is certain about a wording staff saved', () => {
@@ -54,7 +52,7 @@ describe('starter answers', () => {
       for (const w of [a.questionEn, a.questionSq, ...a.wordingsEn, ...a.wordingsSq]) {
         const top = best(w)!;
         expect(top.answer.id, w).toBe(a.id);
-        expect(top.score, w).toBeGreaterThanOrEqual(STRONG);
+        expect(top.score, w).toBeGreaterThanOrEqual(SAME);
       }
     }
   });
@@ -63,14 +61,12 @@ describe('starter answers', () => {
     'Kostum i zi 50',
     'sa kushton kostumi i zi',
     'black suit size 50',
-    'Kam dasmë të shtunën, jam 1.85 dhe 90 kg, çka më sugjeron?',
     'who won the football match yesterday',
     'a shitni kerr',
-  ])('is not certain about "%s"', (q) => expect(best(q)?.score ?? 0).toBeLessThan(STRONG));
-
-  it.each(['who won the football match yesterday', 'a shitni kerr', 'ku me parku', '???'])(
-    'has no answer at all for "%s"',
-    (q) => expect(best(q)?.score ?? 0).toBeLessThan(LOOSE),
+    'ku me parku',
+    '???',
+  ])('is not the same question as a saved one: "%s"', (q) =>
+    expect(best(q)?.score ?? 0).toBeLessThan(SAME),
   );
 
   it('says which language the question matched', () => {

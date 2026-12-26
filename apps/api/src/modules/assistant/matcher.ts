@@ -18,14 +18,12 @@ export interface Match<T extends Matchable> {
   locale: Locale;
 }
 
-/** Sure enough to answer before looking at products. */
-export const STRONG = 0.72;
-/** Good enough when the question is not about a product. */
-export const LOOSE = 0.5;
+/** The same question as a saved one, but for filler words, endings or a typo. */
+export const SAME = 0.9;
 /** Worth offering as "did you mean". */
 export const NEAR = 0.3;
 
-const wordingsOf = (a: Matchable): [Locale, string][] => [
+export const wordingsOf = (a: Matchable): [Locale, string][] => [
   ['en', a.questionEn],
   ['sq', a.questionSq],
   ...a.wordingsEn.map((w): [Locale, string] => ['en', w]),

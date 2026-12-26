@@ -18,6 +18,9 @@ export const words = (s: string): string[] =>
     .replace(/['’`]/g, '')
     .match(/[a-z0-9]+/g) ?? [];
 
+/** The same question, however it is typed: what missed questions are grouped by. */
+export const questionKey = (s: string) => words(s).join(' ').slice(0, 300);
+
 /** The words that carry the question. */
 export const tokens = (s: string) => words(s).filter((w) => !FILLER.has(w));
 

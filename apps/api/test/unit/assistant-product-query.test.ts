@@ -87,8 +87,18 @@ describe('parseProductQuery', () => {
     expect(parse('kostum 62')).toMatchObject({ category: 'suits', size: '62' });
   });
 
+  it('takes the garment named first, and an occasion only when none is named', () => {
+    expect(parse('kepuce per kostum')?.category).not.toBe('suits');
+    expect(parse('kemishe per dasem')?.category).toBe('shirts');
+    expect(parse('diçka elegante për dasmë')?.category).toBe('suits');
+  });
+
   it('does not take a body height or weight for a size', () => {
-    expect(parse('Kam dasmë të shtunën, jam 1.85 dhe 90 kg, çka më sugjeron?')).toBeNull();
+    // The wedding itself means suits.
+    expect(parse('Kam dasmë të shtunën, jam 1.85 dhe 90 kg, çka më sugjeron?')).toEqual({
+      category: 'suits',
+      colors: [],
+    });
     expect(parse('jam 50 kg')).toBeNull();
   });
 

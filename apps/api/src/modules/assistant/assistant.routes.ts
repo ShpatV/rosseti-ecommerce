@@ -7,7 +7,9 @@ import {
   assistantSettingsSchema,
   createAnswerSchema,
   idParams,
+  importSchema,
   infoQuerySchema,
+  MAX_CSV_BYTES,
   resolveMissSchema,
   updateAnswerSchema,
 } from './assistant.schemas.js';
@@ -75,6 +77,20 @@ export const adminAssistantRoutes =
       await admin.remove(req.staff!, idParams.parse(req.params).id);
       return reply.code(204).send();
     });
+
+    // Every question the chat knows or missed, to work through in Excel and load again.
+    app.get('/assistant/questions.csv', anyStaff, async (_req, reply) =>
+      reply
+        .header('content-type', 'text/csv; charset=utf-8')
+        .header('content-disposition', 'attachment; filename="rosseti-chat-questions.csv"')
+        .send(await admin.questionsCsv()),
+    );
+    app.post(
+      '/assistant/questions/import',
+      // Room for the JSON escapes around the file.
+      { ...anyStaff, bodyLimit: 2 * MAX_CSV_BYTES },
+      async (req) => admin.importCsv(req.staff!, importSchema.parse(req.body).csv),
+    );
 
     app.get('/assistant/misses', anyStaff, async () => admin.misses());
     app.post('/assistant/misses/:id/teach', anyStaff, async (req, reply) => {

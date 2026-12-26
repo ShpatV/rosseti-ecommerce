@@ -1,13 +1,18 @@
 import { Prisma, type PrismaClient, type TransactionClient } from '../../db/client.js';
 import type { AnswerInput } from './assistant.schemas.js';
+import type { ProductQuery } from './product-query.js';
 
 /** Guards the table against a flood of nonsense; far above what a shop collects. */
 const MAX_MISSES = 5000;
+const MAX_READINGS = 5000;
 const KEEP_DAYS = 90;
 /** The shop's day, so limits start again at midnight in Kosovo. */
 const TODAY = Prisma.sql`(now() AT TIME ZONE 'Europe/Belgrade')::date`;
 
-/** Only this repository touches AssistantAnswer and AssistantMiss. */
+/** What Gemini understood of a question, kept for the next shopper who asks it. */
+export type SavedReading = { answerId: string } | { query: ProductQuery };
+
+/** Only this repository touches the Assistant tables. */
 export class AssistantRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
@@ -35,6 +40,23 @@ export class AssistantRepository {
   async lockEmpty(tx: TransactionClient): Promise<boolean> {
     await tx.$executeRaw`LOCK TABLE "AssistantAnswer" IN SHARE ROW EXCLUSIVE MODE`;
     return (await tx.assistantAnswer.count()) === 0;
+  }
+
+  /** All answers, kept still until the transaction ends. */
+  async lockAll(tx: TransactionClient) {
+    await tx.$executeRaw`LOCK TABLE "AssistantAnswer" IN SHARE ROW EXCLUSIVE MODE`;
+    return tx.assistantAnswer.findMany();
+  }
+
+  setWordings(
+    tx: TransactionClient,
+    id: string,
+    data: { wordingsEn: string[]; wordingsSq: string[] },
+  ) {
+    return tx.assistantAnswer.update({
+      where: { id },
+      data: { ...data, version: { increment: 1 } },
+    });
   }
 
   createMany(tx: TransactionClient, data: (AnswerInput & { sortOrder: number })[]) {
@@ -88,6 +110,54 @@ export class AssistantRepository {
 
   async removeMiss(tx: TransactionClient, id: string) {
     return (await tx.assistantMiss.deleteMany({ where: { id } })).count > 0;
+  }
+
+  readings() {
+    return this.prisma.assistantReading.findMany({
+      orderBy: [{ count: 'desc' }, { lastAt: 'desc' }],
+      take: MAX_READINGS,
+    });
+  }
+
+  /** What Gemini understood last time, and counts this one. */
+  async reuseReading(key: string): Promise<SavedReading | null> {
+    const [row] = await this.prisma.assistantReading.updateManyAndReturn({
+      where: { key },
+      data: { count: { increment: 1 }, lastAt: new Date() },
+    });
+    if (!row) return null;
+    return row.answerId
+      ? { answerId: row.answerId }
+      : { query: row.query as unknown as ProductQuery };
+  }
+
+  async saveReading(
+    row: { key: string; question: string; locale: string },
+    reading: SavedReading,
+  ): Promise<void> {
+    await this.prisma.assistantReading.deleteMany({
+      where: { lastAt: { lt: new Date(Date.now() - KEEP_DAYS * 86_400_000) } },
+    });
+    if ((await this.prisma.assistantReading.count()) >= MAX_READINGS) return;
+    const data =
+      'answerId' in reading
+        ? { answerId: reading.answerId, query: Prisma.DbNull }
+        : { answerId: null, query: { ...reading.query } as Prisma.InputJsonObject };
+    await this.prisma.assistantReading.upsert({
+      where: { key: row.key },
+      create: { ...row, ...data },
+      update: data,
+    });
+  }
+
+  async forgetReading(key: string): Promise<void> {
+    await this.prisma.assistantReading.deleteMany({ where: { key } });
+  }
+
+  /** Questions that now belong to a saved answer. */
+  async settle(tx: TransactionClient, keys: string[]): Promise<void> {
+    await tx.assistantMiss.deleteMany({ where: { key: { in: keys } } });
+    await tx.assistantReading.deleteMany({ where: { key: { in: keys } } });
   }
 
   /**

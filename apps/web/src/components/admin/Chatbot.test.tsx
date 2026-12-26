@@ -73,6 +73,36 @@ function setup(
 }
 
 describe('Chatbot', () => {
+  it('loads a CSV that Excel saved, and says what came of it', async () => {
+    const sent = setup(
+      {},
+      {
+        body: {
+          added: 2,
+          known: 1,
+          unanswered: 0,
+          invalid: 0,
+          full: 0,
+          missingAnswers: ['Parking'],
+        },
+      },
+    );
+    // "dërgesa" in Excel's own alphabet, which is not valid UTF-8.
+    const bytes = new Uint8Array(
+      [...'answer;language;question\nx;sq;d'].map((c) => c.charCodeAt(0)),
+    );
+    const file = new File([bytes, new Uint8Array([0xeb]), 'rgesa'], 'chat.csv', {
+      type: 'text/csv',
+    });
+    await userEvent.upload(await screen.findByLabelText('Questions CSV'), file);
+    expect(await screen.findByText(/learned 2 questions/)).toHaveTextContent('knew 1 question.');
+    expect(screen.getByText(/no saved answer called: Parking/)).toBeInTheDocument();
+    expect(sent()).toMatchObject({
+      path: '/v1/admin/assistant/questions/import',
+      body: { csv: 'answer;language;question\nx;sq;dërgesa' },
+    });
+  });
+
   beforeEach(() => {
     role = 'ADMIN';
     adminQueryClient().clear();
