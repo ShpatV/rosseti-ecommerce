@@ -44,6 +44,8 @@ const envSchema = z
     /** Shopper sessions stay signed in this long. */
     CUSTOMER_SESSION_DAYS: z.coerce.number().int().positive().max(90).default(30),
     CHECKOUT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
+    /** Chat questions one IP may ask per minute. */
+    ASSISTANT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
     /** Run background jobs inside the API (default, no extra service). */
     RUN_JOBS_IN_API: z
       .enum(['true', 'false'])

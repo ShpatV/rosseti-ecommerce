@@ -21,6 +21,7 @@ export function testConfig(overrides: Record<string, string> = {}): AppConfig {
     RATE_LIMIT_MAX: '1000',
     CHECKOUT_RATE_LIMIT_MAX: '1000',
     LOGIN_RATE_LIMIT_MAX: '1000',
+    ASSISTANT_RATE_LIMIT_MAX: '1000',
     ...overrides,
   });
 }
