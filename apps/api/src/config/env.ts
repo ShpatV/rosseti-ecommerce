@@ -46,6 +46,16 @@ const envSchema = z
     CHECKOUT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
     /** Chat questions one IP may ask per minute. */
     ASSISTANT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
+    /** Google Gemini, for chat questions our own answers miss. Unset: the chat works without it. */
+    GEMINI_API_KEY: z
+      .string()
+      .trim()
+      .transform((key) => key || undefined)
+      .optional(),
+    GEMINI_MODEL: z
+      .string()
+      .regex(/^[a-z0-9.-]+$/)
+      .default('gemini-3.5-flash-lite'),
     /** Run background jobs inside the API (default, no extra service). */
     RUN_JOBS_IN_API: z
       .enum(['true', 'false'])

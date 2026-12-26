@@ -62,6 +62,7 @@ export const adminKeys = {
   home: ['admin', 'home'] as const,
   banners: ['admin', 'banners'] as const,
   assistantSettings: ['admin', 'assistant', 'settings'] as const,
+  assistantAi: ['admin', 'assistant', 'ai'] as const,
   assistantAnswers: ['admin', 'assistant', 'answers'] as const,
   assistantMisses: ['admin', 'assistant', 'misses'] as const,
 };

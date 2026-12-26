@@ -5,6 +5,8 @@ import { emptyFilters, toSearchParams, type Sort } from './filters';
 
 export interface AssistantInfo {
   enabled: boolean;
+  /** Google's Gemini may read a question our own answers miss. */
+  ai: boolean;
   suggestions: string[];
 }
 
@@ -34,7 +36,7 @@ export type AssistantReply =
 export const getAssistantSafe = (locale: Locale) =>
   api<AssistantInfo>(`/v1/assistant?locale=${locale}`, {
     next: { revalidate: 60 },
-  } as RequestInit).catch((): AssistantInfo => ({ enabled: false, suggestions: [] }));
+  } as RequestInit).catch((): AssistantInfo => ({ enabled: false, ai: false, suggestions: [] }));
 
 const post = (question: string, locale: Locale): RequestInit => ({
   method: 'POST',

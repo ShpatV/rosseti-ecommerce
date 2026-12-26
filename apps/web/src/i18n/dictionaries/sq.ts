@@ -434,6 +434,7 @@ export const sq: Dictionary = {
     failed: 'Nuk funksionoi. Provoni përsëri ose na kontaktoni:',
     tooMany: 'Shumë pyetje përnjëherë. Ju lutemi prisni një minutë dhe provoni përsëri.',
     privacy: 'Ju lutemi mos shkruani të dhëna personale këtu. Pyetjet pa përgjigje ruhen 90 ditë.',
+    aiNotice: 'Gemini i Google mund ta lexojë pyetjen për ta kuptuar.',
   },
   consent: {
     title: 'Cookies në Rosseti',

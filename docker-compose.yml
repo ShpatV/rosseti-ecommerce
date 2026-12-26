@@ -26,6 +26,8 @@ x-api-env: &api-env
   SMTP_URL: ${SMTP_URL:-smtp://mailpit:1025}
   SHOP_URL: ${SHOP_URL:-http://localhost:8080}
   SHOP_NOTIFY_EMAIL: ${SHOP_NOTIFY_EMAIL:-orders@rosseti-ks.com}
+  # Optional, for hard chat questions: put GEMINI_API_KEY=... in a .env file next to this file.
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
 
 services:
   postgres:

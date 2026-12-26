@@ -57,6 +57,14 @@ export const updateAnswerSchema = answerSchema.extend({ version: z.number().int(
 export const idParams = z.strictObject({ id: z.uuid() });
 export const resolveMissSchema = z.strictObject({ answerId: z.uuid(), locale: localeSchema });
 
-export const assistantSettingsSchema = z.strictObject({ enabled: z.boolean() });
+/** `ai*`: Gemini, for questions our own answers miss. Off until an admin switches it on. */
+export const assistantSettingsSchema = z.strictObject({
+  enabled: z.boolean(),
+  aiEnabled: z.boolean().default(false),
+  aiPerVisitorDay: z.number().int().min(1).max(1000).default(10),
+  aiPerMonth: z.number().int().min(0).max(100_000).default(500),
+});
 export type AssistantSettings = z.infer<typeof assistantSettingsSchema>;
-export const DEFAULT_ASSISTANT_SETTINGS: AssistantSettings = { enabled: false };
+export const DEFAULT_ASSISTANT_SETTINGS: AssistantSettings = assistantSettingsSchema.parse({
+  enabled: false,
+});

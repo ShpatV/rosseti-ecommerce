@@ -50,6 +50,7 @@ export default async function StorefrontLayout(props: {
       {assistant.enabled && (
         <Assistant
           suggestions={assistant.suggestions}
+          ai={assistant.ai}
           phone={shop?.phone ?? null}
           instagram={shop?.instagram ?? null}
         />

@@ -14,7 +14,7 @@ const AssistantPanel = dynamic<PanelProps>(
 );
 
 /** The chat button in the corner. The conversation lives here, so it survives closing the window. */
-export function Assistant(props: Pick<PanelProps, 'suggestions' | 'phone' | 'instagram'>) {
+export function Assistant(props: Pick<PanelProps, 'suggestions' | 'ai' | 'phone' | 'instagram'>) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);

@@ -79,6 +79,8 @@ import { HomeService } from './modules/home/home.service.js';
 import { HomeRepository } from './modules/home/home.repository.js';
 import { adminHomeRoutes, publicHomeRoutes } from './modules/home/home.routes.js';
 import { AssistantAdminService } from './modules/assistant/assistant-admin.service.js';
+import { GeminiReader } from './modules/assistant/gemini.js';
+import type { QuestionReader } from './modules/assistant/question-reader.js';
 import { AssistantRepository } from './modules/assistant/assistant.repository.js';
 import { adminAssistantRoutes, assistantRoutes } from './modules/assistant/assistant.routes.js';
 import { AssistantService } from './modules/assistant/assistant.service.js';
@@ -110,6 +112,8 @@ export interface AppDeps {
   jobs: JobPublisher;
   /** Google sign-in client; defaults to Google itself when GOOGLE_CLIENT_ID is set. */
   google?: GoogleIdentity;
+  /** Reads chat questions; default: Gemini when there is a key. */
+  questionReader?: QuestionReader;
 }
 
 /**
@@ -122,6 +126,7 @@ export async function buildApp({
   prisma,
   jobs,
   google,
+  questionReader,
 }: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({
     logger: {
@@ -358,7 +363,21 @@ export async function buildApp({
   await app.register(publicHomeRoutes(home), { prefix: '/v1' });
   await app.register(adminHomeRoutes(home, requireStaff), { prefix: '/v1/admin' });
   const assistantRepo = new AssistantRepository(prisma);
-  const assistant = new AssistantService(assistantRepo, catalog, settings);
+  const reader =
+    questionReader ??
+    (config.GEMINI_API_KEY
+      ? new GeminiReader(config.GEMINI_API_KEY, config.GEMINI_MODEL)
+      : undefined);
+  const assistant = new AssistantService(
+    assistantRepo,
+    catalog,
+    settings,
+    reader && {
+      reader,
+      secret: config.JWT_SECRET,
+      onError: (err) => app.log.warn({ err }, 'Gemini could not read a chat question'),
+    },
+  );
   await app.register(
     assistantRoutes(assistant, { rateLimitMax: config.ASSISTANT_RATE_LIMIT_MAX }),
     { prefix: '/v1' },

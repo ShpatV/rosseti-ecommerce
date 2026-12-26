@@ -11,6 +11,7 @@ import {
 } from '@/lib/admin-assistant';
 import { adminKeys, invalidateAdmin, useAdminQuery } from '@/lib/admin-query';
 import { useStaff } from './AdminShell';
+import { ChatbotAi } from './ChatbotAi';
 import { ChatbotAnswerForm } from './ChatbotAnswerForm';
 import { ChatbotMisses } from './ChatbotMisses';
 import { ChatbotTry } from './ChatbotTry';
@@ -84,6 +85,7 @@ export function Chatbot() {
         answers={list}
         onAnswer={answerMiss}
       />
+      <ChatbotAi />
       <ChatbotTry />
 
       <section className={styles.card} aria-labelledby="chatbot-answers">
@@ -164,7 +166,7 @@ function OnOff({ hasAnswers }: { hasAnswers: boolean }) {
   async function change(enabled: boolean) {
     setBusy(true);
     try {
-      await assistantApi.saveSettings(enabled);
+      await assistantApi.saveSettings({ ...data!, enabled });
       notify(
         enabled
           ? 'The chat is on. It appears in the shop within a minute or two.'

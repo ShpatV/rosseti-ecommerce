@@ -667,3 +667,13 @@ model AssistantMiss {
   @@index([count(sort: Desc), lastAt(sort: Desc)])
   @@index([lastAt])
 }
+
+/// Questions sent to Gemini per day, to keep the limits. One row per visitor and one, "*", for the shop.
+model AssistantAiUse {
+  day     DateTime @db.Date
+  /// Keyed hash of the day and the visitor's IP: cannot be turned back or linked across days.
+  visitor String   @db.VarChar(64)
+  count   Int      @default(0)
+
+  @@id([day, visitor])
+}

@@ -426,6 +426,7 @@ export const en = {
     failed: 'That did not work. Please try again, or contact us:',
     tooMany: 'That is a lot of questions at once. Please wait a minute and try again.',
     privacy: 'Please don’t write personal details here. Unanswered questions are kept for 90 days.',
+    aiNotice: 'Google’s Gemini may read a question to understand it.',
   },
   consent: {
     title: 'Cookies at Rosseti',
