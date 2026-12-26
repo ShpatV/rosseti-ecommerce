@@ -12,3 +12,9 @@ export function formatPrice(cents: number): string {
   const rest = String(abs % 100).padStart(2, '0');
   return `${sign}${euros},${rest} €`;
 }
+
+/** A review average such as 4.6, or 4,6 in Albanian. */
+export function oneDecimal(n: number, locale?: string): string {
+  const s = n.toFixed(1);
+  return locale === 'sq' ? s.replace('.', ',') : s;
+}

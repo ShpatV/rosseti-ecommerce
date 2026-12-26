@@ -1,13 +1,14 @@
 import { claimVersion } from '../../db/versioned.js';
 import type { RestockNotifier } from '../stock-alerts/stock-alerts.service.js';
 import { setRlsContext } from '../../db/rls.js';
-import type { PrismaClient } from '../../db/client.js';
+import type { PrismaClient, TransactionClient } from '../../db/client.js';
 import { BadRequestError, NotFoundError } from '../../lib/errors.js';
 import type { AuditRepository } from '../audit/audit.repository.js';
 import type { InventoryRepository } from '../inventory/inventory.repository.js';
 import type { AdminCatalogRepository, AdminProductRow } from './admin-catalog.repository.js';
 import type {
   CreateProductInput,
+  CreateSaleInput,
   ListAdminProductsQuery,
   UpdateProductInput,
 } from './admin-catalog.schemas.js';
@@ -16,10 +17,27 @@ export interface Actor {
   id: string;
 }
 
-const present = (p: AdminProductRow) => ({
+const present = ({ look, ...p }: AdminProductRow) => ({
   ...p,
+  look: look.map((l) => l.item),
   totalStock: p.variants.reduce((sum, v) => sum + v.stockQty, 0),
 });
+
+const isMissingReference = (err: unknown) => (err as { code?: string } | null)?.code === 'P2003';
+
+function checkSale(p: {
+  priceCents: number;
+  salePriceCents?: number | null;
+  saleStartsAt?: Date | null;
+  saleEndsAt?: Date | null;
+}) {
+  if (p.salePriceCents != null && p.salePriceCents >= p.priceCents) {
+    throw new BadRequestError('The sale price must be lower than the regular price.');
+  }
+  if (p.saleStartsAt && p.saleEndsAt && p.saleStartsAt >= p.saleEndsAt) {
+    throw new BadRequestError('The sale must end after it starts.');
+  }
+}
 
 /**
  * Back-office catalog rules. Every write runs in a transaction together with
@@ -38,6 +56,7 @@ export class AdminCatalogService {
     const { rows, total } = await this.repo.listProducts(
       {
         ...(q.status ? { status: q.status } : {}),
+        ...(q.sale ? { salePriceCents: { not: null } } : {}),
         ...(q.q
           ? {
               OR: [
@@ -67,6 +86,7 @@ export class AdminCatalogService {
   }
 
   createProduct(actor: Actor, input: CreateProductInput) {
+    checkSale(input);
     return this.prisma.$transaction(async (tx) => {
       const p = await this.repo.createProduct(tx, {
         slug: input.slug,
@@ -78,6 +98,15 @@ export class AdminCatalogService {
         descriptionSq: input.descriptionSq || null,
         detailsSq: input.detailsSq || null,
         priceCents: input.priceCents,
+        salePriceCents: input.salePriceCents ?? null,
+        saleStartsAt: input.saleStartsAt ?? null,
+        saleEndsAt: input.saleEndsAt ?? null,
+        fit: input.fit ?? null,
+        modelHeightCm: input.modelHeightCm ?? null,
+        modelSize: input.modelSize ?? null,
+        look: {
+          create: (input.lookIds ?? []).map((itemId, position) => ({ itemId, position })),
+        },
         status: input.status,
         ...(input.categoryId ? { category: { connect: { id: input.categoryId } } } : {}),
         variants: { create: input.variants },
@@ -95,9 +124,18 @@ export class AdminCatalogService {
   }
 
   updateProduct(actor: Actor, id: string, input: UpdateProductInput) {
-    const { images, categoryId, version, ...fields } = input;
+    const { images, categoryId, lookIds, version, ...fields } = input;
     return this.prisma.$transaction(async (tx) => {
       await claimVersion(tx, 'product', id, version);
+      const before = await this.repo.findProduct(tx, id);
+      checkSale({ ...before!, ...fields });
+      if (lookIds) {
+        if (lookIds.includes(id)) throw new BadRequestError('A product cannot be in its own look.');
+        await this.repo.setLook(tx, id, lookIds).catch((err: unknown) => {
+          if (isMissingReference(err)) throw new BadRequestError('A chosen product is gone.');
+          throw err;
+        });
+      }
       const p = await this.repo.updateProduct(
         tx,
         id,
@@ -120,6 +158,48 @@ export class AdminCatalogService {
       });
       return present(p);
     });
+  }
+
+  /** Puts a whole category (or everything) on sale, replacing sales already set there. */
+  startSale(actor: Actor, input: CreateSaleInput) {
+    return this.prisma.$transaction(async (tx) => {
+      const scope = await this.saleScope(tx, input.categoryId);
+      const count = await this.repo.startSale(tx, input, scope);
+      await this.audit.record(tx, {
+        actorId: actor.id,
+        action: 'sale.start',
+        entity: 'Category',
+        entityId: input.categoryId ?? 'all',
+        data: {
+          percent: input.percent,
+          startsAt: input.startsAt?.toISOString() ?? null,
+          endsAt: input.endsAt?.toISOString() ?? null,
+          products: count,
+        },
+      });
+      return { count };
+    });
+  }
+
+  endSale(actor: Actor, categoryId?: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const count = await this.repo.endSale(tx, await this.saleScope(tx, categoryId));
+      await this.audit.record(tx, {
+        actorId: actor.id,
+        action: 'sale.end',
+        entity: 'Category',
+        entityId: categoryId ?? 'all',
+        data: { products: count },
+      });
+      return { count };
+    });
+  }
+
+  private async saleScope(tx: TransactionClient, categoryId?: string) {
+    if (!categoryId) return null;
+    const ids = await this.repo.categoryWithChildren(tx, categoryId);
+    if (!ids) throw new NotFoundError('Category not found');
+    return ids;
   }
 
   /** Products are archived, never deleted: past orders keep pointing at them. */

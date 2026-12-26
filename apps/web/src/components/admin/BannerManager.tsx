@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError, isStaleEdit } from '@/lib/api';
 import { adminApi, type AdminBanner } from '@/lib/admin-api';
+import { toLocalInput } from '@/lib/admin-forms';
 import { IMAGE_SLOTS } from '@/lib/image-slots';
 import { ImageSlotField } from './ImageSlotField';
 import { AdminForm } from './AdminForm';
@@ -47,12 +48,6 @@ export function bannerStatus(
 }
 
 /** ISO -> value for <input type="datetime-local"> (shop's local time). */
-const toLocalInput = (iso: string | null) => {
-  if (!iso) return '';
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
 const fromLocalInput = (v: string) => (v ? new Date(v).toISOString() : null);
 const when = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '';

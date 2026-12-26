@@ -16,6 +16,8 @@ import styles from './admin.module.css';
 export interface ImageItem {
   url: string;
   alt: string;
+  /** The variant colour this photo shows; null = all colours. */
+  color?: string | null;
 }
 
 const SLOT = IMAGE_SLOTS.product;
@@ -25,9 +27,11 @@ const ACCEPT = 'image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif
 export function ImageManager(props: {
   images: ImageItem[];
   defaultAlt: string;
+  /** The product's colours; with two or more, each photo can be tied to one. */
+  colors?: string[];
   onChange: (images: ImageItem[]) => void;
 }) {
-  const { images, onChange } = props;
+  const { images, onChange, colors = [] } = props;
   const inputId = useId();
   const [progress, setProgress] = useState<string>();
   const [errors, setErrors] = useState<string[]>([]);
@@ -137,6 +141,28 @@ export function ImageManager(props: {
                     }
                   />
                 </label>
+                {(colors.length > 1 || img.color) && (
+                  <label className={styles.field}>
+                    <span>Shows the color</span>
+                    <select
+                      value={img.color ?? ''}
+                      onChange={(e) =>
+                        onChange(
+                          images.map((x, j) =>
+                            j === i ? { ...x, color: e.target.value || null } : x,
+                          ),
+                        )
+                      }
+                    >
+                      <option value="">All colors</option>
+                      {[...new Set([...colors, ...(img.color ? [img.color] : [])])].map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <div className={styles.actions}>
                   <button
                     type="button"

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ProductSummary } from '@/lib/catalog';
 import { ProductCard } from '@/components/product/ProductCard';
+import { cardData } from '@/components/product/card-data';
 import type { Locale } from '@/i18n/config';
 import { translator } from '@/i18n/server';
 import { Reveal } from '@/components/motion/Reveal';
@@ -33,18 +34,7 @@ export function ProductRail(props: {
       <ul id={`${id}-row`} className={styles.rail} aria-labelledby={id}>
         {props.products.map((p, i) => (
           <Reveal as="li" key={p.id} className={styles.item} delay={Math.min(i, 4) * 90}>
-            <ProductCard
-              locale={props.locale}
-              product={{
-                slug: p.slug,
-                name: p.name,
-                priceCents: p.priceCents,
-                imageUrl: p.imageUrl ?? '/placeholder.svg',
-                hoverImageUrl: p.hoverImageUrl ?? undefined,
-                inStock: p.inStock,
-                colors: p.colors,
-              }}
-            />
+            <ProductCard locale={props.locale} product={cardData(p)} />
           </Reveal>
         ))}
       </ul>

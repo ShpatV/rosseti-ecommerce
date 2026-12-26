@@ -16,10 +16,13 @@ import styles from './MobileMenu.module.css';
 export function MobileMenu({
   categories,
   custom,
+  sale,
 }: {
   categories: CategoryNode[];
   /** Shows the custom-made section. */
   custom?: boolean;
+  /** Something is on sale now: shows the Sale link. */
+  sale?: boolean;
 }) {
   const { t, href } = useI18n();
   const [open, setOpen] = useState(false);
@@ -70,6 +73,13 @@ export function MobileMenu({
                 <li>
                   <Link href={href('/shop?sort=newest')}>{t.nav.newIn}</Link>
                 </li>
+                {sale && (
+                  <li>
+                    <Link href={href('/shop?sale=true')} className={styles.sale}>
+                      {t.sale.title}
+                    </Link>
+                  </li>
+                )}
                 {categories.map((c) => (
                   <li key={c.slug}>
                     <Link href={href(`/shop/${c.slug}`)}>{c.name}</Link>

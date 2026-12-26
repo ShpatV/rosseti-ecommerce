@@ -43,6 +43,13 @@
   color: var(--color-ink);
   font-size: var(--text-xs);
 }
+.flag {
+  position: absolute;
+  top: var(--space-3);
+  bottom: auto;
+  left: var(--space-3);
+  z-index: 1;
+}
 .name {
   margin: var(--space-3) 0 0;
   font-size: var(--text-sm);

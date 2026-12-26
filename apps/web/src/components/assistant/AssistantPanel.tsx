@@ -9,7 +9,7 @@ import { format } from '@/i18n/dictionaries';
 import { ApiError } from '@/lib/api';
 import { askAssistant, reportWrongAnswer, shopPath, type AssistantReply } from '@/lib/assistant';
 import { localizeCard } from '@/lib/localized';
-import { formatPrice } from '@/lib/money';
+import { Price } from '@/components/product/Price';
 import { telLink } from '@/lib/shop';
 import styles from './Assistant.module.css';
 
@@ -220,7 +220,13 @@ function Reply({
                     </span>
                     <span>
                       <span className={styles.name}>{p.name}</span>
-                      <span className="num">{formatPrice(p.priceCents)}</span>
+                      <span className="num">
+                        <Price
+                          priceCents={p.priceCents}
+                          wasPriceCents={p.wasPriceCents}
+                          locale={locale}
+                        />
+                      </span>
                     </span>
                   </Link>
                 </li>

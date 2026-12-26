@@ -240,6 +240,22 @@ describe('FilterPanel: price, size groups and the mobile drawer', () => {
     expect(push).toHaveBeenCalledWith('/shop', { scroll: false });
   });
 
+  it('offers a Sale filter only where something is on sale', async () => {
+    const { unmount } = render(<FilterPanel facets={{ ...facets, sale: null }} />);
+    expect(screen.queryByRole('checkbox', { name: /on sale/i })).toBeNull();
+    unmount();
+    render(<FilterPanel facets={{ ...facets, sale: 3 }} />);
+    await userEvent.click(screen.getByRole('checkbox', { name: 'On sale (3)' }));
+    expect(push).toHaveBeenCalledWith('/shop?sale=true', { scroll: false });
+  });
+
+  it('shows Sale as a removable chip', async () => {
+    search = new URLSearchParams('sale=true&size=S');
+    render(<ActiveFilters>2 products</ActiveFilters>);
+    await userEvent.click(screen.getByRole('button', { name: 'Remove filter: On sale' }));
+    expect(push).toHaveBeenCalledWith('/shop?size=S', { scroll: false });
+  });
+
   it('keeps the search when clearing the filters', async () => {
     search = new URLSearchParams('q=suit&size=S&sort=price-asc');
     render(<ActiveFilters>2 products</ActiveFilters>);

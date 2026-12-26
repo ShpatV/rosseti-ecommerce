@@ -38,6 +38,8 @@ const PUBLIC = new Set([
 /** Staff may sign in to the admin but these are for the ADMIN role only. */
 const ADMIN_ONLY = new Set([
   'DELETE /v1/admin/products/:id',
+  'DELETE /v1/admin/sales',
+  'POST /v1/admin/sales',
   'DELETE /v1/admin/categories/:id',
   'GET /v1/admin/staff',
   'POST /v1/admin/staff',

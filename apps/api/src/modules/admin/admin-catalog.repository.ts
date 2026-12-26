@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient, TransactionClient } from '../../db/client.js';
+import { SALE_SELECT } from '../catalog/sale.js';
 
 const productSelect = {
   id: true,
@@ -9,14 +10,21 @@ const productSelect = {
   nameSq: true,
   descriptionSq: true,
   detailsSq: true,
-  priceCents: true,
+  ...SALE_SELECT,
+  fit: true,
+  modelHeightCm: true,
+  modelSize: true,
+  look: {
+    select: { item: { select: { id: true, name: true, status: true } } },
+    orderBy: { position: 'asc' },
+  },
   status: true,
   createdAt: true,
   updatedAt: true,
   version: true,
   category: { select: { id: true, slug: true, name: true } },
   images: {
-    select: { id: true, url: true, alt: true, position: true },
+    select: { id: true, url: true, alt: true, color: true, position: true },
     orderBy: { position: 'asc' },
   },
   variants: {
@@ -65,7 +73,7 @@ export class AdminCatalogRepository {
     tx: TransactionClient,
     id: string,
     data: Prisma.ProductUpdateInput,
-    images?: { url: string; alt: string }[],
+    images?: { url: string; alt: string; color?: string | null }[],
   ) {
     if (images) {
       await tx.productImage.deleteMany({ where: { productId: id } });
@@ -74,6 +82,53 @@ export class AdminCatalogRepository {
       });
     }
     return tx.product.update({ where: { id }, data, select: productSelect });
+  }
+
+  async setLook(tx: TransactionClient, productId: string, itemIds: string[]) {
+    await tx.productLook.deleteMany({ where: { productId } });
+    await tx.productLook.createMany({
+      data: itemIds.map((itemId, position) => ({ productId, itemId, position })),
+    });
+  }
+
+  /** Bumps versions, so an editor holding the old price cannot save over the sale. */
+  startSale(
+    tx: TransactionClient,
+    s: { percent: number; startsAt: Date | null; endsAt: Date | null },
+    categoryIds: string[] | null,
+  ) {
+    return tx.$executeRaw`
+      UPDATE "Product"
+      SET "salePriceCents" = floor("priceCents"::numeric * ${100 - s.percent} / 100)::int,
+          "saleStartsAt" = ${s.startsAt}, "saleEndsAt" = ${s.endsAt},
+          "version" = "version" + 1, "updatedAt" = now()
+      WHERE "status" <> 'ARCHIVED' AND "priceCents" > 0
+        AND (${categoryIds === null} OR "categoryId" = ANY(${categoryIds ?? []}::uuid[]))`;
+  }
+
+  async endSale(tx: TransactionClient, categoryIds: string[] | null) {
+    const { count } = await tx.product.updateMany({
+      where: {
+        salePriceCents: { not: null },
+        ...(categoryIds ? { categoryId: { in: categoryIds } } : {}),
+      },
+      data: {
+        salePriceCents: null,
+        saleStartsAt: null,
+        saleEndsAt: null,
+        version: { increment: 1 },
+      },
+    });
+    return count;
+  }
+
+  /** A category and everything below it (null = unknown id). */
+  async categoryWithChildren(tx: TransactionClient, id: string) {
+    const c = await tx.category.findUnique({
+      where: { id },
+      select: { id: true, children: { select: { id: true } } },
+    });
+    return c && [c.id, ...c.children.map((x) => x.id)];
   }
 
   createVariant(tx: TransactionClient, data: Prisma.ProductVariantUncheckedCreateInput) {

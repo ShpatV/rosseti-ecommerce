@@ -63,6 +63,10 @@ export class SettingsService {
       feeCents: s.deliveryFeeCents,
       freeFromCents: s.freeDeliveryFromCents,
       paymentMethods: await this.paymentMethods(),
+      deliveryDays:
+        s.deliveryDaysMin === null || s.deliveryDaysMax === null
+          ? null
+          : { min: s.deliveryDaysMin, max: s.deliveryDaysMax },
     };
   }
 
@@ -77,6 +81,10 @@ export class SettingsService {
       const next: Settings = { ...current, ...input };
       if (!next.codEnabled && !next.cardOnDeliveryEnabled) {
         throw new BadRequestError('Keep at least one payment method switched on.');
+      }
+      const { deliveryDaysMin: min, deliveryDaysMax: max } = next;
+      if ((min === null) !== (max === null) || (min !== null && max !== null && min > max)) {
+        throw new BadRequestError('Enter the shortest and the longest delivery time in days.');
       }
       const saved = await this.repo.save(tx, next);
       const keys = Object.keys(input) as (keyof Settings)[];

@@ -60,6 +60,9 @@ export function ActiveFilters({
           },
         ]
       : []),
+    ...(filters.sale
+      ? [{ key: 'sale', label: t.sale.only, next: { ...filters, sale: undefined, page: 1 } }]
+      : []),
   ];
 
   return (

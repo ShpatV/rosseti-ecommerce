@@ -21,7 +21,7 @@ export class OrderTrackingService {
       await setRlsContext(tx, { role: 'system' });
       return this.repo.findByNumber(tx, input.orderNumber);
     });
-    if (!order || !matches(order, input.contact)) {
+    if (!order || !contactMatches(order, input.contact)) {
       throw new NotFoundError('We could not find an order with these details');
     }
     return {
@@ -41,7 +41,7 @@ export class OrderTrackingService {
   }
 }
 
-function matches(
+export function contactMatches(
   order: { customerPhoneKey: string; customerEmail: string | null },
   contact: string,
 ) {

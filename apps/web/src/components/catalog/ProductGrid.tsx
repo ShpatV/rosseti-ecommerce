@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { CategoryNode, ProductSummary } from '@/lib/catalog';
 import { format } from '@/i18n/dictionaries';
 import { ProductCard } from '@/components/product/ProductCard';
+import { cardData } from '@/components/product/card-data';
 import type { Locale } from '@/i18n/config';
 import { translator } from '@/i18n/server';
 import styles from './ProductGrid.module.css';
@@ -59,15 +60,7 @@ export function ProductGrid({
             locale={locale}
             // The first row is above the fold: load it eagerly for a fast LCP.
             priority={i < 4}
-            product={{
-              slug: p.slug,
-              name: p.name,
-              priceCents: p.priceCents,
-              imageUrl: p.imageUrl ?? '/placeholder.svg',
-              hoverImageUrl: p.hoverImageUrl ?? undefined,
-              inStock: p.inStock,
-              colors: p.colors,
-            }}
+            product={cardData(p)}
           />
         </li>
       ))}

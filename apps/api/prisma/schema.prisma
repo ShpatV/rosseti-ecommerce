@@ -56,10 +56,10 @@ model Category {
   products  Product[]
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
-
-  @@index([parentId])
   /// Optimistic lock: admin edits send the version they loaded; a stale one is refused.
   version   Int @default(1)
+
+  @@index([parentId])
 }
 
 model Product {
@@ -73,7 +73,16 @@ model Product {
   nameSq        String?
   descriptionSq String?
   detailsSq     String?
-  priceCents  Int // price in euro cents
+  priceCents     Int // regular price in euro cents
+  /// Sale price, always below priceCents (CHECK constraint). Applies between the two
+  /// dates; no date = no limit on that side. See modules/catalog/sale.ts.
+  salePriceCents Int?
+  saleStartsAt   DateTime?
+  saleEndsAt     DateTime?
+  /// Fit help on the product page. `fit` is one of FITS (admin-catalog.schemas.ts).
+  fit            String?             @db.VarChar(20)
+  modelHeightCm  Int?                @db.SmallInt
+  modelSize      String?             @db.VarChar(30)
   status      ProductStatus    @default(DRAFT)
   categoryId  String?          @db.Uuid
   category    Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
@@ -84,6 +93,11 @@ model Product {
   views       ProductViewHourly[]
   coViewsA    ProductCoView[]  @relation("CoViewA")
   coViewsB    ProductCoView[]  @relation("CoViewB")
+  look           ProductLook[]       @relation("LookOwner")
+  inLooks        ProductLook[]       @relation("LookItem")
+  reviews        ProductReview[]
+  /// Optimistic lock: admin edits send the version they loaded; a stale one is refused.
+  version        Int                 @default(1)
 
   // Storefront listing: active products in a category, newest first.
   @@index([status, categoryId, createdAt(sort: Desc)])
@@ -91,8 +105,6 @@ model Product {
   // Trigram index: fast case-insensitive search on name (needs pg_trgm, see migration).
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "Product_name_trgm_idx")
   @@index([nameSq(ops: raw("gin_trgm_ops"))], type: Gin, map: "Product_nameSq_trgm_idx")
-  /// Optimistic lock: admin edits send the version they loaded; a stale one is refused.
-  version   Int @default(1)
 }
 
 // Images live in Cloudflare R2; we store the public URL and display order.
@@ -102,6 +114,8 @@ model ProductImage {
   url       String
   alt       String
   position  Int      @default(0)
+  /// Variant colour this photo shows; choosing that colour opens it. Null = any colour.
+  color     String?  @db.VarChar(40)
   createdAt DateTime @default(now())
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 
@@ -123,14 +137,14 @@ model ProductVariant {
   product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
   orderItems OrderItem[]
   stockAlerts StockAlert[]
+  /// Optimistic lock: admin edits send the version they loaded; a stale one is refused.
+  version     Int          @default(1)
 
   @@unique([productId, size, color])
   @@index([productId])
   // Filtering by size / color across the catalog.
   @@index([size])
   @@index([color])
-  /// Optimistic lock: admin edits send the version they loaded; a stale one is refused.
-  version   Int @default(1)
 }
 
 // Customer accounts. Protected by Row Level Security (see migration):
@@ -209,6 +223,7 @@ model Order {
   paymentStatus   PaymentStatus  @default(AWAITING)
   paidAt          DateTime?
   payments        PaymentAttempt[]
+  reviews         ProductReview[]
 
   @@index([status, createdAt])
   @@index([customerId, createdAt(sort: Desc)])
@@ -336,10 +351,10 @@ model Banner {
   endsAt         DateTime?
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
-
-  @@index([placement, active, sortOrder])
   /// Optimistic lock: admin edits send the version they loaded; a stale one is refused.
   version   Int @default(1)
+
+  @@index([placement, active, sortOrder])
 }
 
 enum PromotionType {
@@ -370,11 +385,11 @@ model Promotion {
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
   orders           Order[]
+  /// Optimistic lock: admin edits send the version they loaded; a stale one is refused.
+  version          Int           @default(1)
 
   @@index([active, code])
   @@index([phoneKey, createdAt])
-  /// Optimistic lock: admin edits send the version they loaded; a stale one is refused.
-  version   Int @default(1)
 }
 
 enum NotificationKind {
@@ -407,6 +422,9 @@ model StoreSettings {
   loyaltyMinOrders      Int      @default(3)
   /// Variants at or below this many units show "only a few left" and count as low stock.
   lowStockThreshold     Int      @default(3)
+  /// Usual delivery time in working days, shown on product pages. Null = not shown.
+  deliveryDaysMin       Int?     @db.SmallInt
+  deliveryDaysMax       Int?     @db.SmallInt
   codEnabled            Boolean  @default(true)
   cardOnDeliveryEnabled Boolean  @default(true)
   /// Shop details for emails, invoices and the storefront (validated by shopProfileSchema).
@@ -482,6 +500,44 @@ model ProductCoView {
 
   @@id([productAId, productBId])
   @@index([productBId])
+}
+
+/// "Complete the look": products the team picked to go with another one.
+model ProductLook {
+  productId String  @db.Uuid
+  itemId    String  @db.Uuid
+  position  Int     @default(0)
+  product   Product @relation("LookOwner", fields: [productId], references: [id], onDelete: Cascade)
+  item      Product @relation("LookItem", fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@id([productId, itemId])
+  @@index([itemId])
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  HIDDEN
+}
+
+/// A review by someone whose delivered order contains the product. Shown once staff approve
+/// it. `orderId` proves the purchase and is never sent to the shop.
+model ProductReview {
+  id         String       @id @default(uuid()) @db.Uuid
+  productId  String       @db.Uuid
+  orderId    String       @db.Uuid
+  authorName String       @db.VarChar(60)
+  rating     Int          @db.SmallInt // 1-5, CHECK constraint
+  body       String?      @db.VarChar(1500)
+  locale     String       @default("en")
+  status     ReviewStatus @default(PENDING)
+  createdAt  DateTime     @default(now())
+  product    Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  order      Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, productId])
+  @@index([productId, status, createdAt(sort: Desc)])
+  @@index([status, createdAt])
 }
 
 /// Custom-made ("Me porosi"): garments, fabrics and prices the admin edits. A single row
