@@ -1,8 +1,8 @@
 /** Words that do not help to find a product (folded). */
 const FILLER = new Set('a an and the of for with in i e te se me per dhe nga ne nje'.split(' '));
 
-/** Albanian colour words, folded, and the English names products are saved with. */
-const COLOR_WORDS: Record<string, string[]> = {
+/** Other words for what products are saved with, folded: Albanian colours and everyday clothing names. */
+const SYNONYMS: Record<string, string[]> = {
   zi: ['black'],
   zeze: ['black'],
   zeza: ['black'],
@@ -26,6 +26,12 @@ const COLOR_WORDS: Record<string, string[]> = {
   kamel: ['camel'],
   portokalli: ['orange'],
   vjollce: ['purple'],
+  bluze: ['triko', 'polo', 'knit'],
+  pulover: ['triko', 'knit'],
+  xhemper: ['triko', 'knit'],
+  sako: ['xhaket', 'blazer'],
+  sweater: ['knit', 'triko'],
+  jumper: ['knit', 'triko'],
 };
 
 /** Endings cut from longer words, so "kemisha" and "shirts" find "këmishë" and "shirt". */
@@ -56,7 +62,7 @@ export function searchTerms(q: string): SearchTerm[] {
     patterns: [
       // Very short words ("xl", "zi") only as whole words, longer ones from their start.
       w.length <= 2 ? `% ${w} %` : `% ${stem(w)}%`,
-      ...(COLOR_WORDS[w] ?? []).map((c) => `% ${c}%`),
+      ...(SYNONYMS[w] ?? []).map((c) => `% ${c}%`),
     ],
     fuzzy: w.length >= 4 && !/\d/.test(w) ? w : null,
   }));

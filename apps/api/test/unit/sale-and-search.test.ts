@@ -31,6 +31,11 @@ describe('priceNow', () => {
 
 describe('searchTerms', () => {
   it('folds diacritics', () => expect(fold('KËMISHË çizme')).toBe('kemishe cizme'));
+  it('knows everyday names for clothes the shop calls something else', () => {
+    expect(searchTerms('bluzë')[0]!.patterns).toContain('% triko%');
+    expect(searchTerms('sako')[0]!.patterns).toContain('% xhaket%');
+  });
+
   it('makes one term per meaningful word', () => {
     expect(searchTerms('kostum i zi')).toEqual([
       { patterns: ['% kostum%'], fuzzy: 'kostum' },

@@ -111,7 +111,7 @@ export const demoCopy: Record<string, DemoCopy> = {
     descriptionSq:
       'Lesh bordo i thellë me reverë të gjerë e të theksuar: kostum për ata që e kanë tashmë një blu. Këmisha e bardhë e mban formal, ndërsa një kravatë me motiv në të kuqe e nxjerr në pah ngjyrën.',
     ...withCare(WOOL, 'tailoring'),
-    look: ['horsebit-loafer'],
+    look: ['sky-blue-oxford-shirt', 'horsebit-loafer'],
   },
   'pinstripe-double-breasted-suit': {
     description:
