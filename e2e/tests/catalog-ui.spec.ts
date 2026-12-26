@@ -46,7 +46,7 @@ test.describe('catalog UI @mobile', () => {
     const query = '?min=20000&size=S&size=XL&color=Navy&inStock=true&sort=price-desc';
     for (const width of [900, 1280, 1700]) {
       await page.setViewportSize({ width, height: 900 });
-      for (const path of ['/shop', '/sq/shop']) {
+      for (const path of ['/shop/suits', '/sq/shop/suits']) {
         for (const qs of ['', '?min=20000', query]) {
           await page.goto(path + qs);
           // The panel streams in just after the products.
@@ -67,7 +67,9 @@ test.describe('catalog UI @mobile', () => {
 
   test('quick clicks on several filters add up', async ({ page, isMobile }) => {
     test.skip(isMobile, 'same code as on computers');
-    await page.goto('/shop');
+    // Tall enough that the dev server's corner badge covers no size.
+    await page.setViewportSize({ width: 1280, height: 1100 });
+    await page.goto('/shop/suits');
     await rejectOptionalCookies(page);
     await page.getByRole('checkbox', { name: /^M \(/ }).click({ force: true });
     await page.getByRole('checkbox', { name: /^XL \(/ }).click({ force: true });

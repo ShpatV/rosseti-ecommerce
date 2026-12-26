@@ -50,7 +50,8 @@
 }
 /* Collapsible sections with hairline dividers. */
 /* The first section needs no line above it. */
-.panel details + details {
+.panel details + details,
+.categorySection ~ details {
   border-top: 1px solid var(--color-border);
 }
 .panel details > summary {
@@ -103,6 +104,30 @@
   color: var(--color-on-dark);
   font-size: 0.625rem;
   letter-spacing: 0;
+}
+.hint {
+  margin: 0 0 var(--space-4);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+@media (max-width: 899px) {
+  /* Above the products instead (CategoryBar). */
+  .categorySection {
+    display: none;
+  }
+  .hint {
+    margin-top: var(--space-4);
+  }
+}
+@media (min-width: 900px) {
+  /* The first choice: a step larger and darker than the filters below. */
+  .categoryLink.categoryLink {
+    color: var(--color-ink);
+    font-size: var(--text-md);
+  }
+  .categoryList .categoryList .categoryLink {
+    font-size: var(--text-sm);
+  }
 }
 .categories {
   margin-top: var(--space-1);
