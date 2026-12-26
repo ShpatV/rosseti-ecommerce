@@ -33,7 +33,7 @@
 }
 
 .tab[aria-selected='true'] {
-  border-bottom-color: var(--color-accent);
+  border-bottom-color: var(--color-ink);
   color: var(--color-ink);
 }
 
@@ -53,19 +53,6 @@
   font-size: var(--text-sm);
 }
 
-.field input {
-  min-height: 48px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  font: inherit;
-  font-size: max(16px, var(--text-md));
-}
-
-.field input[aria-invalid='true'] {
-  border-color: var(--color-danger);
-}
-
 .error {
   margin: 0;
   color: var(--color-danger);
@@ -75,14 +62,6 @@
 .hint {
   margin: 0;
   color: var(--color-ink-muted);
-  font-size: var(--text-sm);
-}
-
-.alert {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-left: 3px solid var(--color-danger);
-  background: var(--color-surface);
   font-size: var(--text-sm);
 }
 
@@ -169,14 +148,6 @@
   color: var(--color-ink-muted);
 }
 
-.notice {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-left: 3px solid var(--color-success);
-  background: var(--color-surface-muted);
-  font-size: var(--text-sm);
-}
-
 /* "Continue with Google": white, bordered, Google's G on the left (per Google's branding guidance). */
 .google {
   display: flex;
@@ -185,8 +156,8 @@
   justify-content: center;
   min-height: 48px;
   padding: 0 var(--space-4);
-  border: 1px solid var(--color-border-strong, #d6cfc6);
-  border-radius: var(--radius-sm, 2px);
+  border: 1px solid var(--color-control);
+  border-radius: var(--radius);
   background: #fff;
   color: #1f1f1f;
   font-weight: 500;

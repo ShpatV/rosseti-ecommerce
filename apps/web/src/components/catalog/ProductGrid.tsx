@@ -27,9 +27,9 @@ export function ProductGrid({
   if (!products.length) {
     if (query) {
       return (
-        <div className={styles.empty}>
-          <p>{format(t.catalog.noResults, { q: query })}</p>
-          <p className="eyebrow">{t.catalog.noResultsHint}</p>
+        <div className="empty-state">
+          <p className="empty-title">{format(t.catalog.noResults, { q: query })}</p>
+          <p>{t.catalog.noResultsHint}</p>
           <ul className={styles.chips}>
             {categories.slice(0, 6).map((c) => (
               <li key={c.slug}>
@@ -41,9 +41,9 @@ export function ProductGrid({
       );
     }
     return (
-      <div className={styles.empty}>
-        <p>{t.catalog.empty}</p>
-        <p className="eyebrow">{t.catalog.emptyHint}</p>
+      <div className="empty-state">
+        <p className="empty-title">{t.catalog.empty}</p>
+        <p>{t.catalog.emptyHint}</p>
         {clearHref && (
           <Link href={href(clearHref)} className="btn btn-outline">
             {t.catalog.clearFilters}

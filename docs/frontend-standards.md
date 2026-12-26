@@ -10,6 +10,14 @@ Every storefront and admin PR follows these. Reviewers check them.
   Labels and buttons are sentence case. Prices and counts use tabular figures.
 - **The wordmark is the logo artwork** (`Wordmark`), never set in a font.
 - **Hairlines, not boxes**: 1px `--color-border`, corners 0-2px, pills only for filters, facts and the language switch.
+- **Shared parts**, so a page never draws its own (`styles/design-system.test.ts` checks this):
+  - Text fields: the `.input` class. Outline in `--color-control` (3:1), one frame that darkens on focus, never a second ring.
+  - Buttons: `.btn` with `.btn-dark`, `.btn-outline` or `.btn-light`. `.btn-lg` is for the step that buys. One dark button per group.
+  - Dropdowns: `Select` from `components/ui`, in the back office too. Don't set `appearance` on a select elsewhere:
+    it brings the browser's own list back.
+  - Messages: `.message`, with `data-tone="success"` or `"danger"`. Empty pages: `.empty-state` with `.empty-title`.
+  - Icons: `Icon`, never a typed ×, +, ‹ or ✓.
+  - A chosen card or size has a 2px ink frame. Hover looks sit inside `@media (hover: hover)`, or they stick after a tap.
 - **Motion**: transform and opacity only, `--ease-silk`, and always off for `prefers-reduced-motion`.
 - The hero runs under the header when it is the first homepage section (`data-lead-hero`).
 - The back office has its own look: `admin-theme.css` pins its fonts and colours, so storefront token changes don't reach it.
@@ -56,6 +64,8 @@ How we hit them:
   and filters behind a sticky "Filters" button (sort beside it) on mobile but in a sidebar on desktop.
 - **URL-driven filters**: every filter and sort lives in the query string, so views are shareable,
   back-button safe and cacheable.
+- **Category first**: "All products" offers categories, price and availability. Size and color filters
+  appear inside a category or a search.
 - **Faceted filtering** with counts. Each group's counts follow the other groups' filters, and options
   that would show nothing are switched off. Chosen filters show above the products, each removable.
   Selecting a filter resets to page 1.

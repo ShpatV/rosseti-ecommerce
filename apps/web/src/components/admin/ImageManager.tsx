@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { useId, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Trash2 } from 'lucide-react';
+import { Select } from '@/components/ui/Select';
 import { ApiError } from '@/lib/api';
 import { uploadProductImage } from '@/lib/admin-api';
 import { fileSize } from '@/lib/file-size';
@@ -144,23 +145,20 @@ export function ImageManager(props: {
                 {(colors.length > 1 || img.color) && (
                   <label className={styles.field}>
                     <span>Shows the color</span>
-                    <select
+                    <Select
                       value={img.color ?? ''}
-                      onChange={(e) =>
+                      onValueChange={(color) =>
                         onChange(
-                          images.map((x, j) =>
-                            j === i ? { ...x, color: e.target.value || null } : x,
-                          ),
+                          images.map((x, j) => (j === i ? { ...x, color: color || null } : x)),
                         )
                       }
-                    >
-                      <option value="">All colors</option>
-                      {[...new Set([...colors, ...(img.color ? [img.color] : [])])].map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
+                      options={[
+                        { value: '', label: 'All colors' },
+                        ...[...new Set([...colors, ...(img.color ? [img.color] : [])])].map(
+                          (c) => ({ value: c, label: c }),
+                        ),
+                      ]}
+                    />
                   </label>
                 )}
                 <div className={styles.actions}>

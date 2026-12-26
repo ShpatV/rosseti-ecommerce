@@ -109,8 +109,8 @@ export function CheckoutForm() {
   if (!ready) return <div className={styles.placeholder} aria-hidden />;
   if (!cart.lines.length) {
     return (
-      <div className={`${styles.empty} fade-in`}>
-        <p>{t.bag.empty}</p>
+      <div className="empty-state fade-in">
+        <p className="empty-title">{t.bag.empty}</p>
         <Link href={href('/shop')} className="btn btn-dark">
           {t.bag.continueShopping}
         </Link>
@@ -181,6 +181,7 @@ export function CheckoutForm() {
         <label htmlFor={`checkout-${name}`}>{label}</label>
         <input
           id={`checkout-${name}`}
+          className="input"
           name={name}
           value={values[name]}
           onChange={(e) => set(name, e.target.value)}
@@ -305,7 +306,7 @@ export function CheckoutForm() {
         <PromoCodeField quote={quote} />
         <Collapse>
           {failure && (
-            <div role="alert" className={styles.alert}>
+            <div role="alert" className={`message ${styles.alert}`} data-tone="danger">
               <p>{failure.message}</p>
               {failure.toBag && <Link href={href('/cart')}>{t.checkout.backToBag}</Link>}
             </div>
@@ -313,7 +314,7 @@ export function CheckoutForm() {
         </Collapse>
         <button
           type="submit"
-          className={`btn btn-dark ${styles.submit}`}
+          className={`btn btn-dark btn-lg ${styles.submit}`}
           disabled={submitting}
           aria-busy={submitting}
         >

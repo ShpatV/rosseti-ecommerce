@@ -53,7 +53,7 @@ export function NotifyMe({ variantId, size }: { variantId: string; size: string 
     <>
       <Collapse>
         {done && (
-          <p role="status" className={styles.notifyDone}>
+          <p role="status" className="message" data-tone="success">
             {done}
           </p>
         )}
@@ -67,6 +67,7 @@ export function NotifyMe({ variantId, size }: { variantId: string; size: string 
             </label>
             <input
               id={id}
+              className="input"
               type="email"
               autoComplete="email"
               inputMode="email"
@@ -94,7 +95,7 @@ export function NotifyMe({ variantId, size }: { variantId: string; size: string 
                 </p>
               )}
             </Collapse>
-            <button type="submit" className={styles.add} disabled={busy}>
+            <button type="submit" className="btn btn-dark btn-lg" disabled={busy} aria-busy={busy}>
               {t.product.notifyMe}
             </button>
           </form>

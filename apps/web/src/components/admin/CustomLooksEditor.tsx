@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@/components/ui/Select';
 import { GarmentPreview } from '@/components/custom/GarmentPreview';
 import { getDictionary } from '@/i18n/dictionaries';
 import type { AdminFabric, AdminLook, StyleGroup } from '@/lib/admin-custom';
@@ -110,55 +111,44 @@ export function CustomLooksEditor({
                       </label>
                       <label className={styles.field}>
                         <span>Garment</span>
-                        <select
+                        <Select
                           value={l.garment}
-                          onChange={(e) => {
-                            const garment = e.target.value as Garment;
+                          onValueChange={(garment) =>
                             set(l.row, {
                               garment,
                               fabricId: fabricFor(garment, l.fabricId),
                               styles: stylesFor(styleGroups, garment, l.styles),
-                            });
-                          }}
-                        >
-                          {GARMENTS.map((g) => (
-                            <option key={g} value={g}>
-                              {c.garments[g]}
-                            </option>
-                          ))}
-                        </select>
+                            })
+                          }
+                          options={GARMENTS.map((value) => ({ value, label: c.garments[value] }))}
+                        />
                       </label>
                       <label className={styles.field}>
                         <span>Fabric</span>
-                        <select
+                        <Select
                           value={l.fabricId}
-                          onChange={(e) => set(l.row, { fabricId: e.target.value })}
-                        >
-                          {!fabric && <option value={l.fabricId}>Choose a fabric</option>}
-                          {saved
-                            .filter((f) => f.garments.includes(l.garment) || f.id === l.fabricId)
-                            .map((f) => (
-                              <option key={f.id} value={f.id}>
-                                {f.nameEn}
-                              </option>
-                            ))}
-                        </select>
+                          onValueChange={(fabricId) => set(l.row, { fabricId })}
+                          options={[
+                            ...(fabric ? [] : [{ value: l.fabricId, label: 'Choose a fabric' }]),
+                            ...saved
+                              .filter((f) => f.garments.includes(l.garment) || f.id === l.fabricId)
+                              .map((f) => ({ value: f.id, label: f.nameEn })),
+                          ]}
+                        />
                       </label>
                       {groupsOf(styleGroups, l.garment).map((g) => (
                         <label key={g.key} className={styles.field}>
                           <span>{groups[g.key]}</span>
-                          <select
+                          <Select
                             value={l.styles[g.key] ?? ''}
-                            onChange={(e) =>
-                              set(l.row, { styles: { ...l.styles, [g.key]: e.target.value } })
+                            onValueChange={(choice) =>
+                              set(l.row, { styles: { ...l.styles, [g.key]: choice } })
                             }
-                          >
-                            {g.choices.map((k) => (
-                              <option key={k} value={k}>
-                                {choices[g.key]?.[k]}
-                              </option>
-                            ))}
-                          </select>
+                            options={g.choices.map((value) => ({
+                              value,
+                              label: choices[g.key]?.[value] ?? value,
+                            }))}
+                          />
                         </label>
                       ))}
                     </div>

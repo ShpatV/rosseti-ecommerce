@@ -309,14 +309,14 @@ export function CustomBuilder({ options }: { options: CustomOptions }) {
         </Collapse>
         <Collapse>
           {failure && (
-            <p role="alert" className={styles.alert}>
+            <p role="alert" className="message" data-tone="danger">
               {failure}
             </p>
           )}
         </Collapse>
       </div>
 
-      <div className={styles.bar} data-bottom-bar>
+      <div className={styles.bar} data-bottom-bar="wide">
         <p className={styles.total}>
           <span className={styles.hint}>{c.estimate}</span>
           <strong data-testid="estimate" aria-live="polite">

@@ -62,6 +62,7 @@ export function MobileMenu({
             <form action={href('/shop')} role="search" className={styles.search}>
               <Icon name="search" size={18} className={styles.searchIcon} />
               <input
+                className="input"
                 type="search"
                 name="q"
                 aria-label={t.nav.searchProducts}

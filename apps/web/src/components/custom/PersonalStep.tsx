@@ -120,7 +120,7 @@ export function PersonalStep({
         <p className={styles.hint} id="custom-logo-hint">
           {`${c.logoHint}${price(options.logoCents)}`}
         </p>
-        <Collapse>{lostLogo && !logo && <p className={styles.notice}>{c.filesAgain}</p>}</Collapse>
+        <Collapse>{lostLogo && !logo && <p className="message">{c.filesAgain}</p>}</Collapse>
         <Collapse>
           {logo && (
             <div className={styles.file}>
@@ -150,7 +150,7 @@ export function PersonalStep({
         </label>
         {alert('logo')}
         <Collapse>
-          {logo && logo.file === smallLogo && <p className={styles.notice}>{c.logoSmall}</p>}
+          {logo && logo.file === smallLogo && <p className="message">{c.logoSmall}</p>}
         </Collapse>
         <Collapse>{logo && !logo.src && <p className={styles.hint}>{c.logoNoPreview}</p>}</Collapse>
       </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@/components/ui/Select';
 import type { Fit } from '@/lib/catalog';
 import styles from './admin.module.css';
 
@@ -39,17 +40,14 @@ export function FitFields({
       <div className={styles.grid2}>
         <label className={styles.field}>
           <span>Fit</span>
-          <select
+          <Select
             value={value.fit}
-            onChange={(e) => onChange({ ...value, fit: e.target.value as FitDraft['fit'] })}
-          >
-            <option value="">Not shown</option>
-            {FITS.map(([v, label]) => (
-              <option key={v} value={v}>
-                {label}
-              </option>
-            ))}
-          </select>
+            onValueChange={(fit) => onChange({ ...value, fit })}
+            options={[
+              { value: '', label: 'Not shown' },
+              ...FITS.map(([value, label]) => ({ value, label })),
+            ]}
+          />
         </label>
         <label className={styles.field}>
           <span>Model’s height (cm)</span>

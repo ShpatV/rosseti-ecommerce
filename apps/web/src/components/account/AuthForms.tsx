@@ -89,6 +89,7 @@ export function AuthForms({ google = false }: { google?: boolean }) {
         <label htmlFor={`auth-${name}`}>{label}</label>
         <input
           id={`auth-${name}`}
+          className="input"
           value={values[name]}
           onChange={(e) => set(name, e.target.value)}
           aria-invalid={error ? true : undefined}
@@ -135,7 +136,7 @@ export function AuthForms({ google = false }: { google?: boolean }) {
       </div>
       <Collapse>
         {googleFailed && !failure && (
-          <p role="alert" className={`${styles.alert} ${styles.alertGap}`}>
+          <p role="alert" className={`message ${styles.alertGap}`} data-tone="danger">
             {t.account.googleFailed}
           </p>
         )}
@@ -188,12 +189,12 @@ export function AuthForms({ google = false }: { google?: boolean }) {
         </Collapse>
         <Collapse>
           {failure && (
-            <p role="alert" className={styles.alert}>
+            <p role="alert" className="message" data-tone="danger">
               {failure}
             </p>
           )}
         </Collapse>
-        <button type="submit" className="btn btn-dark" disabled={busy}>
+        <button type="submit" className="btn btn-dark" disabled={busy} aria-busy={busy}>
           {mode === 'signin' ? t.account.signIn : t.account.createAccount}
         </button>
         <p className={styles.hint}>{t.account.guestNote}</p>

@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { Select } from '@/components/ui/Select';
+import { DISCOUNT_TYPES } from '@/lib/admin-forms';
 import { adminKeys, adminQueryClient, useAdminQuery } from '@/lib/admin-query';
 import { ApiError, isStaleEdit } from '@/lib/api';
 import { adminApi, type AdminPromotion } from '@/lib/admin-api';
@@ -185,10 +187,11 @@ export function PromotionManager() {
             </label>
             <label className={styles.field}>
               <span>Type</span>
-              <select value={form.type} onChange={(e) => set('type', e.target.value)}>
-                <option value="PERCENT">Percentage off</option>
-                <option value="FIXED">Fixed amount off</option>
-              </select>
+              <Select
+                value={form.type}
+                onValueChange={(v) => set('type', v)}
+                options={DISCOUNT_TYPES}
+              />
             </label>
             <label className={styles.field}>
               <span>{form.type === 'PERCENT' ? 'Percent off (%)' : 'Amount off (€)'}</span>

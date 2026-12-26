@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Select } from '@/components/ui/Select';
 import { FabricSwatch } from '@/components/custom/GarmentPreview';
 import { getDictionary } from '@/i18n/dictionaries';
 import { adminApi, uploadProductImage } from '@/lib/admin-api';
@@ -400,16 +401,14 @@ export function CustomOptionsForm() {
                       </label>
                       <label className={styles.field}>
                         <span>Pattern</span>
-                        <select
+                        <Select
                           value={f.pattern}
-                          onChange={(e) => setFabric(f.row, { pattern: e.target.value as Pattern })}
-                        >
-                          {Object.entries(PATTERNS).map(([k, label]) => (
-                            <option key={k} value={k}>
-                              {label}
-                            </option>
-                          ))}
-                        </select>
+                          onValueChange={(pattern) => setFabric(f.row, { pattern })}
+                          options={(Object.keys(PATTERNS) as Pattern[]).map((value) => ({
+                            value,
+                            label: PATTERNS[value],
+                          }))}
+                        />
                       </label>
                       <label className={styles.field}>
                         <span>Extra (€)</span>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Select } from '@/components/ui/Select';
 import { ApiError } from '@/lib/api';
 import { assistantApi, type AdminAnswer, type MissedQuestion } from '@/lib/admin-assistant';
 import { formatDateTime } from '@/lib/admin-orders';
@@ -82,26 +83,23 @@ export function ChatbotMisses({
                       >
                         Write an answer
                       </button>
-                      <select
+                      <Select
                         className={styles.input}
                         aria-label={`Use a saved answer for “${m.question}”`}
                         value=""
                         disabled={busy === m.id || !answers.length}
-                        onChange={(e) =>
+                        onValueChange={(answer) =>
                           run(
                             m.id,
-                            () => assistantApi.teach(m.id, e.target.value, m.locale),
+                            () => assistantApi.teach(m.id, answer, m.locale),
                             'Learned. The chat now gives that answer to this question.',
                           )
                         }
-                      >
-                        <option value="">Use a saved answer…</option>
-                        {answers.map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.questionEn}
-                          </option>
-                        ))}
-                      </select>
+                        options={[
+                          { value: '', label: 'Use a saved answer…' },
+                          ...answers.map((a) => ({ value: a.id, label: a.questionEn })),
+                        ]}
+                      />
                       <button
                         type="button"
                         className={styles.secondary}

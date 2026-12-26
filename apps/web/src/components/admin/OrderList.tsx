@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { Select } from '@/components/ui/Select';
 import {
   adminApi,
   type AdminOrderSummary,
@@ -83,20 +84,19 @@ export function OrderList({ initialPayment }: { initialPayment?: PaymentStatus }
           <label htmlFor="order-payment" className={styles.visuallyHidden}>
             Payment
           </label>
-          <select
+          <Select
             id="order-payment"
             className={styles.input}
             value={payment}
-            onChange={(e) => setPayment(e.target.value as PaymentStatus | '')}
-          >
-            <option value="">All payments</option>
-            {PAYMENT_STATUS_ORDER.map((s) => (
-              <option key={s} value={s}>
-                {PAYMENT_STATUS_LABELS[s]}
-                {data?.paymentCounts ? ` (${data.paymentCounts[s] ?? 0})` : ''}
-              </option>
-            ))}
-          </select>
+            onValueChange={setPayment}
+            options={[
+              { value: '', label: 'All payments' },
+              ...PAYMENT_STATUS_ORDER.map((s) => ({
+                value: s,
+                label: `${PAYMENT_STATUS_LABELS[s]}${data?.paymentCounts ? ` (${data.paymentCounts[s] ?? 0})` : ''}`,
+              })),
+            ]}
+          />
         </div>
         {data && <p className={styles.listCount}>{data.total} orders</p>}
       </div>

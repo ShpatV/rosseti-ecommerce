@@ -89,3 +89,12 @@ export const clearFilters = (f: CatalogFilters): CatalogFilters => ({
   sort: f.sort,
   ...(f.q ? { q: f.q } : {}),
 });
+
+/**
+ * What stays on when moving to another category: sort, search and sale, not
+ * size or colour (their options differ per category).
+ */
+export function pathKeeping(f: CatalogFilters, path: string): string {
+  const qs = toSearchParams({ ...emptyFilters, sort: f.sort, q: f.q, sale: f.sale }).toString();
+  return qs ? `${path}?${qs}` : path;
+}

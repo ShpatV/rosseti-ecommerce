@@ -57,8 +57,8 @@ export function WishlistView() {
 
   if (!slugs.length) {
     return (
-      <div className={`${styles.empty} rise-in`}>
-        <p>{t.wishlist.empty}</p>
+      <div className="empty-state rise-in">
+        <p className="empty-title">{t.wishlist.empty}</p>
         <Link href={href('/shop')} className="btn btn-dark">
           {t.wishlist.browse}
         </Link>
@@ -67,8 +67,8 @@ export function WishlistView() {
   }
   if (failed) {
     return (
-      <div className={`${styles.empty} fade-in`} role="alert">
-        <p>{t.wishlist.failed}</p>
+      <div className="empty-state fade-in" role="alert">
+        <p className="empty-title">{t.wishlist.failed}</p>
         <button type="button" className="btn btn-outline" onClick={load}>
           {t.wishlist.retry}
         </button>
@@ -81,7 +81,7 @@ export function WishlistView() {
   return (
     <div className="fade-in">
       {pruned && (
-        <p className={styles.notice} role="status">
+        <p className={`message ${styles.notice}`} role="status">
           {t.wishlist.gone}
         </p>
       )}
