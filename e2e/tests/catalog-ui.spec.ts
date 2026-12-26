@@ -18,13 +18,14 @@ test.describe('catalog UI @mobile', () => {
     await page.goto('/shop');
     await rejectOptionalCookies(page);
     if (isMobile) {
-      await page.getByRole('button', { name: /filter & sort/i }).click();
-      await expect(page.getByRole('dialog', { name: /filter & sort/i })).toBeVisible();
+      await page.getByRole('button', { name: 'Filters' }).click();
+      await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible();
     }
     await page.getByLabel('Maximum price (€)').fill('100');
     await page.getByRole('button', { name: 'Apply' }).click();
     await expect(page).toHaveURL(/max=10000/);
-    await expect(page.getByRole('button', { name: /remove filter: under €100/i })).toBeAttached();
+    if (isMobile) await page.getByRole('button', { name: /^show \d+ product/i }).click();
+    await expect(page.getByRole('button', { name: /remove filter: under €100/i })).toBeVisible();
   });
 
   test('no page scrolls sideways', async ({ page }) => {
@@ -62,5 +63,25 @@ test.describe('catalog UI @mobile', () => {
         }
       }
     }
+  });
+
+  test('quick clicks on several filters add up', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'same code as on computers');
+    await page.goto('/shop');
+    await rejectOptionalCookies(page);
+    await page.getByRole('checkbox', { name: /^M \(/ }).click({ force: true });
+    await page.getByRole('checkbox', { name: /^XL \(/ }).click({ force: true });
+    await expect(page).toHaveURL(/size=M&size=XL/);
+  });
+
+  test('the Filters button stays in reach while scrolling on phones', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, 'computers have the filters beside the products');
+    await page.goto('/shop');
+    await rejectOptionalCookies(page);
+    await page.evaluate(() => window.scrollTo(0, 1500));
+    await expect(page.getByRole('button', { name: 'Filters' })).toBeInViewport();
   });
 });
