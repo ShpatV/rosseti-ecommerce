@@ -8,7 +8,12 @@ WORKDIR /repo
 FROM base AS build
 ENV NEXT_TELEMETRY_DISABLED=1
 ARG NEXT_PUBLIC_API_URL=http://localhost:8080/api
-ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_SITE_URL=http://localhost:8080
+# Product photo host(s), e.g. the S3 media bucket. next.config reads it at build time.
+ARG IMAGE_REMOTE_HOSTS=
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
+    NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
+    IMAGE_REMOTE_HOSTS=$IMAGE_REMOTE_HOSTS
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY apps/web/package.json apps/web/
 RUN pnpm install --frozen-lockfile --filter @rosseti/web...

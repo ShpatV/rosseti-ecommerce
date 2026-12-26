@@ -1,0 +1,35 @@
+# Only Cloudflare can reach this server (Lightsail firewall), so the
+# CF-Connecting-IP header is the real customer IP (used by the API rate limits).
+(origin) {
+	tls /certs/origin.pem /certs/origin.key
+}
+
+{$DOMAIN} {
+	import origin
+	encode zstd gzip
+
+	# Prometheus metrics stay internal.
+	respond /api/metrics 404
+
+	handle_path /api/* {
+		reverse_proxy api:4000 {
+			header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
+		}
+	}
+
+	handle {
+		reverse_proxy web:3000 {
+			header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
+		}
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
+
+www.{$DOMAIN} {
+	import origin
+	redir https://{$DOMAIN}{uri} permanent
+}
