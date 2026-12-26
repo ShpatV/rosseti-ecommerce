@@ -167,147 +167,161 @@ export function ProductEditor({ id }: { id?: string }) {
           setError(undefined);
           setSaved(undefined);
         }}
-        className={styles.card}
+        className={styles.editor}
         onSubmit={onSave}
       >
-        <h2>{id ? 'Details' : 'New product'}</h2>
-        <div className={styles.grid2}>
-          <label className={styles.field}>
-            <span>Name</span>
-            <input
-              required
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
-                if (!slugTouched) setSlug(slugify(e.target.value));
-              }}
+        <div className={styles.editorSide}>
+          <section className={styles.card}>
+            <h2>Details</h2>
+            <label className={styles.field}>
+              <span>Name</span>
+              <input
+                required
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (!slugTouched) setSlug(slugify(e.target.value));
+                }}
+              />
+            </label>
+            <label className={styles.field}>
+              <span>Description</span>
+              <textarea value={description} onChange={(e) => setDescription(e.target.value)} />
+              <small className={styles.muted}>
+                Two or three sentences: what it is, how it fits, and what to wear it with.
+              </small>
+            </label>
+            <label className={styles.field}>
+              <span>Fabric &amp; care</span>
+              <textarea
+                value={details}
+                maxLength={3000}
+                rows={4}
+                placeholder={'- 100% wool\n- Dry clean only'}
+                onChange={(e) => setDetails(e.target.value)}
+              />
+              <small className={styles.muted}>One point per line, starting with “- ”.</small>
+            </label>
+          </section>
+          <section className={styles.card}>
+            <ImageManager
+              images={images}
+              defaultAlt={name.trim()}
+              colors={[...new Set(product?.variants.map((v) => v.color))]}
+              onChange={setImages}
             />
-          </label>
-          <label className={styles.field}>
-            <span>URL slug</span>
-            <input
-              required
-              value={slug}
-              onChange={(e) => {
-                setSlugTouched(true);
-                setSlug(slugify(e.target.value));
-              }}
-            />
-          </label>
-          <label className={styles.field}>
-            <span>Price (€)</span>
-            <input
-              required
-              inputMode="decimal"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-            />
-          </label>
-          <label className={styles.field}>
-            <span>Status</span>
-            <select value={status} onChange={(e) => setStatus(e.target.value as ProductStatus)}>
-              <option value="DRAFT">Draft (hidden)</option>
-              <option value="ACTIVE">Active (in the shop)</option>
-              <option value="ARCHIVED">Archived</option>
-            </select>
-          </label>
-          <label className={styles.field}>
-            <span>Category</span>
-            <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-              <option value="">None</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.parentId ? '— ' : ''}
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          </section>
+          <FitFields value={fit} onChange={setFit} />
+          <LookPicker productId={id} items={look} onChange={setLook} />
+          <section className={styles.card}>
+            <h2>Albanian (shown on /sq)</h2>
+            <small className={styles.muted}>
+              Leave a field empty to show the English text on the Albanian site.
+            </small>
+            <label className={styles.field}>
+              <span>Name (Albanian)</span>
+              <input
+                value={nameSq}
+                maxLength={200}
+                placeholder={name}
+                onChange={(e) => setNameSq(e.target.value)}
+              />
+            </label>
+            <label className={styles.field}>
+              <span>Description (Albanian)</span>
+              <textarea
+                value={descriptionSq}
+                maxLength={5000}
+                onChange={(e) => setDescriptionSq(e.target.value)}
+              />
+            </label>
+            <label className={styles.field}>
+              <span>Fabric &amp; care (Albanian)</span>
+              <textarea
+                value={detailsSq}
+                maxLength={3000}
+                rows={4}
+                placeholder={'- 100% lesh\n- Vetëm pastrim kimik'}
+                onChange={(e) => setDetailsSq(e.target.value)}
+              />
+            </label>
+          </section>
         </div>
-        <SaleFields regular={price} value={sale} onChange={setSale} />
-        <label className={styles.field}>
-          <span>Description</span>
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} />
-          <small className={styles.muted}>
-            Two or three sentences: what it is, how it fits, and what to wear it with.
-          </small>
-        </label>
-        <label className={styles.field}>
-          <span>Fabric &amp; care</span>
-          <textarea
-            value={details}
-            maxLength={3000}
-            rows={4}
-            placeholder={'- 100% wool\n- Dry clean only'}
-            onChange={(e) => setDetails(e.target.value)}
-          />
-          <small className={styles.muted}>One point per line, starting with “- ”.</small>
-        </label>
-        <FitFields value={fit} onChange={setFit} />
-        <fieldset className={styles.translation} lang="sq">
-          <legend>Albanian (shown on /sq)</legend>
-          <small className={styles.muted}>
-            Leave a field empty to show the English text on the Albanian site.
-          </small>
-          <label className={styles.field}>
-            <span>Name (Albanian)</span>
-            <input
-              value={nameSq}
-              maxLength={200}
-              placeholder={name}
-              onChange={(e) => setNameSq(e.target.value)}
-            />
-          </label>
-          <label className={styles.field}>
-            <span>Description (Albanian)</span>
-            <textarea
-              value={descriptionSq}
-              maxLength={5000}
-              onChange={(e) => setDescriptionSq(e.target.value)}
-            />
-          </label>
-          <label className={styles.field}>
-            <span>Fabric &amp; care (Albanian)</span>
-            <textarea
-              value={detailsSq}
-              maxLength={3000}
-              rows={4}
-              placeholder={'- 100% lesh\n- Vetëm pastrim kimik'}
-              onChange={(e) => setDetailsSq(e.target.value)}
-            />
-          </label>
-        </fieldset>
-        <ImageManager
-          images={images}
-          defaultAlt={name.trim()}
-          colors={[...new Set(product?.variants.map((v) => v.color))]}
-          onChange={setImages}
-        />
-        <LookPicker productId={id} items={look} onChange={setLook} />
-        <FormFooter
-          error={
-            error && (
-              <>
-                {error}{' '}
-                {stale && (
-                  <button type="button" className={styles.secondary} onClick={load}>
-                    Load their version
-                  </button>
-                )}
-              </>
-            )
-          }
-          success={saved}
-        >
-          <button type="submit" className={styles.primary}>
-            {id ? 'Save changes' : 'Create product'}
-          </button>
-          {id && staff?.role === 'ADMIN' && status !== 'ARCHIVED' && (
-            <ConfirmButton confirm="Yes, archive" onConfirm={onArchive}>
-              Archive
-            </ConfirmButton>
-          )}
-        </FormFooter>
+        <div className={styles.editorSide}>
+          <section className={styles.card}>
+            <h2>Price and status</h2>
+            <label className={styles.field}>
+              <span>Price (€)</span>
+              <input
+                required
+                inputMode="decimal"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+              />
+            </label>
+            <SaleFields regular={price} value={sale} onChange={setSale} />
+            <label className={styles.field}>
+              <span>Status</span>
+              <select value={status} onChange={(e) => setStatus(e.target.value as ProductStatus)}>
+                <option value="DRAFT">Draft (hidden)</option>
+                <option value="ACTIVE">Active (in the shop)</option>
+                <option value="ARCHIVED">Archived</option>
+              </select>
+            </label>
+            <label className={styles.field}>
+              <span>Category</span>
+              <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+                <option value="">None</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.parentId ? '— ' : ''}
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={styles.field}>
+              <span>URL slug</span>
+              <input
+                required
+                value={slug}
+                onChange={(e) => {
+                  setSlugTouched(true);
+                  setSlug(slugify(e.target.value));
+                }}
+              />
+            </label>
+            <FormFooter
+              error={
+                error && (
+                  <>
+                    {error}{' '}
+                    {stale && (
+                      <button type="button" className={styles.secondary} onClick={load}>
+                        Load their version
+                      </button>
+                    )}
+                  </>
+                )
+              }
+              success={saved}
+            >
+              <button type="submit" className={styles.primary}>
+                {id ? 'Save changes' : 'Create product'}
+              </button>
+              {id && staff?.role === 'ADMIN' && status !== 'ARCHIVED' && (
+                <ConfirmButton
+                  title={`Archive ${name}?`}
+                  text="It leaves the shop. Past orders keep it, and you can set it back to Active later."
+                  confirm="Yes, archive"
+                  onConfirm={onArchive}
+                >
+                  Archive
+                </ConfirmButton>
+              )}
+            </FormFooter>
+          </section>
+        </div>
       </AdminForm>
 
       {product && (
@@ -365,7 +379,7 @@ function VariantsCard(props: {
     <section className={styles.card}>
       <h2>Sizes, colors and stock</h2>
       <div className={styles.tableWrap}>
-        <table className={styles.table}>
+        <table className={`${styles.table} ${styles.stackTable}`}>
           <thead>
             <tr>
               <th>SKU</th>
@@ -378,11 +392,17 @@ function VariantsCard(props: {
           <tbody>
             {props.variants.map((v) => (
               <tr key={v.id}>
-                <td>{v.sku}</td>
-                <td>{v.color}</td>
-                <td>{v.size}</td>
-                <td>{v.stockQty}</td>
-                <td>
+                <td data-label="SKU">{v.sku}</td>
+                <td data-label="Color">{v.color}</td>
+                <td data-label="Size">{v.size}</td>
+                <td data-label="Stock">
+                  <span
+                    className={`${styles.badge} ${v.stockQty === 0 ? styles.badgeOut : v.stockQty <= 3 ? styles.badgeLow : ''}`}
+                  >
+                    {v.stockQty}
+                  </span>
+                </td>
+                <td data-label="Adjust stock" className={styles.wideCell}>
                   <StockAdjuster onSubmit={(delta, reason) => adjust(v, delta, reason)} />
                 </td>
               </tr>
@@ -427,7 +447,7 @@ function StockAdjuster({ onSubmit }: { onSubmit: (delta: number, reason: string)
   const [reason, setReason] = useState('Restock');
   return (
     <form
-      style={{ display: 'flex', gap: 'var(--space-2)' }}
+      className={styles.inlineForm}
       onSubmit={(e) => {
         e.preventDefault();
         const n = Number(delta);
@@ -437,26 +457,19 @@ function StockAdjuster({ onSubmit }: { onSubmit: (delta: number, reason: string)
       }}
     >
       <input
-        className={styles.input}
-        style={{ width: 80 }}
         type="number"
         placeholder="+/-"
         aria-label="Change in stock"
         value={delta}
         onChange={(e) => setDelta(e.target.value)}
       />
-      <select
-        className={styles.input}
-        aria-label="Reason"
-        value={reason}
-        onChange={(e) => setReason(e.target.value)}
-      >
+      <select aria-label="Reason" value={reason} onChange={(e) => setReason(e.target.value)}>
         <option>Restock</option>
         <option>Return</option>
         <option>Damaged</option>
         <option>Recount</option>
       </select>
-      <button type="submit" className={styles.secondary}>
+      <button type="submit" className={`${styles.secondary} ${styles.small}`}>
         Apply
       </button>
     </form>

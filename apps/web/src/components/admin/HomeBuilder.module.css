@@ -13,12 +13,12 @@
 }
 .item {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: var(--space-4);
   align-items: start;
   padding: var(--space-4);
   border: 1px solid var(--color-border);
-  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius);
   background: #fff;
   transition:
     opacity 300ms var(--ease-silk),
@@ -26,17 +26,16 @@
 }
 .off {
   opacity: 0.6;
-  border-left-color: var(--color-border);
 }
 .pos {
   display: grid;
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 50%;
+  border-radius: 6px;
   background: var(--color-surface-muted);
-  font-family: var(--font-serif);
-  font-size: 1.1rem;
+  font-size: 13px;
+  font-weight: 500;
 }
 .body {
   display: grid;
@@ -52,7 +51,8 @@
 }
 .name {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 .switch {
   display: inline-flex;
@@ -64,22 +64,24 @@
 .edit {
   justify-self: start;
   font-size: var(--text-sm);
-  color: var(--color-accent-strong);
+  color: var(--color-ink);
 }
 .moves {
   display: grid;
   gap: var(--space-1);
 }
 .moves button {
+  display: grid;
+  place-items: center;
   width: 36px;
   height: 32px;
   border: 1px solid var(--color-border);
+  border-radius: 6px;
   background: var(--color-surface);
   cursor: pointer;
 }
 .moves button:hover:not(:disabled) {
-  background: var(--color-primary);
-  color: var(--color-on-dark);
+  background: var(--color-surface-muted);
 }
 .moves button:disabled {
   opacity: 0.35;
@@ -87,7 +89,7 @@
 }
 @media (max-width: 40rem) {
   .item {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
   .pos {
     display: none;

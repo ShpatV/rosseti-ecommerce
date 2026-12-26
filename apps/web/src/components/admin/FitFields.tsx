@@ -34,8 +34,8 @@ export function FitFields({
   onChange: (v: FitDraft) => void;
 }) {
   return (
-    <fieldset className={styles.translation}>
-      <legend>Fit</legend>
+    <section className={styles.card}>
+      <h2>Fit</h2>
       <div className={styles.grid2}>
         <label className={styles.field}>
           <span>Fit</span>
@@ -73,6 +73,6 @@ export function FitFields({
       <small className={styles.muted}>
         Shown under the sizes in both languages. Empty fields are left out.
       </small>
-    </fieldset>
+    </section>
   );
 }

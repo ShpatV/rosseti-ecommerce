@@ -39,65 +39,66 @@ export function SaleFields(props: {
   const sale = value.price.trim() ? parsePriceInput(value.price) : null;
   const percent = regular && sale !== null ? salePercent(sale, regular) : null;
   return (
-    <fieldset className={styles.translation}>
-      <legend>Sale</legend>
-      <div className={styles.grid2}>
-        <label className={styles.field}>
-          <span>Sale price (€)</span>
-          <input
-            inputMode="decimal"
-            placeholder="Not on sale"
-            value={value.price}
-            onChange={(e) => onChange({ ...value, price: e.target.value })}
-          />
-        </label>
-        <div className={styles.field}>
-          <span id="sale-quick">Or take off</span>
-          <div className={styles.actions} role="group" aria-labelledby="sale-quick">
-            {QUICK.map((p) => (
-              <button
-                key={p}
-                type="button"
-                className={styles.secondary}
-                disabled={!regular}
-                onClick={() => onChange({ ...value, price: centsToInput(percentOff(regular!, p)) })}
-              >
-                {p}%
-              </button>
-            ))}
-            {value.price && (
-              <button type="button" className={styles.secondary} onClick={() => onChange(NO_SALE)}>
-                No sale
-              </button>
-            )}
-          </div>
+    <>
+      <label className={styles.field}>
+        <span>Sale price (€)</span>
+        <input
+          inputMode="decimal"
+          placeholder="Not on sale"
+          value={value.price}
+          onChange={(e) => onChange({ ...value, price: e.target.value })}
+        />
+      </label>
+      <div className={styles.field}>
+        <span id="sale-quick">Or take off</span>
+        <div className={styles.actions} role="group" aria-labelledby="sale-quick">
+          {QUICK.map((p) => (
+            <button
+              key={p}
+              type="button"
+              className={`${styles.secondary} ${styles.small}`}
+              disabled={!regular}
+              onClick={() => onChange({ ...value, price: centsToInput(percentOff(regular!, p)) })}
+            >
+              {p}%
+            </button>
+          ))}
+          {value.price && (
+            <button
+              type="button"
+              className={`${styles.secondary} ${styles.small}`}
+              onClick={() => onChange(NO_SALE)}
+            >
+              No sale
+            </button>
+          )}
         </div>
-        {value.price && (
-          <>
-            <label className={styles.field}>
-              <span>Sale starts (optional)</span>
-              <input
-                type="datetime-local"
-                value={value.startsAt}
-                onChange={(e) => onChange({ ...value, startsAt: e.target.value })}
-              />
-            </label>
-            <label className={styles.field}>
-              <span>Sale ends (optional)</span>
-              <input
-                type="datetime-local"
-                value={value.endsAt}
-                onChange={(e) => onChange({ ...value, endsAt: e.target.value })}
-              />
-            </label>
-          </>
-        )}
       </div>
+      {value.price && (
+        <>
+          <label className={styles.field}>
+            <span>Sale starts (optional)</span>
+            <input
+              type="datetime-local"
+              value={value.startsAt}
+              onChange={(e) => onChange({ ...value, startsAt: e.target.value })}
+            />
+          </label>
+          <label className={styles.field}>
+            <span>Sale ends (optional)</span>
+            <input
+              type="datetime-local"
+              value={value.endsAt}
+              onChange={(e) => onChange({ ...value, endsAt: e.target.value })}
+            />
+          </label>
+        </>
+      )}
       <small className={styles.muted}>
         {percent && regular && sale !== null
           ? `Shoppers see ${formatPrice(sale)}, with ${formatPrice(regular)} crossed out and a −${percent}% label.`
           : 'Shoppers see the old price crossed out and a label such as −20%.'}
       </small>
-    </fieldset>
+    </>
   );
 }

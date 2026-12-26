@@ -1,25 +1,24 @@
-/* Admin frame: dark sidebar, a slim top bar, and the page on a warm grey canvas. */
+/* Admin frame: a floating dark glass menu, a frosted top bar, and the page on the colour wash. */
 .shell {
   min-height: 100vh;
-  background: var(--color-paper);
 }
 
 /* ---------- Sidebar ---------- */
 .sidebar {
   position: fixed;
-  inset: 0 auto 0 0;
+  inset: 12px auto 12px 12px;
   z-index: 50;
   display: flex;
   flex-direction: column;
-  width: 256px;
+  width: 248px;
   padding: var(--space-4) var(--space-3);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 20px;
   background: var(--side-bg);
+  box-shadow: var(--shadow-md);
   color: var(--side-text);
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 0.15) transparent;
   /* Phones: off-canvas drawer. */
-  transform: translateX(-100%);
+  transform: translateX(calc(-100% - 24px));
   transition: transform 320ms var(--ease-out);
 }
 .sidebar[data-open] {
@@ -35,7 +34,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-2) var(--space-3) var(--space-6);
+  padding: var(--space-1) var(--space-3) var(--space-6);
 }
 .brand {
   display: inline-flex;
@@ -50,12 +49,10 @@
 }
 .brandTag {
   padding: 2px 8px;
-  border: 1px solid rgb(255 255 255 / 0.16);
   border-radius: 999px;
-  color: var(--side-muted);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  background: rgb(255 255 255 / 0.12);
+  color: #f0dfc9;
+  font-size: 12px;
 }
 .closeMenu {
   display: grid;
@@ -76,10 +73,18 @@
     display: none;
   }
 }
+/* The menu scrolls on a short screen; the logo and the signed-in person stay in view. */
 .nav {
   display: grid;
+  align-content: start;
   gap: var(--space-4);
   flex: 1;
+  min-height: 0;
+  margin-inline: calc(-1 * var(--space-3));
+  padding: 0 var(--space-3) var(--space-3);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.2) transparent;
 }
 .group ul {
   display: grid;
@@ -89,20 +94,18 @@
   list-style: none;
 }
 .groupLabel {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 4px;
   padding: 0 var(--space-3);
   color: var(--side-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 .navLink {
   position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  height: 38px;
+  height: 34px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-sm);
   color: var(--side-text);
@@ -139,22 +142,11 @@
   border-radius: var(--radius-sm);
   background: var(--side-active);
 }
-.activeBg::before {
-  content: '';
-  position: absolute;
-  top: 9px;
-  bottom: 9px;
-  left: 0;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--color-accent);
-}
 .sideFoot {
   display: grid;
-  gap: var(--space-2);
-  margin-top: var(--space-6);
-  padding-top: var(--space-4);
-  border-top: 1px solid rgb(255 255 255 / 0.08);
+  gap: 2px;
+  padding-top: var(--space-3);
+  border-top: 1px solid rgb(255 255 255 / 0.12);
 }
 .storeLink {
   display: flex;
@@ -177,7 +169,6 @@
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius);
-  background: rgb(255 255 255 / 0.04);
 }
 .avatar {
   display: grid;
@@ -186,7 +177,7 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #c9a37c, #8a6642);
+  background: #a97442;
   color: #fff;
   font-size: 13px;
   font-weight: 600;
@@ -226,11 +217,14 @@
   background: var(--side-hover);
   color: #fff;
 }
+.sidebar :focus-visible {
+  outline-color: #fff;
+}
 .scrim {
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: rgb(20 16 13 / 0.45);
+  background: rgb(31 23 18 / 0.45);
 }
 @media (min-width: 1024px) {
   .scrim {
@@ -244,7 +238,7 @@
 }
 @media (min-width: 1024px) {
   .content {
-    margin-left: 256px;
+    margin-left: 260px;
   }
 }
 .topbar {
@@ -254,11 +248,10 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  height: 60px;
+  height: 56px;
   padding: 0 var(--space-4);
   border-bottom: 1px solid var(--color-border);
-  background: rgb(246 244 241 / 0.85);
-  backdrop-filter: saturate(1.4) blur(10px);
+  background: rgb(250 247 242 / 0.95);
 }
 @media (min-width: 1024px) {
   .topbar {
@@ -300,7 +293,7 @@
   margin-left: auto;
 }
 .main {
-  max-width: 1320px;
+  max-width: 1280px;
   margin-inline: auto;
   padding: var(--space-6) var(--space-4) var(--space-16);
 }
@@ -320,7 +313,12 @@
 .skelBlock {
   display: block;
   border-radius: var(--radius);
-  background: linear-gradient(90deg, #ece8e3 0%, #f5f2ee 50%, #ece8e3 100%);
+  background: linear-gradient(
+    90deg,
+    rgb(255 255 255 / 0.45) 0%,
+    rgb(255 255 255 / 0.85) 50%,
+    rgb(255 255 255 / 0.45) 100%
+  );
   background-size: 200% 100%;
   animation: skel 1.4s ease-in-out infinite;
 }

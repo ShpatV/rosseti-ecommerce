@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { adminApi, type ReviewStatus } from '@/lib/admin-api';
 import { formatDateTime } from '@/lib/admin-orders';
 import { adminKeys, invalidateAdmin, useAdminQuery } from '@/lib/admin-query';
+import { Pager } from './ListParts';
 import { Message } from './Message';
 import { TableSkeleton } from './TableSkeleton';
 import { notify } from './Toaster';
@@ -39,13 +40,14 @@ export function ReviewList() {
 
   return (
     <>
-      <div className={styles.toolbar} role="group" aria-label="Status">
+      <div className={styles.tabs} role="tablist" aria-label="Review status">
         {TABS.map(([value, label]) => (
           <button
             key={value}
             type="button"
-            className={value === status ? styles.primary : styles.secondary}
-            aria-pressed={value === status}
+            role="tab"
+            className={styles.tab}
+            aria-selected={value === status}
             onClick={() => {
               setStatus(value);
               setPage(1);
@@ -97,29 +99,7 @@ export function ReviewList() {
           </div>
         </article>
       ))}
-      {data && data.totalPages > 1 && (
-        <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.secondary}
-            disabled={page <= 1}
-            onClick={() => setPage(page - 1)}
-          >
-            Previous
-          </button>
-          <span className={styles.muted}>
-            Page {data.page} of {data.totalPages}
-          </span>
-          <button
-            type="button"
-            className={styles.secondary}
-            disabled={page >= data.totalPages}
-            onClick={() => setPage(page + 1)}
-          >
-            Next
-          </button>
-        </div>
-      )}
+      {data && <Pager page={data.page} totalPages={data.totalPages} onPage={setPage} />}
     </>
   );
 }

@@ -3,6 +3,7 @@ import { format } from '@/i18n/dictionaries';
 import { translator } from '@/i18n/server';
 import type { Rating, Review } from '@/lib/catalog';
 import { formatOrderDate } from '@/lib/account';
+import { oneDecimal } from '@/lib/money';
 import { ReviewForm } from './ReviewForm';
 import { Stars } from './Stars';
 import styles from './Reviews.module.css';
@@ -26,7 +27,7 @@ export function Reviews({
           <p className={styles.summary}>
             <Stars rating={rating.average} />
             {format(rating.count === 1 ? t.reviews.summaryOne : t.reviews.summaryOther, {
-              average: rating.average.toFixed(1),
+              average: oneDecimal(rating.average, locale),
               count: rating.count,
             })}
           </p>

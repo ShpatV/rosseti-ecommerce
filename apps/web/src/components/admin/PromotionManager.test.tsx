@@ -49,6 +49,7 @@ describe('PromotionManager', () => {
     vi.stubGlobal('fetch', fetch);
     render(<PromotionManager />);
 
+    await userEvent.click(await screen.findByRole('button', { name: 'New code' }));
     await userEvent.type(await screen.findByLabelText(/^code$/i), 'tenoff');
     await userEvent.selectOptions(screen.getByLabelText(/type/i), 'FIXED');
     await userEvent.type(screen.getByLabelText(/amount off/i), '10');

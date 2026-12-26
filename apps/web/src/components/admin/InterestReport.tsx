@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Clock, Eye, FolderTree, Package } from 'lucide-react';
 import { adminApi, type InterestData, type InterestRow } from '@/lib/admin-api';
 import { adminKeys, useAdminQuery } from '@/lib/admin-query';
 import { busiestTime, HOUR_COLUMNS, periodColumns, WEEKDAYS } from '@/lib/heat';
@@ -28,7 +29,12 @@ export function InterestReport() {
     <section aria-label="Most viewed">
       <div className={styles.salesHead}>
         <h2 className={styles.sectionTitle}>What shoppers look at</h2>
-        <div className={admin.tabs} role="tablist" aria-label="Period" style={{ margin: 0 }}>
+        <div
+          className={`${admin.tabs} ${admin.segmented}`}
+          role="tablist"
+          aria-label="Period"
+          style={{ margin: 0 }}
+        >
           {PRESETS.map((p) => (
             <button
               key={p.id}
@@ -57,14 +63,23 @@ export function InterestReport() {
         <div className={isFetching && isPlaceholderData ? admin.refreshing : undefined}>
           <div className={styles.tiles}>
             <StatTile
+              icon={Eye}
               label="Product views"
               value={String(data.totalViews)}
               current={data.totalViews}
               previous={data.previousViews}
             />
-            <StatTile label="Most viewed product" value={data.products[0]?.name ?? '–'} />
-            <StatTile label="Most viewed category" value={data.categories[0]?.name ?? '–'} />
-            <StatTile label="Busiest hour" value={busiestTime(data.hours) ?? '–'} />
+            <StatTile
+              icon={Package}
+              label="Most viewed product"
+              value={data.products[0]?.name ?? '–'}
+            />
+            <StatTile
+              icon={FolderTree}
+              label="Most viewed category"
+              value={data.categories[0]?.name ?? '–'}
+            />
+            <StatTile icon={Clock} label="Busiest hour" value={busiestTime(data.hours) ?? '–'} />
           </div>
 
           {data.totalViews === 0 ? (

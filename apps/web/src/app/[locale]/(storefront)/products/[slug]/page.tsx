@@ -6,7 +6,7 @@ import { ApiError } from '@/lib/api';
 import { getProduct, getRelated, getReviews } from '@/lib/catalog';
 import { getInfoPage } from '@/lib/pages';
 import { deliveryOptionsSafe } from '@/lib/delivery';
-import { formatPrice } from '@/lib/money';
+import { formatPrice, oneDecimal } from '@/lib/money';
 import { lastDay } from '@/lib/sale';
 import { getShopProfileSafe } from '@/lib/shop';
 import { ChosenColorProvider } from '@/components/product/ChosenColor';
@@ -119,7 +119,7 @@ export default async function ProductPage({ params }: { params: Params }) {
               <Stars rating={p.rating.average} />
               <span>
                 {format(p.rating.count === 1 ? t.reviews.summaryOne : t.reviews.summaryOther, {
-                  average: p.rating.average.toFixed(1),
+                  average: oneDecimal(p.rating.average, locale),
                   count: p.rating.count,
                 })}
               </span>

@@ -32,8 +32,8 @@ export function LookPicker({
   const taken = new Set([productId, ...items.map((i) => i.id)]);
   const found = search ? (data?.items.filter((p) => !taken.has(p.id)) ?? []) : [];
   return (
-    <fieldset className={styles.translation}>
-      <legend>Complete the look</legend>
+    <section className={styles.card}>
+      <h2>Complete the look</h2>
       <small className={styles.muted}>
         Up to {MAX} products that go with this one, such as a shirt and shoes for a suit. Shown on
         its page in this order.
@@ -93,6 +93,6 @@ export function LookPicker({
       {search && data && found.length === 0 && (
         <small className={styles.muted}>No other live product matches.</small>
       )}
-    </fieldset>
+    </section>
   );
 }

@@ -21,6 +21,12 @@ const team = [
   member(),
 ];
 
+/** Picks an action from Drita's row menu. */
+const act = async (item: string) => {
+  await userEvent.click(screen.getByRole('button', { name: 'Actions for Drita' }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: item }));
+};
+
 describe('TeamManager', () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -48,7 +54,8 @@ describe('TeamManager', () => {
     render(<TeamManager currentId="s1" />);
     await screen.findByRole('row', { name: /shop@rosseti-ks.com/ });
 
-    const form = screen.getByRole('form', { name: 'Add a team member' });
+    await userEvent.click(screen.getByRole('button', { name: 'Add person' }));
+    const form = await screen.findByRole('form', { name: 'Add a team member' });
     await userEvent.type(within(form).getByLabelText('Name'), 'Arben');
     await userEvent.type(within(form).getByLabelText('Email'), 'arben@rosseti-ks.com');
     await userEvent.type(within(form).getByLabelText('Temporary password'), 'short');
@@ -83,7 +90,7 @@ describe('TeamManager', () => {
       within(row).getByRole('combobox', { name: 'Role for Drita' }),
       'ADMIN',
     );
-    await userEvent.click(within(row).getByRole('button', { name: 'Switch off Drita' }));
+    await act('Switch off');
     expect(await within(row).findByText('Switched off')).toBeInTheDocument();
     const patches = fetchMock.mock.calls.filter(([, i]) => i?.method === 'PATCH');
     expect(patches.map(([, i]) => JSON.parse(String(i!.body)))).toEqual([
@@ -91,8 +98,11 @@ describe('TeamManager', () => {
       { active: false },
     ]);
 
-    await userEvent.click(within(row).getByRole('button', { name: 'New password for Drita' }));
-    await userEvent.type(screen.getByLabelText('New password for Drita'), 'a fresh long password');
+    await act('Set a new password');
+    await userEvent.type(
+      await screen.findByLabelText('New password for Drita'),
+      'a fresh long password',
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Set password' }));
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Password changed. Drita was signed out everywhere.',
@@ -109,8 +119,8 @@ describe('TeamManager', () => {
       ),
     );
     render(<TeamManager currentId="s1" />);
-    const row = await screen.findByRole('row', { name: /shop@rosseti-ks.com/ });
-    await userEvent.click(within(row).getByRole('button', { name: 'Switch off Drita' }));
+    await screen.findByRole('row', { name: /shop@rosseti-ks.com/ });
+    await act('Switch off');
     expect(await screen.findByRole('alert')).toHaveTextContent('Keep at least one active admin.');
   });
 });

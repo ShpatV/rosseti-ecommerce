@@ -8,6 +8,8 @@ import { ApiError } from '@/lib/api';
 import { adminApi, type AdminOrder, type OrderStatus } from '@/lib/admin-api';
 import { ACTION_LABELS, formatDateTime, STATUS_LABELS, telHref } from '@/lib/admin-orders';
 import { formatPrice } from '@/lib/money';
+import { FileText } from 'lucide-react';
+import { AdminHeader } from './AdminHeader';
 import { useStaff } from './AdminShell';
 import { PaymentPanel } from './PaymentPanel';
 import { ConfirmButton } from './ConfirmButton';
@@ -54,19 +56,23 @@ export function OrderDetail({ id }: { id: string }) {
 
   return (
     <div className={styles.appear}>
-      <p>
-        <Link href="/admin/orders">← All orders</Link>
-      </p>
-      <div className={styles.toolbar} style={{ alignItems: 'center' }}>
-        <h1 style={{ margin: 0, fontSize: 'var(--text-xl)' }}>Order {order.orderNumber}</h1>
-        <span className={`${styles.badge} ${styles[`badge${order.status}`] ?? ''}`}>
-          {STATUS_LABELS[order.status]}
-        </span>
-        <span className={styles.muted}>{formatDateTime(order.createdAt)}</span>
-        <Link href={`/admin/orders/${order.id}/invoice`} className={styles.secondary}>
-          Invoice
-        </Link>
-      </div>
+      <AdminHeader
+        back={{ href: '/admin/orders', label: 'All orders' }}
+        title={`Order ${order.orderNumber}`}
+        badge={
+          <span className={`${styles.badge} ${styles[`badge${order.status}`] ?? ''}`}>
+            {STATUS_LABELS[order.status]}
+          </span>
+        }
+        actions={
+          <Link href={`/admin/orders/${order.id}/invoice`} className={styles.secondary}>
+            <FileText size={16} aria-hidden />
+            Invoice
+          </Link>
+        }
+      >
+        {formatDateTime(order.createdAt)}
+      </AdminHeader>
 
       {order.nextStatuses.length > 0 && (
         <section className={styles.card} aria-label="Next step">
@@ -93,6 +99,8 @@ export function OrderDetail({ id }: { id: string }) {
             ))}
             {canCancel && (
               <ConfirmButton
+                title={`Cancel order ${order.orderNumber}?`}
+                text="The items go back into stock. This cannot be undone."
                 confirm="Yes, cancel and restock"
                 keep="Keep order"
                 disabled={busy}
@@ -152,34 +160,43 @@ export function OrderDetail({ id }: { id: string }) {
       <section className={styles.card}>
         <h2>Items</h2>
         <div className={styles.tableWrap}>
-          <table className={styles.table}>
+          <table className={`${styles.table} ${styles.stackTable}`}>
             <thead>
               <tr>
                 <th>Product</th>
-                <th>SKU</th>
                 <th>Size / colour</th>
-                <th>Qty</th>
-                <th>Price</th>
-                <th>Line total</th>
+                <th className={styles.num}>Qty</th>
+                <th className={styles.num}>Price</th>
+                <th className={styles.num}>Line total</th>
               </tr>
             </thead>
             <tbody>
               {order.items.map((i) => (
                 <tr key={i.id}>
-                  <td>{i.productName}</td>
-                  <td>{i.sku}</td>
-                  <td>
+                  <td data-label="Product">
+                    <div className={styles.rowText}>
+                      <strong>{i.productName}</strong>
+                      <span className={styles.sub}>{i.sku}</span>
+                    </div>
+                  </td>
+                  <td data-label="Size / colour">
                     {i.size} · {i.color}
                   </td>
-                  <td>{i.quantity}</td>
-                  <td>{formatPrice(i.unitPriceCents)}</td>
-                  <td>{formatPrice(i.unitPriceCents * i.quantity)}</td>
+                  <td data-label="Qty" className={styles.num}>
+                    {i.quantity}
+                  </td>
+                  <td data-label="Price" className={styles.num}>
+                    {formatPrice(i.unitPriceCents)}
+                  </td>
+                  <td data-label="Line total" className={styles.num}>
+                    {formatPrice(i.unitPriceCents * i.quantity)}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <dl className={styles.dl} style={{ justifySelf: 'end' }}>
+        <dl className={`${styles.dl} ${styles.totals}`}>
           <dt>Subtotal</dt>
           <dd>{formatPrice(order.subtotalCents)}</dd>
           {order.discountCents > 0 && (

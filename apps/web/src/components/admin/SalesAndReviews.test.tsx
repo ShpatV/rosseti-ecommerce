@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { adminQueryClient } from '@/lib/admin-query';
 import { CategorySale } from './CategorySale';
+import { Toaster } from './Toaster';
 import { ReviewList } from './ReviewList';
 
 const reply = (body: unknown, status = 200) =>
@@ -13,6 +14,15 @@ afterEach(() => {
 });
 
 describe('CategorySale', () => {
+  const openSale = async () => {
+    render(
+      <>
+        <CategorySale />
+        <Toaster />
+      </>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Sale on many products' }));
+  };
   const stub = (status = 200) => {
     const fetch = vi.fn((url: string, init?: RequestInit) =>
       init?.method
@@ -27,11 +37,11 @@ describe('CategorySale', () => {
 
   it('puts a category on sale', async () => {
     const call = stub();
-    render(<CategorySale />);
+    await openSale();
     await screen.findByRole('option', { name: 'Suits' });
     await userEvent.selectOptions(screen.getByLabelText('Products'), 'c1');
     await userEvent.click(screen.getByRole('button', { name: 'Start sale' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('−20% set on 4 products in Suits.');
+    expect(await screen.findByText('−20% set on 4 products in Suits.')).toBeInTheDocument();
     expect(JSON.parse(String(call('POST')![1]!.body))).toEqual({
       percent: 20,
       categoryId: 'c1',
@@ -42,17 +52,17 @@ describe('CategorySale', () => {
 
   it('ends a sale only after a second click', async () => {
     const call = stub();
-    render(<CategorySale />);
+    await openSale();
     await userEvent.click(screen.getByRole('button', { name: 'End sale' }));
     expect(call('DELETE')).toBeUndefined();
     await userEvent.click(screen.getByRole('button', { name: 'Yes, back to regular prices' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Sale ended on 4 products');
+    expect(await screen.findByText(/^Sale ended on 4 products/)).toBeInTheDocument();
     expect(call('DELETE')).toBeDefined();
   });
 
   it('explains that only admins can', async () => {
     stub(403);
-    render(<CategorySale />);
+    await openSale();
     await userEvent.click(screen.getByRole('button', { name: 'Start sale' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Only admins');
   });
@@ -88,7 +98,7 @@ describe('ReviewList', () => {
     expect(await screen.findByText('Fits perfectly.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Show in the shop' }));
     expect(await screen.findByText('No reviews are waiting.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Shown (1)' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Shown (1)' })).toBeInTheDocument();
     const patch = fetch.mock.calls.find(([, i]) => i?.method === 'PATCH')!;
     expect(JSON.parse(String(patch[1]!.body))).toEqual({ status: 'APPROVED' });
   });
