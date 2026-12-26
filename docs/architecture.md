@@ -70,6 +70,10 @@ Proven by tests that race 50 shoppers for 10 units.
   and saves totals every 5 s (`ProductViewHourly`, `ProductCoView`), so a drop never queues on one row.
   No shopper or visit id is sent or stored. Admin > Most viewed draws the heatmaps.
 
+## Chat assistant
+
+Answers shoppers from staff-written answers and the live catalog; see [assistant.md](assistant.md).
+
 ## Environments
 
 | Env        | Where config lives                                   | Notes                                      |

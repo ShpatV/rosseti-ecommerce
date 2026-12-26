@@ -3,7 +3,7 @@ import type { AuditRepository } from '../audit/audit.repository.js';
 import type { Actor } from '../admin/admin-catalog.service.js';
 import { BadRequestError } from '../../lib/errors.js';
 import type { DeliveryPolicy, PaymentMethod } from '../orders/orders.schemas.js';
-import type { SettingsRepository } from './settings.repository.js';
+import type { SettingsRepository, SettingsSection } from './settings.repository.js';
 import {
   alertSettingsSchema,
   DEFAULT_ALERT_SETTINGS,
@@ -14,6 +14,11 @@ import {
   type StoreSettings,
   type UpdateSettingsInput,
 } from './settings.schemas.js';
+import {
+  assistantSettingsSchema,
+  DEFAULT_ASSISTANT_SETTINGS,
+  type AssistantSettings,
+} from '../assistant/assistant.schemas.js';
 import { DEFAULT_INVOICE_SETTINGS, type InvoiceSettings } from '../invoices/invoice-template.js';
 import { invoiceSettingsSchema, type InvoiceSettingsInput } from '../invoices/invoice.schemas.js';
 import {
@@ -104,6 +109,29 @@ export class SettingsService {
     return parsed.success ? parsed.data : null;
   }
 
+  /** Shown to shoppers. Until the admin fills in the details, the shop's known public ones. */
+  async publicShop(): Promise<ShopProfileInput> {
+    return (
+      (await this.shop()) ?? {
+        name: 'Rosseti',
+        address: 'Albi Mall, Kati III',
+        city: 'Prishtinë',
+        instagram: 'https://www.instagram.com/rosseti.ks/',
+      }
+    );
+  }
+
+  /** The chat assistant is off until an admin switches it on. */
+  async assistant(): Promise<AssistantSettings> {
+    const raw = await this.repo.findSection(this.prisma, 'assistant');
+    const parsed = assistantSettingsSchema.safeParse(raw);
+    return parsed.success ? parsed.data : DEFAULT_ASSISTANT_SETTINGS;
+  }
+
+  saveAssistant(actor: Actor, input: AssistantSettings) {
+    return this.saveSection(actor, 'assistant', input, 'settings.assistant');
+  }
+
   async emailLook(): Promise<EmailLookSettings> {
     const raw = await this.repo.findSection(this.prisma, 'emailLook');
     const parsed = emailLookSchema.safeParse(raw);
@@ -140,7 +168,7 @@ export class SettingsService {
 
   private saveSection<T extends object>(
     actor: Actor,
-    field: 'shopProfile' | 'emailLook' | 'invoiceSettings' | 'alertSettings',
+    field: SettingsSection,
     value: T,
     action: string,
   ): Promise<T> {

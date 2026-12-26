@@ -11,7 +11,8 @@ export function onAdminMutation(listener: MutationListener) {
   return () => mutationListeners.delete(listener);
 }
 
-async function api<T>(path: string, init?: RequestInit): Promise<T> {
+/** Every admin call; a save tells the cache what changed. */
+export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const result = await baseApi<T>(path, init);
   const method = init?.method?.toUpperCase();
   if (method && method !== 'GET') for (const l of mutationListeners) l(path);
@@ -474,7 +475,7 @@ export interface StoreSettings {
   updatedAt: string | null;
 }
 
-const json = (method: string, body: unknown): RequestInit => ({
+export const json = (method: string, body: unknown): RequestInit => ({
   method,
   body: JSON.stringify(body),
 });

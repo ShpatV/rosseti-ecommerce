@@ -435,6 +435,8 @@ model StoreSettings {
   invoiceSettings       Json?
   /// Shop alert emails: recipient, new-order alert, daily stock digest (alertSettingsSchema).
   alertSettings         Json?
+  /// Chat assistant switch (assistantSettingsSchema).
+  assistant             Json?
   updatedAt             DateTime @updatedAt
 }
 
@@ -627,4 +629,41 @@ model CustomRequestFile {
   createdAt    DateTime      @default(now())
 
   @@index([requestId])
+}
+
+/// A saved answer of the chat assistant. Answers may hold {deliveryFee}-style live values.
+model AssistantAnswer {
+  id         String   @id @default(uuid()) @db.Uuid
+  questionEn String   @db.VarChar(200)
+  questionSq String   @db.VarChar(200)
+  /// Other ways shoppers ask the same thing; the language decides the answer's language.
+  wordingsEn String[]
+  wordingsSq String[]
+  answerEn   String
+  answerSq   String
+  /// Internal path of a "read more" link, e.g. /pages/returns.
+  linkHref   String?  @db.VarChar(200)
+  /// Offered as a tappable question when the chat opens.
+  suggested  Boolean  @default(false)
+  published  Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  version    Int      @default(1)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([sortOrder, createdAt])
+}
+
+/// Questions the assistant could not answer, grouped by their folded words. No shopper data.
+model AssistantMiss {
+  id       String   @id @default(uuid()) @db.Uuid
+  key      String   @unique @db.VarChar(300)
+  question String   @db.VarChar(300)
+  locale   String   @db.VarChar(5)
+  count    Int      @default(1)
+  firstAt  DateTime @default(now())
+  lastAt   DateTime @default(now())
+
+  @@index([count(sort: Desc), lastAt(sort: Desc)])
+  @@index([lastAt])
 }

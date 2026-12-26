@@ -6,6 +6,8 @@ import type { SearchTerm } from './search.js';
 
 const NEWEST: Prisma.ProductOrderByWithRelationInput[] = [{ createdAt: 'desc' }, { id: 'desc' }];
 
+const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+
 /** The least similar a word may be to count as a typo of another (0 to 1, pg_trgm). */
 const TYPO_SIMILARITY = 0.45;
 
@@ -54,6 +56,16 @@ export class CatalogRepository {
           : exact[i]!,
       ),
     );
+  }
+
+  /** Live products with this text in their name, in either language. */
+  async idsByName(text: string): Promise<string[]> {
+    const contains = { contains: escapeLike(text), mode: 'insensitive' } as const;
+    const rows = await this.prisma.product.findMany({
+      where: { status: 'ACTIVE', OR: [{ name: contains }, { nameSq: contains }] },
+      select: { id: true },
+    });
+    return rows.map((r) => r.id);
   }
 
   private async matching(conditions: Prisma.Sql[]) {

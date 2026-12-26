@@ -15,6 +15,7 @@ import {
   FolderTree,
   LayoutDashboard,
   LayoutTemplate,
+  MessageCircle,
   LogOut,
   Menu,
   Package,
@@ -56,6 +57,7 @@ const ICONS: Record<string, LucideIcon> = {
   '/admin/loyalty': Award,
   '/admin/home': LayoutTemplate,
   '/admin/pages': FileText,
+  '/admin/chatbot': MessageCircle,
   '/admin/settings': Settings,
 };
 

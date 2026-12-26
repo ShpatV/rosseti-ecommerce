@@ -84,12 +84,18 @@ export class CatalogService {
     private readonly reviews?: RatingSource,
   ) {}
 
-  async listProducts(q: ListProductsQuery) {
+  /**
+   * `nameOnly` is for the chat, which has already worked out the garment and must not be
+   * offered another one: the words have to be in the product's name, as they are.
+   */
+  async listProducts(q: ListProductsQuery, { nameOnly = false } = {}) {
     let categoryIds: string[] | undefined;
     if (q.category) categoryIds = (await this.repo.categoryScope(q.category)) ?? [];
 
     const now = new Date();
-    const searchIds = q.q ? await this.repo.searchIds(searchTerms(q.q)) : undefined;
+    const searchIds = q.q
+      ? await (nameOnly ? this.repo.idsByName(q.q) : this.repo.searchIds(searchTerms(q.q)))
+      : undefined;
     const where = this.repo.where(q, categoryIds, { searchIds, now });
     const scope = this.repo.where(q, categoryIds, { searchIds, now, withVariantAndPrice: false });
 
