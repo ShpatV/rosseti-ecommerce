@@ -47,7 +47,11 @@ const envSchema = z
     /** Chat questions one IP may ask per minute. */
     ASSISTANT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
     /** Google Gemini, for chat questions our own answers miss. Unset: the chat works without it. */
-    GEMINI_API_KEY: z.string().min(1).optional(),
+    GEMINI_API_KEY: z
+      .string()
+      .trim()
+      .transform((key) => key || undefined)
+      .optional(),
     GEMINI_MODEL: z
       .string()
       .regex(/^[a-z0-9.-]+$/)

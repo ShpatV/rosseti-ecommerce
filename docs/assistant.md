@@ -50,6 +50,9 @@ POST /v1/assistant/ask
   when a later day's first question comes in. People behind one IP (a mobile network, an office) share the visitor limit.
 - Emails and long numbers are removed before a question is sent, and the request asks Google not to log it. Shoppers
   read in the chat that Gemini may see their question.
+- With `docker compose`, put `GEMINI_API_KEY=...` in a `.env` file next to `docker-compose.yml` (git ignores it) and run
+  `docker compose up -d`, which recreates the API; `docker compose restart` keeps the old value. `pnpm dev` reads
+  `apps/api/.env` instead.
 - **Use a project with billing on.** On Google's free tier, questions may be used to improve Google's products.
 - `gemini-3.5-flash-lite` cost $0.30 per million tokens in and $2.50 out in late 2026. At an estimated 1,000 tokens in
   and 100 out per question, 500 questions come to roughly $0.30 a month. Check Google's price page before raising limits.
