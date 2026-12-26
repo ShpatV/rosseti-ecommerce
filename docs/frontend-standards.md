@@ -53,10 +53,12 @@ How we hit them:
 ## E-commerce UX patterns
 
 - **Mobile first** (most traffic comes from Instagram): 2-column grid on phones, 44 px minimum tap targets,
-  and filters behind a "Filter & sort" button on mobile but in a sidebar on desktop.
+  and filters behind a sticky "Filters" button (sort beside it) on mobile but in a sidebar on desktop.
 - **URL-driven filters**: every filter and sort lives in the query string, so views are shareable,
   back-button safe and cacheable.
-- **Faceted filtering** with counts. Selecting a filter resets to page 1.
+- **Faceted filtering** with counts. Each group's counts follow the other groups' filters, and options
+  that would show nothing are switched off. Chosen filters show above the products, each removable.
+  Selecting a filter resets to page 1.
 - **Variant picker**: color then size. Sold-out sizes stay visible but crossed out and disabled.
   Show a "only a few left" hint and never the exact stock.
 - **Clear availability**: "Sold out" badges on cards, and an add-to-bag button that says what's missing ("Select a size").
