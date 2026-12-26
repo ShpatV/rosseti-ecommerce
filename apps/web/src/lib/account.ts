@@ -38,6 +38,7 @@ export interface CustomerOrder {
   items: {
     id: string;
     productName: string;
+    productNameSq?: string | null;
     size: string;
     color: string;
     quantity: number;
@@ -65,6 +66,7 @@ export interface TrackedOrder {
   updatedAt: string;
   items: {
     productName: string;
+    productNameSq?: string | null;
     size: string;
     color: string;
     quantity: number;

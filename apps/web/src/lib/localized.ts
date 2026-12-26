@@ -19,6 +19,10 @@ const pickOptional = (en: string | null, sq: string | null | undefined, locale: 
   return locale === 'sq' && s ? s : en;
 };
 
+/** Product name for the page, for bag lines and order items that carry both. */
+export const localName = (name: string, nameSq: string | null | undefined, locale: Locale) =>
+  pick(name, nameSq, locale);
+
 export function localizeCategory<T extends Named>(c: T | null, locale: Locale): T | null {
   return c ? { ...c, name: pick(c.name, c.nameSq, locale) } : null;
 }

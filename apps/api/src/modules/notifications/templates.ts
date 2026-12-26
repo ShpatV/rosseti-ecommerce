@@ -4,6 +4,8 @@
  * shopper input HTML-escaped. Customer emails follow the checkout language;
  * the shop alert is English like the admin.
  */
+import { localName } from '../../lib/localized.js';
+
 export type Locale = 'en' | 'sq';
 export type EmailKind =
   'ORDER_CONFIRMATION' | 'SHOP_NEW_ORDER' | 'ORDER_SHIPPED' | 'ORDER_DELIVERED' | 'ORDER_CANCELLED';
@@ -85,6 +87,7 @@ export interface EmailOrder {
   hasAccount?: boolean;
   items: {
     productName: string;
+    productNameSq?: string | null;
     size: string;
     color: string;
     quantity: number;
@@ -236,9 +239,10 @@ const COPY = {
 const fill = (t: string, v: Record<string, string>) =>
   t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 
-function lines(o: EmailOrder, c: (typeof COPY)[Locale]) {
+function lines(o: EmailOrder, lang: Locale) {
+  const c = COPY[lang];
   const rows = o.items.map((i) => ({
-    label: i.productName,
+    label: localName(lang, i.productName, i.productNameSq),
     detail: `${i.size} · ${i.color} × ${i.quantity}`,
     amount: formatEuros(i.unitPriceCents * i.quantity),
   }));
@@ -324,8 +328,9 @@ ${header}
 </table></td></tr></table></body></html>`;
 }
 
-function orderTable(o: EmailOrder, c: (typeof COPY)[Locale]) {
-  const { rows, totals, total } = lines(o, c);
+function orderTable(o: EmailOrder, lang: Locale) {
+  const c = COPY[lang];
+  const { rows, totals, total } = lines(o, lang);
   const td = 'padding:10px 0;border-bottom:1px solid #eeeae3;font-size:14px';
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0">
 ${rows
@@ -346,8 +351,9 @@ ${totals
 <p style="margin:0;font-size:14px;color:#55514a">${escapeHtml(c.deliverTo)}: ${escapeHtml(`${o.shippingAddress}, ${o.shippingCity}`)}</p>`;
 }
 
-function orderText(o: EmailOrder, c: (typeof COPY)[Locale]) {
-  const { rows, totals, total } = lines(o, c);
+function orderText(o: EmailOrder, lang: Locale) {
+  const c = COPY[lang];
+  const { rows, totals, total } = lines(o, lang);
   return [
     ...rows.map((r) => `${r.label} (${r.detail})  ${r.amount}`),
     '',
@@ -379,7 +385,6 @@ export function renderOrderEmail(
   const base = shopUrl.replace(/\/$/, '');
   const accent = accentOf(opts);
   if (kind === 'SHOP_NEW_ORDER') {
-    const c = COPY.en;
     const subject = `New order ${o.orderNumber} · ${formatEuros(o.totalCents)}`;
     const link = `${base}/admin/orders/${o.id}`;
     const who = `${o.customerName} · ${o.customerPhone}`;
@@ -387,10 +392,10 @@ export function renderOrderEmail(
       'en',
       subject,
       `${heading(subject)}
-<p style="margin:0;font-size:14px">${escapeHtml(who)}</p>${orderTable(o, c)}${button(link, 'Open in admin', accent)}`,
+<p style="margin:0;font-size:14px">${escapeHtml(who)}</p>${orderTable(o, 'en')}${button(link, 'Open in admin', accent)}`,
       opts,
     );
-    return { subject, html, text: `${subject}\n${who}\n\n${orderText(o, c)}\n\n${link}` };
+    return { subject, html, text: `${subject}\n${who}\n\n${orderText(o, 'en')}\n\n${link}` };
   }
 
   const c = COPY[o.locale];
@@ -413,7 +418,7 @@ export function renderOrderEmail(
     o.locale,
     subject,
     `${heading(subject)}
-${paragraph(lead)}${orderTable(o, c)}${button(link, cta, accent)}`,
+${paragraph(lead)}${orderTable(o, o.locale)}${button(link, cta, accent)}`,
     opts,
   );
   const text = [
@@ -421,7 +426,7 @@ ${paragraph(lead)}${orderTable(o, c)}${button(link, cta, accent)}`,
     '',
     lead,
     '',
-    orderText(o, c),
+    orderText(o, o.locale),
     '',
     `${cta}: ${link}`,
     '',

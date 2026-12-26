@@ -1,5 +1,6 @@
 import type { PrismaClient } from '../../db/client.js';
 import { BadRequestError } from '../../lib/errors.js';
+import { localName } from '../../lib/localized.js';
 import { JOBS, type JobPublisher } from '../../jobs/queue.js';
 import type { Actor } from '../admin/admin-catalog.service.js';
 import type { AuditRepository } from '../audit/audit.repository.js';
@@ -60,6 +61,7 @@ const sampleOrder = (locale: Locale): EmailOrder => ({
   items: [
     {
       productName: 'Navy Wool Suit',
+      productNameSq: 'Kostum leshi blu marine',
       size: '50',
       color: 'Navy',
       quantity: 1,
@@ -67,6 +69,7 @@ const sampleOrder = (locale: Locale): EmailOrder => ({
     },
     {
       productName: 'White Oxford Shirt',
+      productNameSq: 'Këmishë Oxford e bardhë',
       size: 'M',
       color: 'White',
       quantity: 1,
@@ -138,7 +141,7 @@ export class EmailTemplatesService implements EmailCustomizations {
     if (kind === 'BACK_IN_STOCK') {
       return renderBackInStockEmail(
         {
-          productName: 'Navy Wool Suit',
+          productName: localName(locale, 'Navy Wool Suit', 'Kostum leshi blu marine'),
           slug: 'navy-wool-suit',
           size: '50',
           color: locale === 'sq' ? 'Blu e errët' : 'Navy',

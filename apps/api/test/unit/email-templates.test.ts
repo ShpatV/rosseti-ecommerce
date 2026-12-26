@@ -56,6 +56,19 @@ describe('renderOrderEmail', () => {
     expect(m.text).toContain('Rr. Nëna Terezë 10, Prishtinë');
   });
 
+  it('names products in the language of the email, English when there is no Albanian name', () => {
+    const items = [
+      { ...order.items[0]!, productNameSq: 'Kostum leshi blu marine' },
+      { ...order.items[0]!, productName: 'Linen Scarf', productNameSq: ' ' },
+    ];
+    const sq = renderOrderEmail('ORDER_CONFIRMATION', { ...order, locale: 'sq', items }, SHOP);
+    expect(sq.html).toContain('Kostum leshi blu marine');
+    expect(sq.text).not.toContain('Navy Wool Suit');
+    expect(sq.text).toContain('Linen Scarf');
+    const alert = renderOrderEmail('SHOP_NEW_ORDER', { ...order, locale: 'sq', items }, SHOP);
+    expect(alert.html).toContain('Navy Wool Suit');
+  });
+
   it('never lets shopper input become HTML', () => {
     const m = renderOrderEmail('ORDER_CONFIRMATION', order, SHOP);
     expect(m.html).not.toContain('<script>');

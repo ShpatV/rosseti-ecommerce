@@ -35,6 +35,7 @@ const select = {
   items: {
     select: {
       productName: true,
+      productNameSq: true,
       sku: true,
       size: true,
       color: true,
@@ -193,6 +194,7 @@ function sampleInvoice(): InvoiceData {
     items: [
       {
         productName: 'Navy Wool Suit',
+        productNameSq: 'Kostum leshi blu marine',
         sku: 'SUIT-NAVY-50',
         size: '50',
         color: 'Navy',
@@ -201,6 +203,7 @@ function sampleInvoice(): InvoiceData {
       },
       {
         productName: 'White Oxford Shirt',
+        productNameSq: 'Këmishë Oxford e bardhë',
         sku: 'SHIRT-WHT-M',
         size: 'M',
         color: 'White',

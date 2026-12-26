@@ -16,7 +16,15 @@ const order = (status: string) => ({
   shippingCity: 'Prishtinë',
   createdAt: '2026-12-19T10:00:00.000Z',
   items: [
-    { id: 'i1', productName: 'Shirt', size: 'M', color: 'Blue', quantity: 1, unitPriceCents: 4900 },
+    {
+      id: 'i1',
+      productName: 'Shirt',
+      productNameSq: 'Këmishë',
+      size: 'M',
+      color: 'Blue',
+      quantity: 1,
+      unitPriceCents: 4900,
+    },
   ],
   history: [],
 });
@@ -42,6 +50,12 @@ describe('AccountOrderDetail', () => {
       'href',
       '/sq/account/orders/o1/invoice',
     );
+  });
+
+  it('names products in Albanian on the Albanian site', async () => {
+    renderWith('SHIPPED');
+    expect(await screen.findByText('Këmishë')).toBeInTheDocument();
+    expect(screen.queryByText('Shirt')).not.toBeInTheDocument();
   });
 
   it('has no invoice link before delivery', async () => {

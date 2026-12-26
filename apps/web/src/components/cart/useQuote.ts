@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useI18n } from '@/components/i18n/I18nProvider';
 import { applyQuote, quoteCart, type Quote } from '@/lib/checkout';
 import { useCart } from './CartProvider';
 
@@ -11,6 +12,7 @@ type Notices = ReturnType<typeof applyQuote>['notices'];
  * and writes the current names and prices back into the bag.
  */
 export function useQuote() {
+  const { locale } = useI18n();
   const { cart, ready, replace, promoCode } = useCart();
   const [quote, setQuote] = useState<Quote>();
   const [notices, setNotices] = useState<Notices>({ priceChanged: [], soldOut: [], removed: [] });
@@ -27,7 +29,7 @@ export function useQuote() {
     quoteCart(cart, promoCode)
       .then((q) => {
         if (cancelled) return;
-        const result = applyQuote(cart, q);
+        const result = applyQuote(cart, q, locale);
         setQuote(q);
         setFailed(false);
         setNotices((prev) => ({

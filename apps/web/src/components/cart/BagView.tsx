@@ -8,6 +8,7 @@ import { Collapse, Ease, Presence } from '@/components/ui/Presence';
 import { format } from '@/i18n/dictionaries';
 import { MAX_QTY_PER_ITEM } from '@/lib/cart';
 import { colorName } from '@/lib/color-names';
+import { localName } from '@/lib/localized';
 import { Price } from '@/components/product/Price';
 import { useCart } from './CartProvider';
 import { useQuote } from './useQuote';
@@ -57,10 +58,11 @@ export function BagView() {
         <ul className={styles.lines}>
           <Presence>
             {cart.lines.map((l) => {
+              const name = localName(l.name, l.nameSq, locale);
               const soldOut = notices.soldOut.includes(l.variantId);
               const productHref = l.slug ? href(`/products/${l.slug}`) : undefined;
               return (
-                <Ease key={l.variantId} as="li" aria-label={l.name} className={styles.line}>
+                <Ease key={l.variantId} as="li" aria-label={name} className={styles.line}>
                   <div className={styles.thumb}>
                     <Image
                       src={l.imageUrl ?? '/placeholder.svg'}
@@ -72,7 +74,7 @@ export function BagView() {
                   </div>
                   <div className={styles.info}>
                     <h2 className={styles.name}>
-                      {productHref ? <Link href={productHref}>{l.name}</Link> : l.name}
+                      {productHref ? <Link href={productHref}>{name}</Link> : name}
                     </h2>
                     <p className={styles.meta}>
                       {l.size} · {colorName(l.color, locale)}
@@ -107,7 +109,7 @@ export function BagView() {
                       <button
                         type="button"
                         className={styles.remove}
-                        aria-label={format(t.bag.remove, { name: l.name })}
+                        aria-label={format(t.bag.remove, { name })}
                         onClick={() => remove(l.variantId)}
                       >
                         <Icon name="close" size={18} />

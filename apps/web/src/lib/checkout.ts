@@ -1,5 +1,6 @@
 import type { Locale } from '@/i18n/config';
 import { api } from './api';
+import { localName } from './localized';
 import { cartReducer, emptyCart, type Cart } from './cart';
 
 /** sessionStorage key for the confirmation page (survives a refresh, not a new tab). */
@@ -11,6 +12,7 @@ export interface QuoteLine {
   variantId: string;
   slug: string;
   name: string;
+  nameSq?: string | null;
   size: string;
   color: string;
   imageUrl: string | null;
@@ -116,7 +118,7 @@ export function placeOrder(
  * Brings the browser bag in line with the server: current names and prices,
  * items no longer for sale removed. Returns what changed so the UI can say so.
  */
-export function applyQuote(cart: Cart, quote: Quote) {
+export function applyQuote(cart: Cart, quote: Quote, locale: Locale = 'en') {
   const byId = new Map(quote.lines.map((l) => [l.variantId, l]));
   const notices = {
     priceChanged: [] as string[],
@@ -127,7 +129,7 @@ export function applyQuote(cart: Cart, quote: Quote) {
   for (const line of cart.lines) {
     const q = byId.get(line.variantId);
     if (!q) {
-      notices.removed.push(line.name);
+      notices.removed.push(localName(line.name, line.nameSq, locale));
       continue;
     }
     if (q.unitPriceCents !== line.priceCents) notices.priceChanged.push(line.variantId);
@@ -138,6 +140,7 @@ export function applyQuote(cart: Cart, quote: Quote) {
       item: {
         variantId: line.variantId,
         name: q.name,
+        ...(q.nameSq ? { nameSq: q.nameSq } : {}),
         size: q.size,
         color: q.color,
         priceCents: q.unitPriceCents,

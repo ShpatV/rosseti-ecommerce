@@ -1,6 +1,7 @@
 import { en } from '@/i18n/dictionaries/en';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { I18nProvider } from '@/components/i18n/I18nProvider';
 import { CartProvider, CART_STORAGE_KEY } from './CartProvider';
 import { BagView } from './BagView';
 
@@ -61,6 +62,34 @@ describe('BagView', () => {
       'href',
       '/shop',
     );
+  });
+
+  it('shows the Albanian name on the Albanian site and the English one elsewhere', async () => {
+    seed(1);
+    const bag = {
+      lines: [line({ nameSq: 'Kostum blu' })],
+      unavailable: [],
+      subtotalCents: 24900,
+      deliveryCents: 0,
+      totalCents: 24900,
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify(bag)))),
+    );
+    const { unmount } = render(
+      <I18nProvider locale="sq">
+        <CartProvider>
+          <BagView />
+        </CartProvider>
+      </I18nProvider>,
+    );
+    expect(await screen.findByRole('heading', { name: 'Kostum blu' })).toBeInTheDocument();
+    expect(screen.queryByText('Navy Suit')).not.toBeInTheDocument();
+    unmount();
+
+    renderBag();
+    expect(await screen.findByRole('heading', { name: 'Navy Suit' })).toBeInTheDocument();
   });
 
   it('lists items with live totals including delivery', async () => {

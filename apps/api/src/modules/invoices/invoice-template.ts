@@ -3,6 +3,7 @@
  * CSS, so it prints the same from the admin, the account page or a saved file.
  * Every value from shoppers, staff or settings is escaped.
  */
+import { localName } from '../../lib/localized.js';
 import { formatEuros, type Locale } from '../notifications/templates.js';
 
 export const INVOICE_TEMPLATES = ['classic', 'modern', 'compact'] as const;
@@ -89,6 +90,7 @@ export interface InvoiceData {
   };
   items: {
     productName: string;
+    productNameSq?: string | null;
     sku: string;
     size: string;
     color: string;
@@ -270,7 +272,7 @@ export function renderInvoice(d: InvoiceData, s: InvoiceSettings, shop: InvoiceS
   const rows = d.items
     .map(
       (i) => `<tr>
-<td>${esc(i.productName)}${show.variant ? `<br><span class="muted">${esc(`${i.size} · ${i.color}`)}</span>` : ''}</td>
+<td>${esc(localName(lang, i.productName, i.productNameSq))}${show.variant ? `<br><span class="muted">${esc(`${i.size} · ${i.color}`)}</span>` : ''}</td>
 ${show.sku ? `<td class="muted">${esc(i.sku)}</td>` : ''}
 <td class="num">${i.quantity}</td>
 <td class="num">${formatEuros(i.unitPriceCents)}</td>

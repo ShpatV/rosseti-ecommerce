@@ -38,6 +38,7 @@ export interface QuoteLine {
   variantId: string;
   slug: string;
   name: string;
+  nameSq: string | null;
   size: string;
   color: string;
   imageUrl: string | null;
@@ -101,6 +102,7 @@ export class OrderService {
           select: {
             slug: true,
             name: true,
+            nameSq: true,
             ...SALE_SELECT,
             images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } },
           },
@@ -123,6 +125,7 @@ export class OrderService {
         variantId: v.id,
         slug: v.product.slug,
         name: v.product.name,
+        nameSq: v.product.nameSq,
         size: v.size,
         color: v.color,
         imageUrl: v.product.images[0]?.url ?? null,
@@ -214,7 +217,7 @@ export class OrderService {
             size: true,
             color: true,
             priceCents: true,
-            product: { select: { name: true, ...SALE_SELECT } },
+            product: { select: { name: true, nameSq: true, ...SALE_SELECT } },
           },
         });
         const byId = new Map(variants.map((v) => [v.id, v]));
@@ -227,6 +230,7 @@ export class OrderService {
             ...l,
             unitPriceCents: priceNow(v.product, v.priceCents).priceCents,
             productName: v.product.name,
+            productNameSq: v.product.nameSq,
             sku: v.sku,
             size: v.size,
             color: v.color,
