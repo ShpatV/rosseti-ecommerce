@@ -46,7 +46,7 @@ test.describe('catalog UI @mobile', () => {
     const query = '?min=20000&size=S&size=XL&color=Navy&inStock=true&sort=price-desc';
     for (const width of [900, 1280, 1700]) {
       await page.setViewportSize({ width, height: 900 });
-      for (const path of ['/shop', '/sq/shop']) {
+      for (const path of ['/shop/suits', '/sq/shop/suits']) {
         for (const qs of ['', '?min=20000', query]) {
           await page.goto(path + qs);
           // The panel streams in just after the products.
@@ -67,7 +67,9 @@ test.describe('catalog UI @mobile', () => {
 
   test('quick clicks on several filters add up', async ({ page, isMobile }) => {
     test.skip(isMobile, 'same code as on computers');
-    await page.goto('/shop');
+    // Tall enough that the dev server's corner badge covers no size.
+    await page.setViewportSize({ width: 1280, height: 1100 });
+    await page.goto('/shop/suits');
     await rejectOptionalCookies(page);
     await page.getByRole('checkbox', { name: /^M \(/ }).click({ force: true });
     await page.getByRole('checkbox', { name: /^XL \(/ }).click({ force: true });
@@ -83,5 +85,25 @@ test.describe('catalog UI @mobile', () => {
     await rejectOptionalCookies(page);
     await page.evaluate(() => window.scrollTo(0, 1500));
     await expect(page.getByRole('button', { name: 'Filters' })).toBeInViewport();
+  });
+
+  test('the sort menu opens in the shop style and works from the keyboard', async ({
+    page,
+    isMobile,
+  }) => {
+    await page.goto('/shop');
+    await rejectOptionalCookies(page);
+    const sort = page.getByRole('combobox', { name: 'Sort' });
+    const look = await sort.evaluate((el) => getComputedStyle(el).appearance);
+    // Phones keep their own picker.
+    expect(look).toBe(isMobile ? 'none' : 'base-select');
+    if (isMobile) return;
+    await sort.focus();
+    await page.keyboard.press('Space');
+    await expect(page.getByRole('option', { name: 'Price: low to high' })).toBeVisible();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/sort=price-asc/);
+    await expect(sort).toHaveValue('price-asc');
   });
 });

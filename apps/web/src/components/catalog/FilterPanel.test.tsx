@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { I18nProvider } from '@/components/i18n/I18nProvider';
 import { parseCatalogFilters } from '@/lib/filters';
 import { ActiveFilters } from './ActiveFilters';
+import { CategoryBar } from './CategoryBar';
 import { FilterPanel } from './FilterPanel';
 import { FilterProvider } from './FilterProvider';
 
@@ -40,7 +41,7 @@ describe('FilterPanel', () => {
   });
 
   it('shows each facet with its product count', () => {
-    render(<FilterPanel facets={facets} />);
+    render(<FilterPanel facets={facets} activeCategory="shirts" />);
 
     expect(screen.getByRole('checkbox', { name: /^M\s*\(5\)/ })).not.toBeChecked();
     expect(screen.getByRole('checkbox', { name: /^S\s*\(2\)/ })).toBeChecked();
@@ -165,6 +166,7 @@ describe('FilterPanel: price, size groups and the mobile drawer', () => {
   it('groups sizes like a size chart', () => {
     render(
       <FilterPanel
+        activeCategory="suits"
         facets={{
           ...facets,
           sizes: [
@@ -226,7 +228,7 @@ describe('FilterPanel: price, size groups and the mobile drawer', () => {
 
   it('names colours in Albanian and keeps the stored name in the URL', async () => {
     search = new URLSearchParams();
-    render(<FilterPanel facets={facets} />, 'sq');
+    render(<FilterPanel facets={facets} activeCategory="shirts" />, 'sq');
     await userEvent.click(screen.getByRole('checkbox', { name: 'E zezë (4)' }));
     expect(push).toHaveBeenCalledWith('/shop?color=Black', { scroll: false });
   });
@@ -261,5 +263,57 @@ describe('FilterPanel: price, size groups and the mobile drawer', () => {
     render(<ActiveFilters>2 products</ActiveFilters>);
     await userEvent.click(screen.getByRole('button', { name: 'Clear all' }));
     expect(push).toHaveBeenCalledWith('/shop?q=suit&sort=price-asc', { scroll: false });
+  });
+
+  describe('category first', () => {
+    const categories = [
+      { slug: 'suits', name: 'Suits', imageUrl: null, productCount: 6, children: [] },
+      {
+        slug: 'shirts',
+        name: 'Shirts',
+        imageUrl: null,
+        productCount: 3,
+        children: [{ slug: 'linen', name: 'Linen', imageUrl: null, children: [] }],
+      },
+    ];
+    const boxes = () => screen.queryAllByRole('checkbox', { name: /^(S|M|Black|White) \(/ });
+
+    it('asks for a category before offering sizes and colours', () => {
+      search = new URLSearchParams();
+      render(<FilterPanel facets={facets} categories={categories} />);
+      expect(boxes()).toHaveLength(0);
+      expect(screen.getByText('Choose a category to filter by size and colour.')).toBeVisible();
+      expect(screen.getByLabelText('Maximum price (€)')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Suits (6)' })).toBeInTheDocument();
+    });
+
+    it.each([
+      ['inside a category', '', 'suits'],
+      ['in search results', 'q=suit', undefined],
+    ])('offers them %s', (_, qs, activeCategory) => {
+      search = new URLSearchParams(qs);
+      render(
+        <FilterPanel facets={facets} categories={categories} activeCategory={activeCategory} />,
+      );
+      expect(boxes()).toHaveLength(4);
+      expect(screen.queryByText(/choose a category/i)).toBeNull();
+    });
+
+    it('keeps a group whose filter is already on, so it can be changed', () => {
+      search = new URLSearchParams('size=M');
+      render(<FilterPanel facets={facets} categories={categories} />);
+      expect(boxes().map((b) => b.getAttribute('value'))).toEqual(['S', 'M']);
+    });
+
+    it('phones: a category row, with sub-categories once inside one', () => {
+      search = new URLSearchParams('size=M&sort=price-asc');
+      render(<CategoryBar categories={categories} activeCategory="linen" />);
+      expect(screen.getByRole('link', { name: 'Suits' })).toHaveAttribute(
+        'href',
+        '/shop/suits?sort=price-asc',
+      );
+      expect(screen.getByRole('link', { name: 'Shirts' })).toHaveAttribute('data-current');
+      expect(screen.getByRole('link', { name: 'Linen' })).toHaveAttribute('aria-current', 'page');
+    });
   });
 });

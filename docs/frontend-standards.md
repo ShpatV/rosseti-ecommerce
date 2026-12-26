@@ -56,6 +56,8 @@ How we hit them:
   and filters behind a sticky "Filters" button (sort beside it) on mobile but in a sidebar on desktop.
 - **URL-driven filters**: every filter and sort lives in the query string, so views are shareable,
   back-button safe and cacheable.
+- **Category first**: "All products" offers categories, price and availability. Size and color filters
+  appear inside a category or a search.
 - **Faceted filtering** with counts. Each group's counts follow the other groups' filters, and options
   that would show nothing are switched off. Chosen filters show above the products, each removable.
   Selecting a filter resets to page 1.

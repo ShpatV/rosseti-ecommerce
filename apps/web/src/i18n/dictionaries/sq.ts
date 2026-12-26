@@ -106,6 +106,7 @@ export const sq: Dictionary = {
     priceAsc: 'Çmimi: nga më i ulëti',
     priceDesc: 'Çmimi: nga më i larti',
     clearAll: 'Pastro të gjitha',
+    pickCategory: 'Zgjidhni një kategori për të filtruar sipas masës dhe ngjyrës.',
     showAll: 'Shfaq të gjitha ({count})',
     showLess: 'Shfaq më pak',
     activeFilters: 'Filtrat aktivë',

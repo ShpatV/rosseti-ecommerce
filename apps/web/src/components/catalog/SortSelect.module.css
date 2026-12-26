@@ -34,3 +34,9 @@
     font-size: 16px; /* smaller makes iPhones zoom in */
   }
 }
+@media (min-width: 900px) {
+  /* As wide as the longest choice, so it doesn't change size with it. */
+  .sort select {
+    width: 13.5rem;
+  }
+}

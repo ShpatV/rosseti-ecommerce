@@ -104,6 +104,7 @@ export const en = {
     priceAsc: 'Price: low to high',
     priceDesc: 'Price: high to low',
     clearAll: 'Clear all',
+    pickCategory: 'Choose a category to filter by size and colour.',
     showAll: 'Show all ({count})',
     showLess: 'Show less',
     activeFilters: 'Active filters',
