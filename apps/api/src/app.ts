@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { AppConfig } from './config/env.js';
 import type { PrismaClient } from './db/client.js';
@@ -38,6 +39,9 @@ import { InventoryRepository } from './modules/inventory/inventory.repository.js
 import { catalogRoutes } from './modules/catalog/catalog.routes.js';
 import { CatalogService } from './modules/catalog/catalog.service.js';
 import { CatalogRepository } from './modules/catalog/catalog.repository.js';
+import { ReviewsRepository } from './modules/reviews/reviews.repository.js';
+import { adminReviewRoutes, reviewRoutes } from './modules/reviews/reviews.routes.js';
+import { ReviewsService } from './modules/reviews/reviews.service.js';
 import { AuthService } from './modules/auth/auth.service.js';
 import { StaffRepository } from './modules/auth/staff.repository.js';
 import { makeRequireStaff } from './modules/auth/guards.js';
@@ -58,21 +62,37 @@ import { adminCustomersRoutes } from './modules/admin/admin-customers.routes.js'
 import { PromotionsRepository } from './modules/promotions/promotions.repository.js';
 import { PromotionsService } from './modules/promotions/promotions.service.js';
 import { adminPromotionRoutes } from './modules/promotions/promotions.routes.js';
+import { InterestRepository } from './modules/interest/interest.repository.js';
+import { FLUSH_EVERY_MS, InterestService } from './modules/interest/interest.service.js';
 import { ReportsRepository } from './modules/reports/reports.repository.js';
 import { ReportsService } from './modules/reports/reports.service.js';
 import { adminReportRoutes } from './modules/reports/reports.routes.js';
 import { CustomersRepository } from './modules/customers/customers.repository.js';
 import { CustomersService } from './modules/customers/customers.service.js';
 import { customerRoutes } from './modules/customers/customers.routes.js';
+import { GoogleOidc, type GoogleIdentity } from './modules/customers/google.js';
+import { googleRoutes } from './modules/customers/google.routes.js';
 import { BannersRepository } from './modules/banners/banners.repository.js';
 import { BannersService } from './modules/banners/banners.service.js';
 import { adminBannerRoutes, publicBannerRoutes } from './modules/banners/banners.routes.js';
 import { HomeService } from './modules/home/home.service.js';
 import { HomeRepository } from './modules/home/home.repository.js';
 import { adminHomeRoutes, publicHomeRoutes } from './modules/home/home.routes.js';
+import { AssistantAdminService } from './modules/assistant/assistant-admin.service.js';
+import { GeminiReader } from './modules/assistant/gemini.js';
+import type { QuestionReader } from './modules/assistant/question-reader.js';
+import { AssistantRepository } from './modules/assistant/assistant.repository.js';
+import { adminAssistantRoutes, assistantRoutes } from './modules/assistant/assistant.routes.js';
+import { AssistantService } from './modules/assistant/assistant.service.js';
 import { PagesRepository } from './modules/pages/pages.repository.js';
 import { PagesService } from './modules/pages/pages.service.js';
 import { adminPageRoutes, publicPageRoutes } from './modules/pages/pages.routes.js';
+import { CustomMadeRepository } from './modules/custom-made/custom-made.repository.js';
+import {
+  adminCustomMadeRoutes,
+  publicCustomMadeRoutes,
+} from './modules/custom-made/custom-made.routes.js';
+import { CustomMadeService } from './modules/custom-made/custom-made.service.js';
 
 export interface RouteEntry {
   method: string;
@@ -90,6 +110,10 @@ export interface AppDeps {
   config: AppConfig;
   prisma: PrismaClient;
   jobs: JobPublisher;
+  /** Google sign-in client; defaults to Google itself when GOOGLE_CLIENT_ID is set. */
+  google?: GoogleIdentity;
+  /** Reads chat questions; default: Gemini when there is a key. */
+  questionReader?: QuestionReader;
 }
 
 /**
@@ -97,7 +121,13 @@ export interface AppDeps {
  * Layers: routes (presentation) -> services (business) -> repositories (data).
  * The app is stateless: any replica can serve any request.
  */
-export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<FastifyInstance> {
+export async function buildApp({
+  config,
+  prisma,
+  jobs,
+  google,
+  questionReader,
+}: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({
     logger: {
       level: config.LOG_LEVEL,
@@ -150,7 +180,8 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
     jobs,
     config.SHOP_URL,
   );
-  const catalog = new CatalogService(new CatalogRepository(prisma), settings);
+  const reviews = new ReviewsService(prisma, new ReviewsRepository(), new AuditRepository());
+  const catalog = new CatalogService(new CatalogRepository(prisma), settings, reviews);
   const auth = new AuthService(new StaffRepository(prisma));
   const requireStaff = makeRequireStaff(app, auth);
   const staffService = new StaffService(prisma, new AuditRepository());
@@ -178,10 +209,25 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
   const home = new HomeService(prisma, new HomeRepository(prisma), new AuditRepository());
   const pages = new PagesService(prisma, new PagesRepository(prisma), new AuditRepository());
   const customers = new CustomersService(prisma, new CustomersRepository(), jobs);
+  const customMadeRepo = new CustomMadeRepository(prisma);
+  const customMade = new CustomMadeService(prisma, customMadeRepo, new AuditRepository(), jobs);
+
+  const interest = new InterestService(prisma, new InterestRepository());
+  const saveViews = () =>
+    interest.flush().catch((err: unknown) => app.log.error({ err }, 'saving product views failed'));
+  const viewTimer = setInterval(saveViews, FLUSH_EVERY_MS).unref();
+  app.addHook('onClose', async () => {
+    clearInterval(viewTimer);
+    await saveViews();
+  });
 
   await app.register(healthRoutes(prisma));
-  await app.register(telemetryRoutes({ rateLimitMax: 60 }), { prefix: '/v1' });
+  await app.register(telemetryRoutes(interest, { rateLimitMax: 60 }), { prefix: '/v1' });
   await app.register(catalogRoutes(catalog), { prefix: '/v1' });
+  await app.register(reviewRoutes(reviews, { rateLimitMax: config.LOGIN_RATE_LIMIT_MAX }), {
+    prefix: '/v1',
+  });
+  await app.register(adminReviewRoutes(reviews, requireStaff), { prefix: '/v1/admin' });
   await app.register(stockAlertRoutes(stockAlerts, { rateLimitMax: config.LOGIN_RATE_LIMIT_MAX }), {
     prefix: '/v1',
   });
@@ -230,6 +276,7 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
         new LoyaltyRepository(),
         settings,
         new PaymentsRepository(),
+        customMadeRepo,
       ),
       requireStaff,
     ),
@@ -264,9 +311,43 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
   if (storage instanceof LocalMediaStorage) await app.register(localMediaRoutes(storage));
   await app.register(adminPromotionRoutes(promotions, requireStaff), { prefix: '/v1/admin' });
   await app.register(
-    adminReportRoutes(new ReportsService(prisma, new ReportsRepository(), settings), requireStaff),
+    adminReportRoutes(
+      new ReportsService(prisma, new ReportsRepository(), settings),
+      interest,
+      requireStaff,
+    ),
     { prefix: '/v1/admin' },
   );
+  const googleEnabled = Boolean(config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET);
+  app.get('/v1/auth/providers', async (_req, reply) => {
+    reply.header('cache-control', 'public, max-age=300');
+    return { google: googleEnabled };
+  });
+  if (googleEnabled) {
+    const apiPublicUrl = config.API_PUBLIC_URL.replace(/\/$/, '');
+    await app.register(
+      googleRoutes(customers, {
+        google:
+          google ??
+          new GoogleOidc(
+            config.GOOGLE_CLIENT_ID!,
+            config.GOOGLE_CLIENT_SECRET!,
+            `${apiPublicUrl}/v1/auth/google/callback`,
+          ),
+        clientId: config.GOOGLE_CLIENT_ID!,
+        apiPublicUrl,
+        shopUrl: config.SHOP_URL,
+        secureCookies: config.NODE_ENV === 'production' || config.NODE_ENV === 'staging',
+        cookieDomain: config.COOKIE_DOMAIN,
+        sessionDays: config.CUSTOMER_SESSION_DAYS,
+        rateLimitMax: config.LOGIN_RATE_LIMIT_MAX,
+        flowKey: createHash('sha256')
+          .update(`google-oauth-flow:${config.JWT_SECRET}`)
+          .digest('hex'),
+      }),
+      { prefix: '/v1' },
+    );
+  }
   await app.register(
     customerRoutes(customers, {
       loginRateLimitMax: config.LOGIN_RATE_LIMIT_MAX,
@@ -281,8 +362,45 @@ export async function buildApp({ config, prisma, jobs }: AppDeps): Promise<Fasti
   await app.register(adminBannerRoutes(banners, requireStaff), { prefix: '/v1/admin' });
   await app.register(publicHomeRoutes(home), { prefix: '/v1' });
   await app.register(adminHomeRoutes(home, requireStaff), { prefix: '/v1/admin' });
+  const assistantRepo = new AssistantRepository(prisma);
+  const reader =
+    questionReader ??
+    (config.GEMINI_API_KEY
+      ? new GeminiReader(config.GEMINI_API_KEY, config.GEMINI_MODEL)
+      : undefined);
+  const assistant = new AssistantService(
+    assistantRepo,
+    catalog,
+    settings,
+    reader && {
+      reader,
+      secret: config.JWT_SECRET,
+      onError: (err) => app.log.warn({ err }, 'Gemini could not read a chat question'),
+    },
+  );
+  await app.register(
+    assistantRoutes(assistant, { rateLimitMax: config.ASSISTANT_RATE_LIMIT_MAX }),
+    { prefix: '/v1' },
+  );
+  await app.register(
+    adminAssistantRoutes(
+      new AssistantAdminService(prisma, assistantRepo, new AuditRepository()),
+      assistant,
+      settings,
+      requireStaff,
+    ),
+    { prefix: '/v1/admin' },
+  );
   await app.register(publicPageRoutes(pages), { prefix: '/v1' });
   await app.register(adminPageRoutes(pages, requireStaff), { prefix: '/v1/admin' });
+  await app.register(
+    publicCustomMadeRoutes(customMade, {
+      submitMax: config.CHECKOUT_RATE_LIMIT_MAX,
+      linkMax: 60,
+    }),
+    { prefix: '/v1' },
+  );
+  await app.register(adminCustomMadeRoutes(customMade, requireStaff), { prefix: '/v1/admin' });
 
   return app;
 }

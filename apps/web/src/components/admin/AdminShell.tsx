@@ -10,14 +10,18 @@ import {
   ChartColumn,
   ChevronRight,
   ExternalLink,
+  Eye,
   FileText,
   FolderTree,
   LayoutDashboard,
   LayoutTemplate,
+  MessageCircle,
   LogOut,
   Menu,
   Package,
+  Scissors,
   Settings,
+  Star,
   ShoppingBag,
   TicketPercent,
   Users,
@@ -30,7 +34,9 @@ import { adminKeys, adminPrefetch, adminQueryClient, useAdminQuery } from '@/lib
 import { adminNav, adminNavGroups } from '@/lib/navigation';
 import { NavigationProgress } from '@/components/layout/NavigationProgress';
 import { Wordmark } from '@/components/brand/Wordmark';
+import { initials } from './Avatar';
 import { AlertBell } from './AlertBell';
+import { Toaster } from './Toaster';
 import styles from './AdminShell.module.css';
 
 const StaffContext = createContext<StaffProfile | null>(null);
@@ -39,28 +45,28 @@ export const useStaff = () => useContext(StaffContext);
 const ICONS: Record<string, LucideIcon> = {
   '/admin': LayoutDashboard,
   '/admin/analytics': ChartColumn,
+  '/admin/interest': Eye,
   '/admin/products': Package,
   '/admin/categories': FolderTree,
   '/admin/inventory': Boxes,
   '/admin/orders': ShoppingBag,
+  '/admin/custom': Scissors,
   '/admin/customers': Users,
+  '/admin/reviews': Star,
   '/admin/promotions': TicketPercent,
   '/admin/loyalty': Award,
   '/admin/home': LayoutTemplate,
   '/admin/pages': FileText,
+  '/admin/chatbot': MessageCircle,
   '/admin/settings': Settings,
 };
 
 const isCurrent = (href: string, pathname: string) =>
-  href === '/admin' ? pathname === '/admin' : pathname.startsWith(href);
+  href === '/admin' ? pathname === '/admin' : pathname === href || pathname.startsWith(`${href}/`);
 
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join('');
+/** Settings is one page with tabs: only the part under the tabs changes. */
+const pageKey = (pathname: string) =>
+  pathname.startsWith('/admin/settings') ? '/admin/settings' : pathname;
 
 /** Loads the signed-in staff member; an expired session goes back to login. */
 export function AdminShell({ children }: { children: React.ReactNode }) {
@@ -228,7 +234,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <StaffContext.Provider value={staff}>
                 {/* Each page eases in; keyed by path so navigation replays it. */}
                 <motion.div
-                  key={pathname}
+                  key={pageKey(pathname)}
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
@@ -249,6 +255,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             )}
           </main>
         </div>
+        <Toaster />
       </div>
     </MotionConfig>
   );

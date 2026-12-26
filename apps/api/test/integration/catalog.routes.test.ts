@@ -224,7 +224,31 @@ describe('catalog API', () => {
           { value: 'White', count: 1 },
         ],
         priceCents: { min: 1500, max: 2500 },
+        sale: null,
       });
+    });
+
+    it('counts each facet with the other filters applied, but not its own', async () => {
+      const counts = async (qs: string) => {
+        const { sizes, colors } = (await list(qs)).body.facets as Record<
+          'sizes' | 'colors',
+          { value: string; count: number }[]
+        >;
+        const flat = (f: typeof sizes) => f.map((x) => `${x.value}:${x.count}`).join(' ');
+        return [flat(sizes), flat(colors)];
+      };
+
+      expect(await counts('')).toEqual(['S:1 M:2 L:1', 'Beige:1 Black:2 White:1']);
+      // Price applies to both; options nothing matches stay listed with 0.
+      expect(await counts('?min=2000')).toEqual(['S:0 M:1 L:1', 'Beige:1 Black:1 White:0']);
+      // A chosen size narrows colours, while other sizes can still be added.
+      expect(await counts('?size=S')).toEqual(['S:1 M:2 L:1', 'Beige:0 Black:1 White:0']);
+      // Size and colour must meet on one variant, as in the product list.
+      expect(await counts('?color=White')).toEqual(['S:0 M:1 L:0', 'Beige:1 Black:2 White:1']);
+      expect(await counts('?inStock=true&max=2000&color=Black')).toEqual([
+        'S:1 M:0 L:0',
+        'Black:1 White:1',
+      ]);
     });
 
     it('is cacheable at the CDN', async () => {
@@ -288,11 +312,27 @@ describe('catalog API', () => {
           name: 'Tops',
           nameSq: null,
           imageUrl: 'https://cdn.example/tops.jpg',
+          // Live products only (not the draft), sub-categories included.
+          productCount: 2,
           children: [
-            { slug: 'tees', name: 'T-shirts', nameSq: 'Bluza', imageUrl: null, children: [] },
+            {
+              slug: 'tees',
+              name: 'T-shirts',
+              nameSq: 'Bluza',
+              imageUrl: null,
+              productCount: 2,
+              children: [],
+            },
           ],
         },
-        { slug: 'dresses', name: 'Dresses', nameSq: null, imageUrl: null, children: [] },
+        {
+          slug: 'dresses',
+          name: 'Dresses',
+          nameSq: null,
+          imageUrl: null,
+          productCount: 1,
+          children: [],
+        },
       ]);
     });
   });

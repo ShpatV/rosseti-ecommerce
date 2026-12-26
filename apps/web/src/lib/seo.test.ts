@@ -37,6 +37,13 @@ describe('buildSitemap', () => {
     expect(m.at(-1)!.changeFrequency).toBe('monthly');
   });
 
+  it('lists the custom-made section only while it is open', () => {
+    const urls = (custom: boolean) =>
+      buildSitemap(SITE, { products: [], categories: [], custom }).map((e) => e.url);
+    expect(urls(true)).toContain(`${SITE}/custom`);
+    expect(urls(false)).not.toContain(`${SITE}/custom`);
+  });
+
   it('encodes unusual slugs and tolerates a trailing slash on the site URL', () => {
     const m = buildSitemap(`${SITE}/`, { products: ['këmishë'], categories: [] });
     expect(m.at(-1)!.url).toBe(`${SITE}/products/k%C3%ABmish%C3%AB`);
@@ -69,6 +76,8 @@ describe('buildRobots', () => {
       '/sq/checkout',
       '/login',
       '/sq/login',
+      '/custom/request',
+      '/sq/custom/request',
     ]) {
       expect(rule.disallow).toContain(path);
     }

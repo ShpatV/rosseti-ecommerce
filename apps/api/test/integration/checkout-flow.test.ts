@@ -61,6 +61,7 @@ describe('bag quote and checkout totals', () => {
             imageUrl: null,
             quantity: 1,
             unitPriceCents: 2000,
+            wasUnitPriceCents: null,
             available: true,
             lowStock: true,
           },

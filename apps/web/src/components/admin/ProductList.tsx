@@ -2,19 +2,37 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { adminApi, type ProductStatus } from '@/lib/admin-api';
+import { adminApi, type AdminProduct, type ProductStatus } from '@/lib/admin-api';
 import { adminKeys, useAdminQuery, useDebounced } from '@/lib/admin-query';
 import { formatPrice } from '@/lib/money';
+import { SearchField, Thumb } from './ListParts';
 import { TableSkeleton } from './TableSkeleton';
+import { Message } from './Message';
 import styles from './admin.module.css';
+
+/** What stands beside a sale price: the regular price, or why it is not live now. */
+function saleNote(p: AdminProduct) {
+  const was = `was ${formatPrice(p.priceCents)}`;
+  if (p.saleEndsAt && new Date(p.saleEndsAt) <= new Date()) return `${was}, sale ended`;
+  if (p.saleStartsAt && new Date(p.saleStartsAt) > new Date()) return `${was}, sale not started`;
+  return was;
+}
+
+const STATUS: Record<ProductStatus, string> = {
+  ACTIVE: 'Active',
+  DRAFT: 'Draft',
+  ARCHIVED: 'Archived',
+};
 
 export function ProductList() {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState<ProductStatus | ''>('');
+  const [onSale, setOnSale] = useState(false);
   const search = useDebounced(q.trim());
   const params = new URLSearchParams();
   if (search) params.set('q', search);
   if (status) params.set('status', status);
+  if (onSale) params.set('sale', 'true');
   const { data, isError, isFetching, isPlaceholderData } = useAdminQuery(
     adminKeys.products(params.toString()),
     () => adminApi.listProducts(params),
@@ -23,59 +41,82 @@ export function ProductList() {
 
   return (
     <>
-      <div className={styles.toolbar}>
-        <label className={styles.field}>
-          <span>Search name, slug or SKU</span>
-          <input className={styles.input} value={q} onChange={(e) => setQ(e.target.value)} />
-        </label>
-        <label className={styles.field}>
-          <span>Status</span>
-          <select value={status} onChange={(e) => setStatus(e.target.value as ProductStatus | '')}>
-            <option value="">All</option>
+      <div className={styles.listBar}>
+        <SearchField label="Search name, slug or SKU" value={q} onChange={setQ} />
+        <label>
+          <span className={styles.visuallyHidden}>Status</span>
+          <select
+            className={styles.input}
+            value={status}
+            onChange={(e) => setStatus(e.target.value as ProductStatus | '')}
+          >
+            <option value="">All statuses</option>
             <option value="ACTIVE">Active</option>
             <option value="DRAFT">Draft</option>
             <option value="ARCHIVED">Archived</option>
           </select>
         </label>
-        <Link href="/admin/products/new" className={styles.primary}>
-          New product
-        </Link>
+        <label className={styles.checkbox}>
+          <input type="checkbox" checked={onSale} onChange={(e) => setOnSale(e.target.checked)} />
+          <span>With a sale price</span>
+        </label>
+        {data && <p className={styles.listCount}>{data.total} products</p>}
       </div>
-      {error && <p className={styles.error}>{error}</p>}
+      <Message>{error}</Message>
       {!data && !error && <TableSkeleton columns={5} />}
       {data && (
         <div
           className={`${styles.tableWrap} ${isFetching && isPlaceholderData ? styles.refreshing : ''}`}
         >
-          <p className={styles.tableCount}>{data.total} products</p>
           <table className={`${styles.table} ${styles.stackTable}`}>
             <thead>
               <tr>
-                <th>Name</th>
+                <th>Product</th>
                 <th>Status</th>
                 <th>Category</th>
-                <th>Price</th>
-                <th>Stock</th>
+                <th className={styles.num}>Price</th>
+                <th className={styles.num}>Stock</th>
               </tr>
             </thead>
             <tbody>
               {data.items.map((p) => (
                 <tr key={p.id}>
                   <td data-label="Name">
-                    <Link href={`/admin/products/${p.id}`}>{p.name}</Link>
+                    <div className={styles.rowMain}>
+                      <Thumb url={p.images[0]?.url} />
+                      <Link href={`/admin/products/${p.id}`} className={styles.rowLink}>
+                        {p.name}
+                      </Link>
+                    </div>
                   </td>
-                  <td data-label="Status">
+                  <td data-label="Status" className={styles.cornerCell}>
                     <span className={`${styles.badge} ${styles[`badge${p.status}`] ?? ''}`}>
-                      {p.status.toLowerCase()}
+                      {STATUS[p.status]}
                     </span>
                   </td>
                   <td data-label="Category">{p.category?.name ?? '—'}</td>
-                  <td data-label="Price">{formatPrice(p.priceCents)}</td>
-                  <td data-label="Stock">{p.totalStock}</td>
+                  <td data-label="Price" className={styles.num}>
+                    {p.salePriceCents === null ? (
+                      formatPrice(p.priceCents)
+                    ) : (
+                      <>
+                        {formatPrice(p.salePriceCents)}{' '}
+                        <small className={styles.muted}>{saleNote(p)}</small>
+                      </>
+                    )}
+                  </td>
+                  <td data-label="Stock" className={styles.num}>
+                    {p.totalStock > 0 ? (
+                      p.totalStock
+                    ) : (
+                      <span className={`${styles.badge} ${styles.badgeOut}`}>Sold out</span>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          {data.items.length === 0 && <p className={styles.muted}>No products found.</p>}
         </div>
       )}
     </>

@@ -9,6 +9,10 @@ import {
   type AdminHomeSection,
   type HomeSectionKey,
 } from '@/lib/admin-api';
+import { motion } from 'motion/react';
+import { ArrowDown, ArrowUp, ExternalLink } from 'lucide-react';
+import { EASE } from './Collapse';
+import { FormFooter } from './Message';
 import styles from './HomeBuilder.module.css';
 import admin from './admin.module.css';
 import { TableSkeleton } from './TableSkeleton';
@@ -25,8 +29,13 @@ const INFO: Record<
   },
   CATEGORY_RIBBON: {
     name: 'Category ribbon',
-    text: 'Thin moving strip with category names.',
+    text: 'Row of category links with product counts, on phones. Computers have them in the menu.',
     edit: { href: '/admin/categories', label: 'Edit categories' },
+  },
+  SERVICES: {
+    name: 'Delivery and service',
+    text: 'Delivery price, ways to pay, returns and the store address, taken from your settings.',
+    edit: { href: '/admin/settings', label: 'Edit delivery and shop details' },
   },
   NEW_IN: {
     name: 'New in',
@@ -38,6 +47,12 @@ const INFO: Record<
     text: 'Photo grid of up to 5 categories. Photos are set per category.',
     heading: 'Shop by category',
     edit: { href: '/admin/categories', label: 'Edit category photos' },
+  },
+  FEATURED: {
+    name: 'Featured category',
+    text: 'Dark band with 4 products from your first category.',
+    heading: 'Suits',
+    edit: { href: '/admin/categories', label: 'Change which category is first' },
   },
   PROMO: {
     name: 'Store and campaign block',
@@ -75,6 +90,7 @@ export function HomeBuilder() {
 
   const update = (i: number, patch: Partial<AdminHomeSection>) => {
     setNotice(undefined);
+    setError(undefined);
     setLayout({
       ...layout,
       sections: layout.sections.map((s, j) => (j === i ? { ...s, ...patch } : s)),
@@ -110,11 +126,12 @@ export function HomeBuilder() {
   }
 
   return (
-    <section className={admin.card} aria-labelledby="home-sections">
+    <section className={`${admin.card} ${admin.appear}`} aria-labelledby="home-sections">
       <div className={styles.head}>
         <h2 id="home-sections">Sections</h2>
         <a href="/" target="_blank" rel="noopener noreferrer" className={admin.secondary}>
-          View the shop ↗
+          <ExternalLink size={16} aria-hidden />
+          View the shop
         </a>
       </div>
       <p className={admin.muted}>
@@ -126,7 +143,9 @@ export function HomeBuilder() {
           const info = INFO[s.key];
           const nameId = `section-${s.key}`;
           return (
-            <li
+            <motion.li
+              layout="position"
+              transition={{ duration: 0.35, ease: EASE }}
               key={s.key}
               aria-labelledby={nameId}
               className={`${styles.item} ${s.enabled ? '' : styles.off}`}
@@ -143,6 +162,7 @@ export function HomeBuilder() {
                     <input
                       type="checkbox"
                       role="switch"
+                      className={admin.switch}
                       aria-label="Show on homepage"
                       checked={s.enabled}
                       onChange={(e) => update(i, { enabled: e.target.checked })}
@@ -176,7 +196,7 @@ export function HomeBuilder() {
                 )}
                 {info.edit && (
                   <Link href={info.edit.href} className={styles.edit}>
-                    {info.edit.label} →
+                    {info.edit.label}
                   </Link>
                 )}
               </div>
@@ -187,7 +207,7 @@ export function HomeBuilder() {
                   disabled={i === 0}
                   onClick={() => move(i, -1)}
                 >
-                  ↑
+                  <ArrowUp size={16} aria-hidden />
                 </button>
                 <button
                   type="button"
@@ -195,28 +215,18 @@ export function HomeBuilder() {
                   disabled={i === layout.sections.length - 1}
                   onClick={() => move(i, 1)}
                 >
-                  ↓
+                  <ArrowDown size={16} aria-hidden />
                 </button>
               </div>
-            </li>
+            </motion.li>
           );
         })}
       </ol>
-      {error && (
-        <p role="alert" className={admin.error}>
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className={admin.success}>
-          {notice}
-        </p>
-      )}
-      <div>
+      <FormFooter error={error} success={notice}>
         <button type="button" className={admin.primary} disabled={saving} onClick={save}>
           {saving ? 'Saving…' : 'Save homepage'}
         </button>
-      </div>
+      </FormFooter>
     </section>
   );
 }

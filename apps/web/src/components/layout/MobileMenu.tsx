@@ -13,7 +13,17 @@ import { AccountLink } from './AccountLink';
 import styles from './MobileMenu.module.css';
 
 /** Slide-in menu for phones: categories, search and account. */
-export function MobileMenu({ categories }: { categories: CategoryNode[] }) {
+export function MobileMenu({
+  categories,
+  custom,
+  sale,
+}: {
+  categories: CategoryNode[];
+  /** Shows the custom-made section. */
+  custom?: boolean;
+  /** Something is on sale now: shows the Sale link. */
+  sale?: boolean;
+}) {
   const { t, href } = useI18n();
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -63,11 +73,23 @@ export function MobileMenu({ categories }: { categories: CategoryNode[] }) {
                 <li>
                   <Link href={href('/shop?sort=newest')}>{t.nav.newIn}</Link>
                 </li>
+                {sale && (
+                  <li>
+                    <Link href={href('/shop?sale=true')} className={styles.sale}>
+                      {t.sale.title}
+                    </Link>
+                  </li>
+                )}
                 {categories.map((c) => (
                   <li key={c.slug}>
                     <Link href={href(`/shop/${c.slug}`)}>{c.name}</Link>
                   </li>
                 ))}
+                {custom && (
+                  <li>
+                    <Link href={href('/custom')}>{t.custom.nav}</Link>
+                  </li>
+                )}
                 <li>
                   <Link href={href('/shop')}>{t.nav.allProducts}</Link>
                 </li>

@@ -4,10 +4,13 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { focusField } from '@/components/ui/motion';
+import { Collapse } from '@/components/ui/Presence';
 import { OrderSummary } from '@/components/cart/OrderSummary';
 import { format } from '@/i18n/dictionaries';
 import { ApiError } from '@/lib/api';
 import { formatOrderDate, trackOrder, trackSteps, type TrackedOrder } from '@/lib/account';
+import { colorName } from '@/lib/color-names';
 import { formatPrice } from '@/lib/money';
 import styles from './TrackOrder.module.css';
 import account from './account.module.css';
@@ -33,10 +36,13 @@ export function TrackOrder() {
       contact:
         contact.includes('@') || contact.replace(/\D/g, '').length >= 8
           ? undefined
-          : t.track.contact,
+          : t.track.contactInvalid,
     };
     setErrors(next);
-    if (next.orderNumber || next.contact) return;
+    if (next.orderNumber || next.contact) {
+      focusField(next.orderNumber ? firstField.current : document.getElementById('track-contact'));
+      return;
+    }
     setBusy(true);
     try {
       setOrder(await trackOrder(orderNumber, contact));
@@ -90,7 +96,7 @@ export function TrackOrder() {
                 <div>
                   <strong>{i.productName}</strong>
                   <p className={account.hint}>
-                    {i.size} · {i.color} × {i.quantity}
+                    {i.size} · {colorName(i.color, locale)} × {i.quantity}
                   </p>
                 </div>
                 <span />
@@ -131,7 +137,7 @@ export function TrackOrder() {
   }
 
   return (
-    <div className={account.auth}>
+    <div className={`${account.auth} fade-in`}>
       <form onSubmit={submit} noValidate className={account.form}>
         <p className={account.hint}>{t.track.intro}</p>
         <div className={account.field}>
@@ -163,17 +169,27 @@ export function TrackOrder() {
             maxLength={254}
             value={values.contact}
             aria-invalid={errors.contact ? true : undefined}
+            aria-describedby={errors.contact ? 'track-contact-error' : undefined}
             onChange={(e) => {
               setValues({ ...values, contact: e.target.value });
               setErrors({ ...errors, contact: undefined });
             }}
           />
+          <Collapse>
+            {errors.contact && (
+              <p id="track-contact-error" className={account.error}>
+                {errors.contact}
+              </p>
+            )}
+          </Collapse>
         </div>
-        {failure && (
-          <p role="alert" className={account.alert}>
-            {failure}
-          </p>
-        )}
+        <Collapse>
+          {failure && (
+            <p role="alert" className={account.alert}>
+              {failure}
+            </p>
+          )}
+        </Collapse>
         <button type="submit" className="btn btn-dark" disabled={busy}>
           {t.track.submit}
         </button>

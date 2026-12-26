@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useRef } from 'react';
 import styles from './admin.module.css';
 
 const TABS = [
@@ -17,8 +18,14 @@ const TABS = [
 /** Sections of the settings builder, one page each so links and refresh keep the place. */
 export function SettingsTabs() {
   const pathname = usePathname();
+  const nav = useRef<HTMLElement>(null);
+  // Phones: the tabs scroll sideways, so bring the current one into view.
+  useEffect(() => {
+    const tab = nav.current?.querySelector<HTMLElement>('[aria-current]');
+    if (tab) nav.current!.scrollLeft = tab.offsetLeft - nav.current!.clientWidth / 3;
+  }, [pathname]);
   return (
-    <nav aria-label="Settings sections" className={styles.tabs}>
+    <nav ref={nav} aria-label="Settings sections" className={styles.tabs}>
       {TABS.map((t) => (
         <Link
           key={t.href}

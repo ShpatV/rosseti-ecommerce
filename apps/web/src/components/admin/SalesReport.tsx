@@ -1,7 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { Download } from 'lucide-react';
+import {
+  CircleX,
+  Download,
+  Receipt,
+  Shirt,
+  ShoppingBag,
+  TicketPercent,
+  Wallet,
+} from 'lucide-react';
 import { adminKeys, useAdminQuery } from '@/lib/admin-query';
 import { apiUrl, ApiError } from '@/lib/api';
 import { adminApi, type SalesReportData } from '@/lib/admin-api';
@@ -9,9 +17,13 @@ import { PAYMENT_LABELS } from '@/lib/admin-orders';
 import { formatPrice } from '@/lib/money';
 import { formatDay, presetRange, PRESETS, type Preset } from '@/lib/reports';
 import { RevenueChart } from './RevenueChart';
+import { ShareBar } from './ShareBar';
 import { StatTile } from './StatTile';
 import admin from './admin.module.css';
 import styles from './charts.module.css';
+
+/** A method keeps its colour, whichever sells more: a dark and a light brown. */
+const PAYMENT_COLORS = { COD: '#5a3820', CARD_POS: '#b87a3d' } as const;
 
 /** Sales for a period (Kosovo time), compared with the period before it. */
 export function SalesReport({ initial = '30d' }: { initial?: Preset }) {
@@ -40,7 +52,12 @@ export function SalesReport({ initial = '30d' }: { initial?: Preset }) {
     <section aria-label="Sales">
       <div className={styles.salesHead}>
         <h2 className={styles.sectionTitle}>Sales</h2>
-        <div className={admin.tabs} role="tablist" aria-label="Period" style={{ margin: 0 }}>
+        <div
+          className={`${admin.tabs} ${admin.segmented}`}
+          role="tablist"
+          aria-label="Period"
+          style={{ margin: 0 }}
+        >
           {PRESETS.map((p) => (
             <button
               key={p.id}
@@ -70,32 +87,89 @@ export function SalesReport({ initial = '30d' }: { initial?: Preset }) {
           ))}
         </div>
       ) : (
-        <div className={isFetching && isPlaceholderData ? admin.refreshing : undefined}>
-          <div className={styles.tiles}>
+        <div
+          className={`${admin.settled} ${isFetching && isPlaceholderData ? admin.refreshing : ''}`}
+        >
+          <div className={styles.salesTiles}>
             <StatTile
+              lead
+              icon={Wallet}
+              trend={data.daily.map((d) => d.revenueCents)}
               label="Revenue"
               value={formatPrice(data.totals.revenueCents)}
               current={data.totals.revenueCents}
               previous={data.previous.revenueCents}
             />
             <StatTile
+              icon={ShoppingBag}
+              trend={data.daily.map((d) => d.orders)}
               label="Orders"
               value={String(data.totals.orders)}
               current={data.totals.orders}
               previous={data.previous.orders}
             />
-            <StatTile label="Average order" value={formatPrice(data.totals.averageOrderCents)} />
-            <StatTile label="Items sold" value={String(data.totals.units)} />
-            <StatTile label="Discounts given" value={formatPrice(data.totals.discountCents)} />
-            <StatTile label="Cancelled orders" value={String(data.totals.cancelledOrders)} />
+            <StatTile
+              icon={Receipt}
+              label="Average order"
+              value={formatPrice(data.totals.averageOrderCents)}
+            />
+            <StatTile icon={Shirt} label="Items sold" value={String(data.totals.units)} />
+            <StatTile
+              icon={TicketPercent}
+              label="Discounts given"
+              value={formatPrice(data.totals.discountCents)}
+            />
+            <StatTile
+              icon={CircleX}
+              label="Cancelled orders"
+              value={String(data.totals.cancelledOrders)}
+            />
           </div>
 
-          <section className={admin.card}>
-            <h2>Daily revenue</h2>
-            <RevenueChart days={data.daily} />
-          </section>
+          <div className={styles.split}>
+            <section className={admin.card}>
+              <h2>Daily revenue</h2>
+              <RevenueChart days={data.daily} />
+            </section>
+            <section className={admin.card}>
+              <h2>How customers pay</h2>
+              <ShareBar
+                shares={data.byPayment.map((p) => ({
+                  key: p.method,
+                  name: PAYMENT_LABELS[p.method],
+                  value: p.revenueCents,
+                  color: PAYMENT_COLORS[p.method],
+                }))}
+              />
+              <table className={styles.dataTable} aria-label="Payment methods">
+                <thead>
+                  <tr>
+                    <th>Payment</th>
+                    <th className={styles.num}>Orders</th>
+                    <th className={styles.num}>Revenue</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.byPayment.map((p) => (
+                    <tr key={p.method}>
+                      <td>
+                        <i
+                          className={styles.key}
+                          style={{ background: PAYMENT_COLORS[p.method] }}
+                          aria-hidden
+                        />
+                        {PAYMENT_LABELS[p.method]}
+                      </td>
+                      <td className={styles.num}>{p.orders}</td>
+                      <td className={styles.num}>{formatPrice(p.revenueCents)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          </div>
 
-          <div className={admin.grid2}>
+          <div className={styles.split}>
             <section className={admin.card}>
               <h2>Top products</h2>
               {data.topProducts.length === 0 ? (
@@ -130,27 +204,8 @@ export function SalesReport({ initial = '30d' }: { initial?: Preset }) {
                 </table>
               )}
             </section>
-
             <section className={admin.card}>
-              <h2>Payment and cities</h2>
-              <table className={styles.dataTable} aria-label="Payment methods">
-                <thead>
-                  <tr>
-                    <th>Payment</th>
-                    <th className={styles.num}>Orders</th>
-                    <th className={styles.num}>Revenue</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.byPayment.map((p) => (
-                    <tr key={p.method}>
-                      <td>{PAYMENT_LABELS[p.method]}</td>
-                      <td className={styles.num}>{p.orders}</td>
-                      <td className={styles.num}>{formatPrice(p.revenueCents)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <h2>Top cities</h2>{' '}
               <table className={styles.dataTable} aria-label="Top cities">
                 <thead>
                   <tr>

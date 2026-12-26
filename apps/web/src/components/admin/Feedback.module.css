@@ -1,0 +1,95 @@
+/* Messages, toasts and two-step buttons: everything that appears after a click. */
+.collapse {
+  min-width: 0;
+}
+/* Keeps the margins of the content inside, so nothing jumps when the animation ends. */
+.inner {
+  display: flow-root;
+}
+.message {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.message[data-tone='error'] {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+.message[data-tone='success'] {
+  color: var(--color-success);
+}
+.message[data-tone='info'] {
+  color: var(--color-ink-muted);
+}
+.block {
+  padding-bottom: var(--space-4);
+}
+.footerMessage {
+  padding-top: var(--space-3);
+}
+.fieldMessage {
+  display: block;
+  padding-top: 6px;
+  color: var(--color-danger);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* One toast at a time, bottom right (full width on phones). */
+.toaster {
+  position: fixed;
+  right: var(--space-6);
+  bottom: var(--space-6);
+  z-index: 80;
+  width: min(380px, calc(100vw - 2 * var(--space-4)));
+  pointer-events: none;
+}
+@media (max-width: 699px) {
+  .toaster {
+    right: var(--space-4);
+    bottom: var(--space-4);
+  }
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  font-size: var(--text-sm);
+  pointer-events: auto;
+}
+.toast svg {
+  flex: none;
+}
+.toast p {
+  flex: 1;
+  margin: 0;
+}
+.toast[data-tone='success'] > svg {
+  color: var(--color-success);
+}
+.toast[data-tone='error'] > svg {
+  color: var(--color-danger);
+}
+.close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+.close:hover {
+  background: var(--color-surface-muted);
+}

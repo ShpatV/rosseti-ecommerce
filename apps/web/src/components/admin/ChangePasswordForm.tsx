@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { adminApi } from '@/lib/admin-api';
+import { FormFooter } from './Message';
+import { AdminForm } from './AdminForm';
 import styles from './admin.module.css';
 
 const MIN_PASSWORD = 12;
@@ -19,6 +21,7 @@ export function ChangePasswordForm() {
     e.preventDefault();
     setError(undefined);
     setStatus(undefined);
+    setFieldError(undefined);
     if (!v.current) return setFieldError('Enter your current password.');
     if (v.next.length < MIN_PASSWORD)
       return setFieldError(`Use at least ${MIN_PASSWORD} characters.`);
@@ -60,7 +63,16 @@ export function ChangePasswordForm() {
   );
 
   return (
-    <form className={styles.card} onSubmit={submit} aria-label="Your password" noValidate>
+    <AdminForm
+      onEdit={() => {
+        setError(undefined);
+        setStatus(undefined);
+      }}
+      className={`${styles.card} ${styles.appear}`}
+      onSubmit={submit}
+      aria-label="Your password"
+      noValidate
+    >
       <h2>Your password</h2>
       {field('current', 'Current password', 'current-password')}
       {field('next', 'New password', 'new-password')}
@@ -68,22 +80,11 @@ export function ChangePasswordForm() {
       <p className={styles.muted}>
         At least {MIN_PASSWORD} characters. A short sentence works well.
       </p>
-      {fieldError && <p className={styles.error}>{fieldError}</p>}
-      <div className={styles.actions}>
+      <FormFooter error={fieldError ?? error} success={status}>
         <button type="submit" className={styles.primary} disabled={busy}>
           Change password
         </button>
-        {status && (
-          <p role="status" className={styles.success}>
-            {status}
-          </p>
-        )}
-        {error && (
-          <p role="alert" className={styles.error}>
-            {error}
-          </p>
-        )}
-      </div>
-    </form>
+      </FormFooter>
+    </AdminForm>
   );
 }

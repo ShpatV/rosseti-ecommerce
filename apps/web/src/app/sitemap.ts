@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { getCategoriesSafe, listProducts } from '@/lib/catalog';
 import { emptyFilters } from '@/lib/filters';
 import { buildSitemap } from '@/lib/seo';
+import { getCustomOptionsSafe } from '@/lib/custom-made';
 import { listInfoPages } from '@/lib/pages';
 
 // Built per request, never at build time (the API is not running during
@@ -21,14 +22,16 @@ async function allProducts() {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [products, categories, pages] = await Promise.all([
+  const [products, categories, pages, custom] = await Promise.all([
     allProducts(),
     getCategoriesSafe('en'),
     listInfoPages('en'),
+    getCustomOptionsSafe('en'),
   ]);
   return buildSitemap(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000', {
     products,
     categories,
     pages: pages.map((p) => p.slug),
+    custom: !!custom,
   });
 }

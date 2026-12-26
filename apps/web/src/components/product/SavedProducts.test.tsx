@@ -1,5 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { CONSENT_COOKIE, writeConsent } from '@/lib/consent';
 import { RECENT, WISHLIST } from '@/lib/saved';
 import { RecentlyViewed, WishlistView } from './SavedProducts';
 
@@ -69,6 +70,7 @@ describe('RecentlyViewed', () => {
   beforeEach(() => {
     localStorage.clear();
     RECENT.reset();
+    writeConsent({ analytics: false, marketing: true });
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -83,6 +85,21 @@ describe('RecentlyViewed', () => {
     expect(screen.getByText('Name old')).toBeInTheDocument();
     expect(String(fetchMock.mock.calls[0]![0])).toContain('slugs=old%2Colder');
     expect(RECENT.get()[0]).toBe('current');
+  });
+
+  it('remembers nothing until personal suggestions are allowed', async () => {
+    document.cookie = `${CONSENT_COOKIE}=; path=/; max-age=0`;
+    RECENT.add('from-before');
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const { container } = render(<RecentlyViewed current="current" />);
+    expect(RECENT.get()).toEqual(['from-before']);
+    expect(container).toBeEmptyDOMElement();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    RECENT.clear();
+    act(() => void writeConsent({ analytics: false, marketing: true }));
+    expect(RECENT.get()).toEqual(['current']);
   });
 
   it('shows nothing on a first visit', async () => {

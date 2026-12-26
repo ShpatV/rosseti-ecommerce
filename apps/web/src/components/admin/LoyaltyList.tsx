@@ -8,6 +8,11 @@ import { adminApi, type CreatedReward, type LoyaltyPage, type LoyaltyRow } from 
 import { parsePriceInput } from '@/lib/admin-forms';
 import { formatDateTime, telHref } from '@/lib/admin-orders';
 import { formatPrice } from '@/lib/money';
+import { FormFooter, Message } from './Message';
+import { Pager } from './ListParts';
+import { AdminForm } from './AdminForm';
+import { Collapse } from './Collapse';
+import { Avatar } from './Avatar';
 import styles from './admin.module.css';
 
 const FILTERS = [
@@ -61,19 +66,25 @@ export function LoyaltyList() {
           </button>
         ))}
       </div>
-      {error && <p className={styles.error}>{error}</p>}
-      {created && <CreatedPanel row={created.row} reward={created.reward} />}
+      <Message>{error}</Message>
+      <Collapse open={!!created}>
+        {created && (
+          <CreatedPanel key={created.reward.code} row={created.row} reward={created.reward} />
+        )}
+      </Collapse>
       {data && (
         <div className={styles.tableWrap}>
-          <table className={styles.table}>
+          <table className={`${styles.table} ${styles.stackTable}`}>
             <thead>
               <tr>
                 <th>Customer</th>
-                <th>Orders</th>
-                <th>Spent</th>
+                <th className={styles.num}>Orders</th>
+                <th className={styles.num}>Spent</th>
                 <th>Last order</th>
                 <th>Last reward</th>
-                <th />
+                <th>
+                  <span className={styles.visuallyHidden}>Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -97,29 +108,7 @@ export function LoyaltyList() {
               {filter === 'suggested' ? 'Nobody to reward right now.' : 'No repeat buyers yet.'}
             </p>
           )}
-          {data.totalPages > 1 && (
-            <div className={styles.actions} style={{ marginTop: 'var(--space-4)' }}>
-              <button
-                type="button"
-                className={styles.secondary}
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-              >
-                Previous
-              </button>
-              <span className={styles.muted}>
-                Page {data.page} of {data.totalPages}
-              </span>
-              <button
-                type="button"
-                className={styles.secondary}
-                disabled={page >= data.totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Next
-              </button>
-            </div>
-          )}
+          <Pager page={data.page} totalPages={data.totalPages} onPage={setPage} />
         </div>
       )}
     </>
@@ -136,18 +125,32 @@ function Row(props: {
   return (
     <>
       <tr aria-label={r.name}>
-        <td>
-          {r.customerId ? <Link href={`/admin/customers/${r.customerId}`}>{r.name}</Link> : r.name}
-          <br />
-          <a href={telHref(r.phone)} className={styles.muted}>
-            {r.phone}
-          </a>
-          {r.email && <span className={styles.muted}> · {r.email}</span>}
+        <td data-label="Customer">
+          <div className={styles.rowMain}>
+            <Avatar name={r.name} />
+            <div className={styles.rowText}>
+              {r.customerId ? (
+                <Link href={`/admin/customers/${r.customerId}`}>{r.name}</Link>
+              ) : (
+                <strong>{r.name}</strong>
+              )}
+              <span className={styles.sub}>
+                <a href={telHref(r.phone)} className={styles.sub}>
+                  {r.phone}
+                </a>
+                {r.email && ` · ${r.email}`}
+              </span>
+            </div>
+          </div>
         </td>
-        <td>{r.orderCount}</td>
-        <td>{formatPrice(r.spentCents)}</td>
-        <td>{formatDateTime(r.lastOrderAt)}</td>
-        <td>
+        <td data-label="Orders" className={styles.num}>
+          {r.orderCount}
+        </td>
+        <td data-label="Spent" className={styles.num}>
+          {formatPrice(r.spentCents)}
+        </td>
+        <td data-label="Last order">{formatDateTime(r.lastOrderAt)}</td>
+        <td data-label="Last reward">
           {r.reward ? (
             <>
               {r.reward.code} · {offer(r.reward)}{' '}
@@ -157,10 +160,10 @@ function Row(props: {
             '—'
           )}
         </td>
-        <td>
+        <td className={styles.menuCell}>
           <button
             type="button"
-            className={r.suggested ? styles.primary : styles.secondary}
+            className={`${styles.secondary} ${styles.small}`}
             aria-expanded={props.open}
             aria-label={`Reward ${r.name}`}
             onClick={props.onToggle}
@@ -169,13 +172,14 @@ function Row(props: {
           </button>
         </td>
       </tr>
-      {props.open && (
-        <tr>
-          <td colSpan={6}>
+      {/* The row stays while the form folds away, then takes no space. */}
+      <tr className={styles.foldRow}>
+        <td colSpan={6}>
+          <Collapse open={props.open}>
             <RewardForm row={r} onCreated={props.onCreated} />
-          </td>
-        </tr>
-      )}
+          </Collapse>
+        </td>
+      </tr>
     </>
   );
 }
@@ -231,7 +235,12 @@ function RewardForm({
   }
 
   return (
-    <form className={styles.card} aria-label={`Reward ${row.name}`} onSubmit={submit}>
+    <AdminForm
+      onEdit={() => setError(undefined)}
+      className={styles.card}
+      aria-label={`Reward ${row.name}`}
+      onSubmit={submit}
+    >
       <div className={styles.grid2}>
         <label className={styles.field}>
           <span>Type</span>
@@ -269,17 +278,12 @@ function RewardForm({
           </label>
         )}
       </div>
-      <div className={styles.actions}>
+      <FormFooter error={error}>
         <button type="submit" className={styles.primary} disabled={saving}>
           Create code
         </button>
-        {error && (
-          <p role="alert" className={styles.error}>
-            {error}
-          </p>
-        )}
-      </div>
-    </form>
+      </FormFooter>
+    </AdminForm>
   );
 }
 

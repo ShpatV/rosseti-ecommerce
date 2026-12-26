@@ -10,7 +10,7 @@ test.describe('cookie consent @mobile', () => {
 
     const cookies = await page.context().cookies();
     const consent = cookies.find((c) => c.name === 'rks_consent');
-    expect(JSON.parse(decodeURIComponent(consent!.value))).toMatchObject({ v: 1, a: 0, m: 0 });
+    expect(JSON.parse(decodeURIComponent(consent!.value))).toMatchObject({ v: 2, a: 0, m: 0 });
 
     await page.reload();
     await expect(banner).toBeHidden();

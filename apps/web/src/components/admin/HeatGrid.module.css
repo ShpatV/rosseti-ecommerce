@@ -1,0 +1,113 @@
+.wrap {
+  position: relative;
+  min-width: 0; /* in the card's grid: scroll inside instead of pushing it wider */
+}
+.scroll {
+  position: relative; /* keeps the screen-reader text inside the scrolling area */
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.table thead th {
+  padding: 0 0 var(--space-1);
+  color: var(--color-ink-muted);
+  font-weight: 400;
+  text-align: center;
+  white-space: nowrap;
+}
+/* Labels take no width, so labelled and unlabelled columns are equally wide. */
+.table thead th > span[aria-hidden] {
+  display: flex;
+  width: 0;
+}
+.table .name {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 180px;
+  min-width: 110px;
+  max-width: 180px;
+  padding-right: var(--space-2);
+  background: #fdfbf8; /* solid: the cells scroll under it */
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-align: left;
+}
+.table .total {
+  padding-left: var(--space-2);
+  font-weight: 600;
+  text-align: right;
+}
+.cell {
+  min-width: 22px;
+  height: 32px;
+  border-radius: 4px;
+  text-align: center;
+}
+.cell:hover {
+  outline: 2px solid var(--color-ink);
+  outline-offset: -1px;
+}
+/* One hue, light to dark: more views, darker cell. */
+.l0 {
+  background: var(--color-surface-muted);
+  color: var(--color-ink-muted);
+}
+.l1 {
+  background: #f1e2cd;
+}
+.l2 {
+  background: #e0bf94;
+}
+.l3 {
+  background: #c8965a;
+}
+.l4 {
+  background: #955820;
+  color: #fff;
+}
+.l5 {
+  background: #4d2c12;
+  color: #fff;
+}
+.tooltip {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 6px));
+}
+.tooltip span {
+  color: var(--color-ink-muted);
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin: var(--space-3) 0 0;
+  color: var(--color-ink-muted);
+  font-size: 12px;
+}
+.legend i {
+  width: 18px;
+  height: 12px;
+  border-radius: 3px;
+}
+.legend span:first-child {
+  margin-right: 4px;
+}
+.legend span:last-child {
+  margin-left: 4px;
+}

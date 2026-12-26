@@ -6,7 +6,10 @@ import { adminApi } from '@/lib/admin-api';
 import { formatDateTime, telHref } from '@/lib/admin-orders';
 import { formatPrice } from '@/lib/money';
 import { adminKeys, useAdminQuery, useDebounced } from '@/lib/admin-query';
+import { Avatar } from './Avatar';
+import { Pager, SearchField } from './ListParts';
 import { TableSkeleton } from './TableSkeleton';
+import { Message } from './Message';
 import styles from './admin.module.css';
 
 const SORTS = [
@@ -31,21 +34,17 @@ export function CustomerList() {
 
   return (
     <>
-      <div className={styles.toolbar}>
-        <label className={styles.field}>
-          <span>Search name, email or phone</span>
-          <input
-            type="search"
-            className={styles.input}
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value);
-              setPage(1);
-            }}
-          />
-        </label>
-        <label className={styles.field}>
-          <span>Sort</span>
+      <div className={styles.listBar}>
+        <SearchField
+          label="Search name, email or phone"
+          value={q}
+          onChange={(v) => {
+            setQ(v);
+            setPage(1);
+          }}
+        />
+        <label>
+          <span className={styles.visuallyHidden}>Sort</span>
           <select
             className={styles.input}
             value={sort}
@@ -61,14 +60,14 @@ export function CustomerList() {
             ))}
           </select>
         </label>
+        {data && <p className={styles.listCount}>{data.total} customers</p>}
       </div>
-      {error && <p className={styles.error}>{error}</p>}
+      <Message>{error}</Message>
       {!data && !error && <TableSkeleton columns={5} />}
       {data && (
         <div
           className={`${styles.tableWrap} ${isFetching && isPlaceholderData ? styles.refreshing : ''}`}
         >
-          <p className={styles.tableCount}>{data.total} customers</p>
           <table className={`${styles.table} ${styles.stackTable}`}>
             <thead>
               <tr>
@@ -76,8 +75,8 @@ export function CustomerList() {
                 <th>Email</th>
                 <th>Phone</th>
                 <th>City</th>
-                <th>Orders</th>
-                <th>Spent</th>
+                <th className={styles.num}>Orders</th>
+                <th className={styles.num}>Spent</th>
                 <th>Last order</th>
                 <th>Joined</th>
               </tr>
@@ -86,15 +85,24 @@ export function CustomerList() {
               {data.items.map((c) => (
                 <tr key={c.id}>
                   <td data-label="Name">
-                    <Link href={`/admin/customers/${c.id}`}>{c.name}</Link>
+                    <div className={styles.rowMain}>
+                      <Avatar name={c.name} />
+                      <Link href={`/admin/customers/${c.id}`} className={styles.rowLink}>
+                        {c.name}
+                      </Link>
+                    </div>
                   </td>
                   <td data-label="Email">{c.email}</td>
                   <td data-label="Phone">
                     {c.phone ? <a href={telHref(c.phone)}>{c.phone}</a> : '—'}
                   </td>
                   <td data-label="City">{c.city ?? '—'}</td>
-                  <td data-label="Orders">{c.orderCount}</td>
-                  <td data-label="Spent">{formatPrice(c.spentCents)}</td>
+                  <td data-label="Orders" className={styles.num}>
+                    {c.orderCount}
+                  </td>
+                  <td data-label="Spent" className={styles.num}>
+                    {formatPrice(c.spentCents)}
+                  </td>
                   <td data-label="Last order">
                     {c.lastOrderAt ? formatDateTime(c.lastOrderAt) : '—'}
                   </td>
@@ -104,29 +112,7 @@ export function CustomerList() {
             </tbody>
           </table>
           {data.items.length === 0 && <p className={styles.muted}>No customers found.</p>}
-          {data.totalPages > 1 && (
-            <div className={styles.actions} style={{ marginTop: 'var(--space-4)' }}>
-              <button
-                type="button"
-                className={styles.secondary}
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-              >
-                Previous
-              </button>
-              <span className={styles.muted}>
-                Page {data.page} of {data.totalPages}
-              </span>
-              <button
-                type="button"
-                className={styles.secondary}
-                disabled={page >= data.totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Next
-              </button>
-            </div>
-          )}
+          <Pager page={data.page} totalPages={data.totalPages} onPage={setPage} />
         </div>
       )}
     </>

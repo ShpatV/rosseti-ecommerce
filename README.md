@@ -96,14 +96,16 @@ Lighthouse budgets, a k6 load smoke test, builds, and Docker images on every pul
 
 ## Features
 
-| Area                          | Storefront                                                      | Admin                                                  |
-| ----------------------------- | --------------------------------------------------------------- | ------------------------------------------------------ |
-| Product & category management | `/shop`, `/shop/[category]`, `/products/[slug]`                 | `/admin/products` (photo uploads), `/admin/categories` |
-| Advanced filtering & search   | URL-driven filters (size, color, price, sort, search)           |                                                        |
-| Cart & checkout               | `/cart`, `/checkout` (cash or card on delivery, discount codes) |                                                        |
-| Orders & inventory            | order emails (EN/SQ)                                            | `/admin/orders`, `/admin/inventory`                    |
-| Customer accounts             | `/login`, `/account`, `/account/orders`                         | `/admin/customers`                                     |
-| Promotions & discount codes   |                                                                 | `/admin/promotions`                                    |
-| Analytics & sales reports     |                                                                 | `/admin` dashboard, `/admin/analytics`                 |
-| Languages                     | English at clean URLs, Albanian under `/sq`                     | English                                                |
-| SEO                           | sitemap with hreflang, robots, product structured data          |                                                        |
+| Area                          | Storefront                                                                                 | Admin                                                            |
+| ----------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| Product & category management | `/shop`, `/shop/[category]`, `/products/[slug]`                                            | `/admin/products` (photo uploads), `/admin/categories`           |
+| Advanced filtering & search   | URL-driven filters (size, color, price, sale, stock), search that knows Albanian and typos |                                                                  |
+| Cart & checkout               | `/cart`, `/checkout` (cash or card on delivery, discount codes)                            |                                                                  |
+| Orders & inventory            | order emails (EN/SQ)                                                                       | `/admin/orders`, `/admin/inventory`                              |
+| Custom made (Me porosi)       | `/custom` builder, `/custom/request/[key]` private link                                    | `/admin/custom`, `/admin/custom/options`                         |
+| Customer accounts             | `/login`, `/account`, `/account/orders`                                                    | `/admin/customers`                                               |
+| Sales & discount codes        | old price crossed out, `/shop?sale=true`                                                   | `/admin/promotions` (a category or the whole shop), each product |
+| Product reviews               | on the product page, buyers only                                                           | `/admin/reviews` (approve before showing)                        |
+| Analytics & sales reports     |                                                                                            | `/admin` dashboard, `/admin/analytics`                           |
+| Languages                     | English at clean URLs, Albanian under `/sq`                                                | English                                                          |
+| SEO                           | sitemap with hreflang, robots, product structured data                                     |                                                                  |

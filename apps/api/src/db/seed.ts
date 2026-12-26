@@ -1,5 +1,6 @@
 import './load-env.js';
 import { createPrismaClient } from './client.js';
+import { demoCopy } from './demo-copy.js';
 
 /** Local demo data (Rosseti menswear). Idempotent: safe to run repeatedly. */
 const prisma = createPrismaClient(process.env.DATABASE_URL ?? '');
@@ -154,8 +155,7 @@ const products = [
     colors: ['Light Blue'],
   },
 ];
-// Albanian names for /sq. The placeholder description stays English-only until
-// the Rosseti team writes real copy in both languages.
+// Albanian names for /sq.
 const nameSq: Record<string, string> = {
   'navy-wool-suit': 'Kostum leshi blu marine',
   'white-tuxedo-jacket': 'Xhaketë smokingu e bardhë',
@@ -174,6 +174,8 @@ const nameSq: Record<string, string> = {
   'navy-poplin-shirt': 'Këmishë poplini blu marine',
   'sky-blue-oxford-shirt': 'Këmishë Oxford e kaltër',
 };
+/** What demo products said before demo-copy.ts; only this exact text is ever replaced. */
+const PLACEHOLDER = 'Placeholder description. Replace with real copy from the Rosseti team.';
 const sizes = ['S', 'M', 'L', 'XL', 'XXL'];
 
 for (const c of categories) {
@@ -198,7 +200,7 @@ for (const [i, p] of products.entries()) {
     create: {
       slug: p.slug,
       name: p.name,
-      description: 'Placeholder description. Replace with real copy from the Rosseti team.',
+      description: PLACEHOLDER,
       priceCents: p.price,
       status: 'ACTIVE',
       categoryId: category.id,
@@ -245,9 +247,50 @@ for (const p of products) {
   });
 }
 
+// Demo texts and looks, once per product: never over what the team has written.
+for (const { slug } of products) {
+  const product = await prisma.product.findUnique({
+    where: { slug },
+    select: {
+      id: true,
+      description: true,
+      descriptionSq: true,
+      details: true,
+      detailsSq: true,
+      _count: { select: { look: true } },
+    },
+  });
+  const copy = demoCopy[slug];
+  if (!product || !copy || product.description !== PLACEHOLDER) continue;
+  const items = await prisma.product.findMany({
+    where: { slug: { in: copy.look } },
+    select: { id: true, slug: true },
+  });
+  await prisma.product.update({
+    where: { id: product.id },
+    data: {
+      description: copy.description,
+      descriptionSq: product.descriptionSq ?? copy.descriptionSq,
+      details: product.details ?? copy.details,
+      detailsSq: product.detailsSq ?? copy.detailsSq,
+      ...(product._count.look === 0
+        ? {
+            look: {
+              create: items.map((i) => ({ itemId: i.id, position: copy.look.indexOf(i.slug) })),
+            },
+          }
+        : {}),
+    },
+  });
+}
+
 if ((await prisma.banner.count()) === 0) {
   await prisma.banner.create({
-    data: { placement: 'ANNOUNCEMENT', title: 'Cash or card on delivery across Kosovo' },
+    data: {
+      placement: 'ANNOUNCEMENT',
+      title: 'Cash or card on delivery across Kosovo',
+      titleSq: 'Pagesë me para ose kartelë në dorëzim, në gjithë Kosovën',
+    },
   });
 }
 

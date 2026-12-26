@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { AdminHeader } from '@/components/admin/AdminHeader';
 import { PageEditor } from '@/components/admin/PageEditor';
 
@@ -6,11 +5,7 @@ export default async function AdminPageEditPage({ params }: { params: Promise<{ 
   const { slug } = await params;
   return (
     <>
-      <AdminHeader eyebrow="Pages" title="Edit page">
-        <p>
-          <Link href="/admin/pages">← All pages</Link>
-        </p>
-      </AdminHeader>
+      <AdminHeader back={{ href: '/admin/pages', label: 'All pages' }} title="Edit page" />
       <PageEditor slug={slug} />
     </>
   );

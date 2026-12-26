@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nProvider } from '@/components/i18n/I18nProvider';
 import { CONSENT_COOKIE, openConsentSettings, readConsent } from '@/lib/consent';
+import { RECENT } from '@/lib/saved';
 import { ConsentBanner } from './ConsentBanner';
 
 const clearCookie = () => {
@@ -28,6 +29,13 @@ describe('ConsentBanner', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Reject optional' }));
     expect(readConsent()).toMatchObject({ analytics: false, marketing: false });
     expect(screen.queryByRole('region', { name: /cookies/i })).not.toBeInTheDocument();
+  });
+
+  it('forgets the viewing history when personal suggestions are refused', async () => {
+    RECENT.add('navy-suit');
+    render(<ConsentBanner />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Reject optional' }));
+    expect(RECENT.get()).toEqual([]);
   });
 
   it('lets the shopper choose categories, with necessary always on', async () => {

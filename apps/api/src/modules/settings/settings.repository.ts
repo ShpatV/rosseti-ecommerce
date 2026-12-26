@@ -1,6 +1,10 @@
 import type { Prisma, PrismaClient, TransactionClient } from '../../db/client.js';
 import type { Settings } from './settings.schemas.js';
 
+/** JSON columns of the settings row, one per admin form. */
+export type SettingsSection =
+  'shopProfile' | 'emailLook' | 'invoiceSettings' | 'alertSettings' | 'assistant';
+
 const SINGLETON = 1;
 const select = {
   deliveryFeeCents: true,
@@ -9,6 +13,8 @@ const select = {
   lowStockThreshold: true,
   codEnabled: true,
   cardOnDeliveryEnabled: true,
+  deliveryDaysMin: true,
+  deliveryDaysMax: true,
   updatedAt: true,
 } as const;
 
@@ -21,15 +27,13 @@ export class SettingsRepository {
   async findForUpdate(tx: TransactionClient) {
     const rows = await tx.$queryRaw<Settings[]>`
       SELECT "deliveryFeeCents", "freeDeliveryFromCents", "loyaltyMinOrders",
-             "lowStockThreshold", "codEnabled", "cardOnDeliveryEnabled" FROM "StoreSettings" WHERE id = ${SINGLETON} FOR UPDATE`;
+             "lowStockThreshold", "codEnabled", "cardOnDeliveryEnabled",
+             "deliveryDaysMin", "deliveryDaysMax" FROM "StoreSettings" WHERE id = ${SINGLETON} FOR UPDATE`;
     return rows[0] ?? null;
   }
 
   /** One JSON section (shop profile, email look) of the settings row. */
-  async findSection(
-    db: PrismaClient | TransactionClient,
-    field: 'shopProfile' | 'emailLook' | 'invoiceSettings' | 'alertSettings',
-  ) {
+  async findSection(db: PrismaClient | TransactionClient, field: SettingsSection) {
     const row = await db.storeSettings.findUnique({
       where: { id: SINGLETON },
       select: { [field]: true } as Record<typeof field, true>,
@@ -39,7 +43,7 @@ export class SettingsRepository {
 
   saveSection(
     tx: TransactionClient,
-    field: 'shopProfile' | 'emailLook' | 'invoiceSettings' | 'alertSettings',
+    field: SettingsSection,
     value: Prisma.InputJsonValue,
     defaults: Settings,
   ) {

@@ -10,7 +10,15 @@ const prisma = createTestPrisma();
 const admin = createAdminPrisma();
 const PASSWORD = 'correct horse battery staple';
 
-const DEFAULT_KEYS = ['HERO', 'CATEGORY_RIBBON', 'NEW_IN', 'CATEGORY_TILES', 'PROMO'];
+const DEFAULT_KEYS = [
+  'HERO',
+  'CATEGORY_RIBBON',
+  'SERVICES',
+  'NEW_IN',
+  'CATEGORY_TILES',
+  'FEATURED',
+  'PROMO',
+];
 
 describe('homepage builder', () => {
   let app: FastifyInstance;
@@ -50,6 +58,8 @@ describe('homepage builder', () => {
         { key: 'NEW_IN', enabled: true, titleEn: 'Bajram edit', titleSq: 'Koleksioni i Bajramit' },
         { key: 'CATEGORY_TILES', enabled: true },
         { key: 'CATEGORY_RIBBON', enabled: false },
+        { key: 'SERVICES', enabled: false },
+        { key: 'FEATURED', enabled: false },
       ],
     });
     expect(saved.status).toBe(200);
@@ -64,6 +74,41 @@ describe('homepage builder', () => {
     ]);
     const sq = await request(app.server).get('/v1/home?locale=sq');
     expect(sq.body.sections[2]).toEqual({ key: 'NEW_IN', title: 'Koleksioni i Bajramit' });
+  });
+
+  it('keeps a layout saved before a section existed and slots the new one in', async () => {
+    const old = (key: string, enabled = true, titleEn: string | null = null) => ({
+      key,
+      enabled,
+      titleEn,
+      titleSq: null,
+    });
+    await admin.homePage.create({
+      data: {
+        id: 1,
+        version: 4,
+        sections: [
+          old('HERO'),
+          old('PROMO', false),
+          old('CATEGORY_TILES'),
+          old('NEW_IN', true, 'Bajram edit'),
+          old('CATEGORY_RIBBON'),
+        ],
+      },
+    });
+    const { version, sections } = await layout();
+    expect(version).toBe(4);
+    expect(sections.map((s: { key: string }) => s.key)).toEqual([
+      'HERO',
+      'PROMO',
+      'CATEGORY_TILES',
+      'FEATURED',
+      'NEW_IN',
+      'CATEGORY_RIBBON',
+      'SERVICES',
+    ]);
+    expect(sections[1].enabled).toBe(false);
+    expect(sections[4].titleEn).toBe('Bajram edit');
   });
 
   it('refuses a save made from an old copy', async () => {

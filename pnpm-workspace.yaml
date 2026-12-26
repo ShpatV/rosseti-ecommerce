@@ -10,3 +10,5 @@ onlyBuiltDependencies:
 # Security pins for transitive dependencies (pnpm audit in CI).
 overrides:
   effect@<3.22.1: '^3.22.1'
+  # Prisma's CLI pulls in a MySQL driver we never use (Postgres only): GHSA-f763-mv98-7rv9
+  mysql2@<3.25.0: '^3.25.0'

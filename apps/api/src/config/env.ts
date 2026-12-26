@@ -44,6 +44,18 @@ const envSchema = z
     /** Shopper sessions stay signed in this long. */
     CUSTOMER_SESSION_DAYS: z.coerce.number().int().positive().max(90).default(30),
     CHECKOUT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
+    /** Chat questions one IP may ask per minute. */
+    ASSISTANT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
+    /** Google Gemini, for chat questions our own answers miss. Unset: the chat works without it. */
+    GEMINI_API_KEY: z
+      .string()
+      .trim()
+      .transform((key) => key || undefined)
+      .optional(),
+    GEMINI_MODEL: z
+      .string()
+      .regex(/^[a-z0-9.-]+$/)
+      .default('gemini-3.5-flash-lite'),
     /** Run background jobs inside the API (default, no extra service). */
     RUN_JOBS_IN_API: z
       .enum(['true', 'false'])
@@ -72,6 +84,11 @@ const envSchema = z
     SHOP_NOTIFY_EMAIL: z.email().optional(),
     /** Public storefront URL, for links in emails. */
     SHOP_URL: z.string().url().default('http://localhost:3000'),
+    /** Public URL of this API, for the Google sign-in return address. */
+    API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
+    /** "Sign in with Google" (OAuth client from Google Cloud). Unset: the button is hidden. */
+    GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+    GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
     TRUST_PROXY: z
       .enum(['true', 'false'])
       .default('false')
@@ -101,6 +118,13 @@ const envSchema = z
             'MEDIA_PUBLIC_URL must be the https URL of the bucket or CDN when MEDIA_STORAGE=s3',
         });
       }
+    }
+    if (Boolean(env.GOOGLE_CLIENT_ID) !== Boolean(env.GOOGLE_CLIENT_SECRET)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['GOOGLE_CLIENT_SECRET'],
+        message: 'Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither',
+      });
     }
     const deployed = env.NODE_ENV === 'production' || env.NODE_ENV === 'staging';
     if (deployed && env.JWT_SECRET === EXAMPLE_SECRET) {

@@ -25,15 +25,7 @@ export const publicSettingsRoutes =
     // Contact details for the footer and contact page.
     app.get('/settings/shop', async (_req, reply) => {
       reply.header('cache-control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
-      // Until the admin fills in the details, the shop's known public ones.
-      return (
-        (await settings.shop()) ?? {
-          name: 'Rosseti',
-          address: 'Albi Mall, Kati III',
-          city: 'Prishtinë',
-          instagram: 'https://www.instagram.com/rosseti.ks/',
-        }
-      );
+      return settings.publicShop();
     });
   };
 

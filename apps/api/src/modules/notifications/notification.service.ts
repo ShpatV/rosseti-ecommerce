@@ -1,17 +1,26 @@
 import type { Prisma, PrismaClient } from '../../db/client.js';
 import { setRlsContext } from '../../db/rls.js';
 import { formatOrderNumber } from '../orders/orders.schemas.js';
+import {
+  customEmailText,
+  formatVisit,
+  isShopEmail,
+  type CustomEmailKind,
+} from '../custom-made/custom-emails.js';
+import { formatRequestNumber } from '../custom-made/custom-made.schemas.js';
 import type { Mailer } from './mailer.js';
 import { AlertsRepository } from '../alerts/alerts.repository.js';
 import { StockAlertsRepository } from '../stock-alerts/stock-alerts.repository.js';
 import { LOW_STOCK_THRESHOLD } from '../catalog/catalog.schemas.js';
 import type { AlertSettings } from '../settings/settings.schemas.js';
 import {
+  formatEuros,
   renderAccountEmail,
   renderBackInStockEmail,
   renderOrderEmail,
   renderStockDigest,
   renderRewardEmail,
+  renderSimpleEmail,
   type CustomerEmailKind,
   type EmailKind,
   type EmailOrder,
@@ -193,6 +202,42 @@ export class NotificationService {
       await this.system((tx) => new StockAlertsRepository().release(tx, failed));
       throw firstError;
     }
+  }
+
+  /** Custom-made: one job per email, so a retry never repeats another one. */
+  async customRequest(requestId: string, kind: CustomEmailKind): Promise<void> {
+    const r = await this.system((tx) => tx.customRequest.findUnique({ where: { id: requestId } }));
+    if (!r) return;
+    const forShop = isShopEmail(kind);
+    let to = r.customerEmail;
+    if (forShop) {
+      const policy = await this.alertPolicy();
+      to = policy.newOrderEmail ? policy.to : null;
+    }
+    // The price changed or was withdrawn while the job waited: a newer email covers it.
+    if (!to || (kind === 'PRICED' && r.status !== 'PRICED')) return;
+    const locale: Locale = !forShop && r.locale === 'sq' ? 'sq' : 'en';
+    const { look, shop } = await this.custom('ORDER_CONFIRMATION', locale);
+    const text = customEmailText(
+      kind,
+      {
+        id: r.id,
+        requestNumber: formatRequestNumber(r.number),
+        accessKey: r.accessKey,
+        locale,
+        customerName: r.customerName,
+        customerPhone: r.customerPhone,
+        garment: r.garment,
+        quantity: r.quantity,
+        visit: formatVisit(r.visitOn, r.visitTime, locale),
+        price: r.priceCents === null ? null : formatEuros(r.priceCents),
+        deposit: r.depositCents === null ? null : formatEuros(r.depositCents),
+        shopMessage: r.shopMessage,
+        changeRequest: r.changeRequest,
+      },
+      this.opts.shopUrl,
+    );
+    await this.mailer.send({ to, ...renderSimpleEmail(locale, text, { look, shop }) });
   }
 
   async orderCreated(orderId: string): Promise<void> {

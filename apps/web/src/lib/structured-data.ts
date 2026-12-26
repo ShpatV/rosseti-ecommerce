@@ -32,6 +32,13 @@ export function productJsonLd(p: ProductDetail, opts: { siteUrl: string; url: st
     color: colors.length ? colors.join(', ') : undefined,
     image: p.images.map((i) => absoluteUrl(opts.siteUrl, i.url)),
     url: opts.url,
+    aggregateRating: p.rating
+      ? {
+          '@type': 'AggregateRating',
+          ratingValue: p.rating.average,
+          reviewCount: p.rating.count,
+        }
+      : undefined,
     offers: {
       '@type': 'AggregateOffer',
       priceCurrency: 'EUR',
@@ -41,6 +48,7 @@ export function productJsonLd(p: ProductDetail, opts: { siteUrl: string; url: st
       availability: `${CONTEXT}/${inStock ? 'InStock' : 'OutOfStock'}`,
       itemCondition: `${CONTEXT}/NewCondition`,
       url: opts.url,
+      priceValidUntil: p.saleEndsAt ? p.saleEndsAt.slice(0, 10) : undefined,
       seller: { '@type': 'Organization', name: BRAND },
     },
   };
@@ -102,6 +110,12 @@ export function websiteJsonLd(site: string, locale: Locale) {
 
 /** JSON for a <script> tag: "<" is escaped so data can never close the tag. */
 export const serializeJsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
+
+/** The plain Sale page (/shop?sale=true, any page number): a listing worth finding on Google. */
+export const isSalePage = (sp: RawSearchParams) => {
+  const { sale, ...rest } = sp;
+  return sale === 'true' && !isFilteredListing(rest);
+};
 
 /**
  * Search results and filtered/sorted listings are near-duplicates of the plain

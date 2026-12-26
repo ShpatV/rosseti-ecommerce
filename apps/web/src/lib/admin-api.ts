@@ -1,4 +1,7 @@
+import type { AdminCustomOptions, AdminCustomRequest, AdminCustomSummary } from './admin-custom';
+import type { CustomStatus } from './custom-made';
 import { api as baseApi, ApiError, apiUrl } from './api';
+import type { Fit } from './catalog';
 
 type MutationListener = (path: string) => void;
 const mutationListeners = new Set<MutationListener>();
@@ -8,7 +11,8 @@ export function onAdminMutation(listener: MutationListener) {
   return () => mutationListeners.delete(listener);
 }
 
-async function api<T>(path: string, init?: RequestInit): Promise<T> {
+/** Every admin call; a save tells the cache what changed. */
+export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const result = await baseApi<T>(path, init);
   const method = init?.method?.toUpperCase();
   if (method && method !== 'GET') for (const l of mutationListeners) l(path);
@@ -45,6 +49,8 @@ export interface AlertFeed {
   };
   loyalty: { suggested: number };
   payments: { failed: number; stuck: number };
+  /** Custom-made requests waiting for a price. */
+  custom?: { waiting: number };
 }
 
 export interface AlertSettings {
@@ -109,12 +115,33 @@ export interface AdminProduct {
   descriptionSq: string | null;
   detailsSq: string | null;
   priceCents: number;
+  /** null = no sale. The dates are optional limits. */
+  salePriceCents: number | null;
+  saleStartsAt: string | null;
+  saleEndsAt: string | null;
+  fit: Fit | null;
+  modelHeightCm: number | null;
+  modelSize: string | null;
+  /** "Complete the look", in display order. */
+  look: { id: string; name: string; status: ProductStatus }[];
   status: ProductStatus;
   category: { id: string; slug: string; name: string } | null;
-  images: { id: string; url: string; alt: string; position: number }[];
+  /** `color` ties a photo to one variant colour; null = shown for all. */
+  images: { id: string; url: string; alt: string; color: string | null; position: number }[];
   variants: AdminVariant[];
   totalStock: number;
   updatedAt: string;
+}
+
+export type ReviewStatus = 'PENDING' | 'APPROVED' | 'HIDDEN';
+export interface AdminReview {
+  id: string;
+  rating: number;
+  body: string | null;
+  authorName: string;
+  status: ReviewStatus;
+  createdAt: string;
+  product: { id: string; name: string };
 }
 
 export interface AdminBanner {
@@ -141,7 +168,8 @@ export interface AdminBanner {
   endsAt: string | null;
 }
 
-export type HomeSectionKey = 'HERO' | 'CATEGORY_RIBBON' | 'NEW_IN' | 'CATEGORY_TILES' | 'PROMO';
+export type HomeSectionKey =
+  'HERO' | 'CATEGORY_RIBBON' | 'SERVICES' | 'NEW_IN' | 'CATEGORY_TILES' | 'FEATURED' | 'PROMO';
 export interface AdminHomeSection {
   key: HomeSectionKey;
   enabled: boolean;
@@ -299,6 +327,24 @@ export interface SalesReportData {
   byCity: { city: string; orders: number; revenueCents: number }[];
 }
 
+/** One heatmap row: views per period, in the order of `periods`. */
+export interface InterestRow {
+  id: string | null;
+  name: string;
+  views: number[];
+  total: number;
+}
+
+export interface InterestData {
+  periods: DateRange[];
+  totalViews: number;
+  previousViews: number;
+  products: InterestRow[];
+  categories: InterestRow[];
+  /** Seven weekdays from Monday, each with 24 hours (Kosovo time). */
+  hours: number[][];
+}
+
 export interface Operations {
   toShip: number;
   shipped: number;
@@ -379,6 +425,7 @@ export interface ShopProfile {
   name: string;
   address?: string | null;
   city?: string | null;
+  hours?: string | null;
   phone?: string | null;
   email?: string | null;
   vatNumber?: string | null;
@@ -386,6 +433,7 @@ export interface ShopProfile {
   website?: string | null;
   instagram?: string | null;
   facebook?: string | null;
+  whatsapp?: string | null;
 }
 
 export type InvoiceField =
@@ -421,11 +469,14 @@ export interface StoreSettings {
   lowStockThreshold: number;
   codEnabled: boolean;
   cardOnDeliveryEnabled: boolean;
+  /** Both null = no delivery time shown. */
+  deliveryDaysMin: number | null;
+  deliveryDaysMax: number | null;
   /** null while the server's defaults are in use. */
   updatedAt: string | null;
 }
 
-const json = (method: string, body: unknown): RequestInit => ({
+export const json = (method: string, body: unknown): RequestInit => ({
   method,
   body: JSON.stringify(body),
 });
@@ -463,9 +514,14 @@ export interface AdminCustomer extends Omit<AdminCustomerSummary, 'lastOrderAt'>
 export const UPLOAD_HEADER = 'x-rks-upload';
 
 /** Uploads one product photo. The API checks, cleans and resizes it. */
-export async function uploadProductImage(
-  file: File,
-): Promise<{ url: string; width: number; height: number }> {
+export async function uploadProductImage(file: File): Promise<{
+  url: string;
+  width: number;
+  height: number;
+  /** File size before and after compression. */
+  originalBytes?: number;
+  bytes?: number;
+}> {
   const form = new FormData();
   form.append('file', file);
   const res = await fetch(apiUrl('/v1/admin/uploads/images'), {
@@ -511,6 +567,35 @@ export const adminApi = {
       json('POST', { delta, reason }),
     ),
 
+  listCustom: (params: URLSearchParams) =>
+    api<Paged<AdminCustomSummary> & { counts: Record<CustomStatus, number> }>(
+      `/v1/admin/custom-made/requests?${params}`,
+      { cache: 'no-store' },
+    ),
+  getCustom: (id: string) =>
+    api<AdminCustomRequest>(`/v1/admin/custom-made/requests/${id}`, { cache: 'no-store' }),
+  /** `body.version` is the one on screen; a stale one is refused. */
+  updateCustom: (
+    id: string,
+    body: {
+      version: number;
+      measurements?: AdminCustomRequest['measurements'];
+      staffNote?: string | null;
+    },
+  ) => api<AdminCustomRequest>(`/v1/admin/custom-made/requests/${id}`, json('PATCH', body)),
+  priceCustom: (
+    id: string,
+    body: { version: number; priceCents: number; depositCents: number; message?: string },
+  ) => api<AdminCustomRequest>(`/v1/admin/custom-made/requests/${id}/price`, json('PUT', body)),
+  moveCustom: (id: string, body: { version: number; status: CustomStatus; note?: string }) =>
+    api<AdminCustomRequest>(`/v1/admin/custom-made/requests/${id}/status`, json('POST', body)),
+  deleteCustom: (id: string) =>
+    api<void>(`/v1/admin/custom-made/requests/${id}`, { method: 'DELETE' }),
+  getCustomOptions: () =>
+    api<AdminCustomOptions>('/v1/admin/custom-made/options', { cache: 'no-store' }),
+  saveCustomOptions: (body: AdminCustomOptions) =>
+    api<AdminCustomOptions>('/v1/admin/custom-made/options', json('PUT', body)),
+
   listOrders: (params: URLSearchParams) =>
     api<
       Paged<AdminOrderSummary> & {
@@ -542,6 +627,27 @@ export const adminApi = {
     api<Paged<AdminCustomerSummary>>(`/v1/admin/customers?${params}`, { cache: 'no-store' }),
   getCustomer: (id: string) =>
     api<AdminCustomer>(`/v1/admin/customers/${id}`, { cache: 'no-store' }),
+
+  /** Same percentage off a category (with its sub-categories), or the whole shop. */
+  startSale: (body: {
+    percent: number;
+    categoryId?: string;
+    startsAt: string | null;
+    endsAt: string | null;
+  }) => api<{ count: number }>('/v1/admin/sales', json('POST', body)),
+  endSale: (categoryId?: string) =>
+    api<{ count: number }>(
+      `/v1/admin/sales${categoryId ? `?${new URLSearchParams({ categoryId })}` : ''}`,
+      { method: 'DELETE' },
+    ),
+
+  listReviews: (params: URLSearchParams) =>
+    api<Paged<AdminReview> & { counts: Record<ReviewStatus, number> }>(
+      `/v1/admin/reviews?${params}`,
+      { cache: 'no-store' },
+    ),
+  moderateReview: (id: string, status: 'APPROVED' | 'HIDDEN') =>
+    api<unknown>(`/v1/admin/reviews/${id}`, json('PATCH', { status })),
 
   listPromotions: () => api<AdminPromotion[]>('/v1/admin/promotions', { cache: 'no-store' }),
   createPromotion: (body: unknown) =>
@@ -629,7 +735,12 @@ export const adminApi = {
     body: Partial<
       Pick<
         StoreSettings,
-        'loyaltyMinOrders' | 'lowStockThreshold' | 'codEnabled' | 'cardOnDeliveryEnabled'
+        | 'loyaltyMinOrders'
+        | 'lowStockThreshold'
+        | 'codEnabled'
+        | 'cardOnDeliveryEnabled'
+        | 'deliveryDaysMin'
+        | 'deliveryDaysMax'
       >
     > &
       Pick<StoreSettings, 'deliveryFeeCents' | 'freeDeliveryFromCents'>,
@@ -637,6 +748,10 @@ export const adminApi = {
 
   salesReport: (r: DateRange) =>
     api<SalesReportData>(`/v1/admin/reports/sales?${new URLSearchParams({ ...r })}`, {
+      cache: 'no-store',
+    }),
+  interestReport: (r: DateRange) =>
+    api<InterestData>(`/v1/admin/reports/interest?${new URLSearchParams({ ...r })}`, {
       cache: 'no-store',
     }),
   operations: () => api<Operations>('/v1/admin/reports/operations', { cache: 'no-store' }),

@@ -1,0 +1,55 @@
+.band {
+  background: var(--color-ink);
+  color: var(--color-on-dark);
+}
+.inner {
+  display: grid;
+  gap: var(--space-8);
+  padding-block: var(--space-12);
+}
+.head {
+  display: grid;
+  gap: var(--space-4);
+  align-content: end;
+  justify-items: start;
+}
+.head h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(3rem, 6vw, 6rem);
+  font-weight: 400;
+  letter-spacing: var(--serif-tracking);
+  line-height: 0.95;
+  text-wrap: balance;
+}
+.head p {
+  margin: 0;
+  color: var(--color-on-dark-muted);
+  font-variant-numeric: tabular-nums;
+}
+.grid {
+  /* The product cards read these: light text on the dark band. */
+  --color-ink-muted: var(--color-on-dark-muted);
+  --color-sale: var(--color-danger-on-dark);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 900px) {
+  .inner {
+    padding-block: var(--space-16);
+  }
+  .head {
+    grid-template-columns: 1fr auto;
+    align-items: end;
+  }
+  .head h2 {
+    grid-column: span 2;
+  }
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

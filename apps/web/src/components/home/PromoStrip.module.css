@@ -1,66 +1,94 @@
-.strip {
+.section {
+  padding-block: var(--space-8);
+}
+/* One hairline around both halves; the photo sits inside it like a mounted print. */
+.frame {
   display: grid;
-  background: var(--color-surface-muted);
-  color: var(--color-ink);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
 }
 @media (min-width: 900px) {
-  .strip {
+  .frame {
     grid-template-columns: 1fr 1fr;
-    min-height: 520px;
   }
 }
 .media {
   position: relative;
-  min-height: 420px;
+  aspect-ratio: 4 / 5;
+  margin: var(--space-3);
   overflow: hidden;
+  background: var(--color-surface-muted);
+}
+@media (min-width: 900px) {
+  .media {
+    aspect-ratio: auto;
+    min-height: clamp(440px, 38vw, 620px);
+    margin: var(--space-4);
+  }
 }
 .img {
   object-fit: cover;
-  object-position: 50% 15%;
-  transition: transform 1600ms var(--ease-silk);
-}
-@media (hover: hover) {
-  .strip:hover .img {
-    transform: scale(1.03);
-  }
+  object-position: 50% 0;
 }
 .copy {
-  display: grid;
-  align-content: center;
-  justify-items: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: var(--space-4);
-  padding: var(--space-12) var(--space-6);
+  padding: var(--space-6) var(--space-4) var(--space-8);
 }
 @media (min-width: 900px) {
   .copy {
-    padding: var(--space-16);
+    justify-content: center;
+    padding: var(--space-12);
+    border-left: 1px solid var(--color-border);
   }
 }
-.copy :global(.eyebrow) {
+.kicker {
   margin: 0;
   color: var(--color-accent-strong);
+  font-size: var(--text-md);
 }
 .title {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
-  font-style: italic;
+  font-size: clamp(2.5rem, 5.5vw, 5.25rem);
   font-weight: 400;
-  line-height: 1.05;
-}
-.rule {
-  width: 48px;
-  height: 1px;
-  background: var(--color-accent);
+  letter-spacing: var(--serif-tracking);
+  line-height: 0.98;
+  text-wrap: balance;
 }
 .text {
-  max-width: 42ch;
-  margin: 0 0 var(--space-2);
+  max-width: 44ch;
+  margin: 0;
   color: var(--color-ink-muted);
-  line-height: 1.7;
+  font-size: 1rem;
+  line-height: 1.6;
 }
-@media (prefers-reduced-motion: reduce) {
-  .img {
-    transition: none;
-  }
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.facts li {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: var(--label-size);
+  font-variant-numeric: tabular-nums;
+}
+.facts a {
+  text-decoration: none;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
 }

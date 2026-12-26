@@ -7,6 +7,7 @@ import { PageIntro } from '@/components/layout/PageIntro';
 import { OrderSummary } from '@/components/cart/OrderSummary';
 import { format } from '@/i18n/dictionaries';
 import { accountApi, formatOrderDate, hasInvoice, type CustomerOrder } from '@/lib/account';
+import { colorName } from '@/lib/color-names';
 import { formatPrice } from '@/lib/money';
 import styles from './account.module.css';
 
@@ -34,7 +35,7 @@ export function AccountOrderDetail({ id }: { id: string }) {
   }
 
   return (
-    <>
+    <div className="fade-in">
       <PageIntro eyebrow={t.account.orders} title={order.orderNumber}>
         <p className={styles.hint}>
           {format(t.account.placed, { date: formatOrderDate(order.createdAt, locale) })} ·{' '}
@@ -62,7 +63,7 @@ export function AccountOrderDetail({ id }: { id: string }) {
                 <div>
                   <strong>{i.productName}</strong>
                   <p className={styles.hint}>
-                    {i.size} · {i.color} × {i.quantity}
+                    {i.size} · {colorName(i.color, locale)} × {i.quantity}
                   </p>
                 </div>
                 <span />
@@ -89,6 +90,6 @@ export function AccountOrderDetail({ id }: { id: string }) {
           </p>
         </section>
       </div>
-    </>
+    </div>
   );
 }

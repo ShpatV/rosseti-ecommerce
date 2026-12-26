@@ -1,0 +1,50 @@
+.fit {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+.fit p {
+  margin: 0;
+}
+.fit strong {
+  margin-right: var(--space-1);
+  color: var(--color-ink);
+  font-weight: 500;
+}
+.delivery {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+.delivery li {
+  color: var(--color-ink-muted);
+}
+.delivery li:first-child {
+  color: var(--color-ink);
+  font-weight: 500;
+}
+.share {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  font-size: var(--text-sm);
+}
+.share button,
+.share a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}

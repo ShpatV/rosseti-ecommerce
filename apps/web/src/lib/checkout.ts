@@ -16,6 +16,7 @@ export interface QuoteLine {
   imageUrl: string | null;
   quantity: number;
   unitPriceCents: number;
+  wasUnitPriceCents?: number | null;
   available: boolean;
   lowStock: boolean;
 }
@@ -66,11 +67,17 @@ export type FieldError = 'required' | 'phone' | 'email';
 const toItems = (cart: Cart) =>
   cart.lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity }));
 
+export interface CheckoutOptions {
+  feeCents: number;
+  /** 0 = no free-delivery threshold. */
+  freeFromCents: number;
+  paymentMethods: PaymentMethod[];
+  /** Usual delivery time in working days; null until the shop sets it. */
+  deliveryDays?: { min: number; max: number } | null;
+}
+
 /** Delivery prices and the payment methods offered right now (CDN-cached). */
-export const checkoutOptions = () =>
-  api<{ feeCents: number; freeFromCents: number; paymentMethods: PaymentMethod[] }>(
-    '/v1/settings/checkout',
-  );
+export const checkoutOptions = () => api<CheckoutOptions>('/v1/settings/checkout');
 
 export const quoteCart = (cart: Cart, code?: string | null) =>
   api<Quote>('/v1/cart/quote', {
@@ -134,6 +141,7 @@ export function applyQuote(cart: Cart, quote: Quote) {
         size: q.size,
         color: q.color,
         priceCents: q.unitPriceCents,
+        ...(q.wasUnitPriceCents ? { wasPriceCents: q.wasUnitPriceCents } : {}),
         imageUrl: q.imageUrl ?? undefined,
         slug: q.slug,
       },

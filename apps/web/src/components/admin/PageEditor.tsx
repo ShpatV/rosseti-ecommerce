@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { adminApi, type AdminInfoPage } from '@/lib/admin-api';
 import { InfoText } from '@/components/info/InfoText';
+import { FormFooter } from './Message';
+import { AdminForm } from './AdminForm';
 import styles from './admin.module.css';
 import { DetailSkeleton } from './TableSkeleton';
 
@@ -95,9 +97,9 @@ export function PageEditor({ slug }: { slug: string }) {
   const langName = lang === 'En' ? 'English' : 'Albanian';
 
   return (
-    <form className={styles.pageEditor} onSubmit={save} noValidate>
+    <AdminForm className={`${styles.pageEditor} ${styles.appear}`} onSubmit={save} noValidate>
       <section className={styles.card}>
-        <div className={styles.tabs} role="tablist" aria-label="Language">
+        <div className={`${styles.tabs} ${styles.segmented}`} role="tablist" aria-label="Language">
           {LANGS.map(([l, label]) => (
             <button
               key={l}
@@ -145,27 +147,28 @@ export function PageEditor({ slug }: { slug: string }) {
           />
           <span>Show in the shop</span>
         </label>
-        <div className={styles.actions}>
+        <FormFooter
+          error={
+            error && (
+              <>
+                {error}{' '}
+                {stale && (
+                  <button type="button" className={styles.secondary} onClick={load}>
+                    Load their version
+                  </button>
+                )}
+              </>
+            )
+          }
+          success={status}
+        >
           <button type="submit" className={styles.primary} disabled={busy}>
             Save
           </button>
-          {dirty && !busy && <span className={styles.muted}>Unsaved changes</span>}
-          {status && (
-            <p role="status" className={styles.success}>
-              {status}
-            </p>
+          {dirty && !busy && (
+            <span className={`${styles.muted} ${styles.appear}`}>Unsaved changes</span>
           )}
-          {error && (
-            <p role="alert" className={styles.error}>
-              {error}{' '}
-              {stale && (
-                <button type="button" className={styles.secondary} onClick={load}>
-                  Load their version
-                </button>
-              )}
-            </p>
-          )}
-        </div>
+        </FormFooter>
       </section>
       <section className={styles.card} aria-label="Preview">
         <p className={styles.muted}>Preview ({langName})</p>
@@ -177,6 +180,6 @@ export function PageEditor({ slug }: { slug: string }) {
           </Link>
         </p>
       </section>
-    </form>
+    </AdminForm>
   );
 }

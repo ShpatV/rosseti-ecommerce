@@ -3,13 +3,26 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import Link from 'next/link';
 import { ApiError } from '@/lib/api';
-import { getProduct, getRelated } from '@/lib/catalog';
+import { getProduct, getRelated, getReviews } from '@/lib/catalog';
 import { getInfoPage } from '@/lib/pages';
-import { formatPrice } from '@/lib/money';
+import { deliveryOptionsSafe } from '@/lib/delivery';
+import { formatPrice, oneDecimal } from '@/lib/money';
+import { lastDay } from '@/lib/sale';
+import { getShopProfileSafe } from '@/lib/shop';
+import { ChosenColorProvider } from '@/components/product/ChosenColor';
+import { DeliveryInfo } from '@/components/product/DeliveryInfo';
+import { FitNote } from '@/components/product/FitNote';
+import { Price } from '@/components/product/Price';
+import { Reviews } from '@/components/product/Reviews';
+import { ShareLinks } from '@/components/product/ShareLinks';
+import { Stars } from '@/components/product/Stars';
 import { AddToBag } from '@/components/product/AddToBag';
 import { ProductGallery } from '@/components/product/ProductGallery';
 import { ProductDetails } from '@/components/product/ProductDetails';
 import { ProductCard } from '@/components/product/ProductCard';
+import { cardData } from '@/components/product/card-data';
+import { PickedForYou } from '@/components/product/PickedForYou';
+import { ProductViewBeacon } from '@/components/product/ProductViewBeacon';
 import { RecentlyViewed } from '@/components/product/SavedProducts';
 import { WishlistButton } from '@/components/product/WishlistButton';
 import { StickyBuyBar } from '@/components/product/StickyBuyBar';
@@ -57,9 +70,12 @@ export default async function ProductPage({ params }: { params: Params }) {
   if (!isLocale(locale)) notFound();
   const t = getDictionary(locale);
   const p = await load(slug, locale);
-  const [related, sizeGuide] = await Promise.all([
+  const [related, sizeGuide, reviews, delivery, shop] = await Promise.all([
     getRelated(p.slug, locale),
     getInfoPage('size-guide', locale).catch(() => null),
+    getReviews(p.slug),
+    deliveryOptionsSafe(),
+    getShopProfileSafe(),
   ]);
   const inStock = p.variants.some((v) => v.available);
 
@@ -74,9 +90,15 @@ export default async function ProductPage({ params }: { params: Params }) {
     { name: p.name, path: localizePath(`/products/${p.slug}`, locale) },
   ];
 
+  const saved = p.wasPriceCents ? p.wasPriceCents - p.priceCents : 0;
+  const saleNotes = [
+    saved > 0 && format(t.sale.save, { amount: formatPrice(saved) }),
+    saved > 0 && p.saleEndsAt && format(t.sale.until, { date: lastDay(p.saleEndsAt) }),
+  ].filter(Boolean);
+
   return (
-    <>
-      <div className={`container ${styles.layout}`}>
+    <ChosenColorProvider>
+      <div className={`container ${styles.layout}`} data-thumbs={p.images.length > 1 || undefined}>
         <ProductGallery
           images={p.images}
           name={p.name}
@@ -92,11 +114,33 @@ export default async function ProductPage({ params }: { params: Params }) {
             <h1 className={styles.title}>{p.name}</h1>
             <WishlistButton slug={p.slug} name={p.name} />
           </div>
-          <p className={styles.price}>{formatPrice(p.priceCents)}</p>
-          <div id="buy">
-            <AddToBag product={p} />
+          {p.rating && (
+            <a href="#reviews" className={styles.rating}>
+              <Stars rating={p.rating.average} />
+              <span>
+                {format(p.rating.count === 1 ? t.reviews.summaryOne : t.reviews.summaryOther, {
+                  average: oneDecimal(p.rating.average, locale),
+                  count: p.rating.count,
+                })}
+              </span>
+            </a>
+          )}
+          <div>
+            <p className={styles.price}>
+              <Price
+                priceCents={p.priceCents}
+                wasPriceCents={p.wasPriceCents}
+                locale={locale}
+                badge
+              />
+            </p>
+            {saleNotes.length > 0 && <p className={styles.saleNote}>{saleNotes.join(' · ')}</p>}
           </div>
-          <p className="eyebrow">{t.product.delivery}</p>
+          <div id="buy">
+            <AddToBag product={p} fitNote={<FitNote product={p} locale={locale} />} />
+          </div>
+          <DeliveryInfo options={delivery} priceCents={p.priceCents} locale={locale} />
+          <ShareLinks name={p.name} url={url} whatsapp={shop?.whatsapp} />
           <ProductDetails
             description={p.description}
             details={p.details}
@@ -106,6 +150,20 @@ export default async function ProductPage({ params }: { params: Params }) {
         </div>
         <JsonLd data={[productJsonLd(p, { siteUrl: site, url }), breadcrumbJsonLd(site, crumbs)]} />
       </div>
+      {p.look && p.look.length > 0 && (
+        <section className={`container ${styles.more}`} aria-labelledby="look">
+          <h2 id="look" className={styles.moreTitle}>
+            {t.product.completeLook}
+          </h2>
+          <ul className={grid.grid}>
+            {p.look.map((l) => (
+              <li key={l.id}>
+                <ProductCard locale={locale} product={cardData(l)} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {related.length > 0 && (
         <section className={`container ${styles.more}`} aria-labelledby="also-like">
           <h2 id="also-like" className={styles.moreTitle}>
@@ -114,27 +172,26 @@ export default async function ProductPage({ params }: { params: Params }) {
           <ul className={grid.grid}>
             {related.map((r) => (
               <li key={r.id}>
-                <ProductCard
-                  locale={locale}
-                  product={{
-                    slug: r.slug,
-                    name: r.name,
-                    priceCents: r.priceCents,
-                    imageUrl: r.imageUrl ?? '/placeholder.svg',
-                    hoverImageUrl: r.hoverImageUrl ?? undefined,
-                    inStock: r.inStock,
-                    colors: r.colors,
-                  }}
-                />
+                <ProductCard locale={locale} product={cardData(r)} />
               </li>
             ))}
           </ul>
         </section>
       )}
+      {reviews && <Reviews slug={p.slug} reviews={reviews} locale={locale} />}
+      <PickedForYou current={p.slug} exclude={related.map((r) => r.slug)} />
+      <ProductViewBeacon slug={p.slug} />
       <div className="container">
         <RecentlyViewed current={p.slug} />
       </div>
-      {inStock && <StickyBuyBar targetId="buy" name={p.name} priceCents={p.priceCents} />}
-    </>
+      {inStock && (
+        <StickyBuyBar
+          targetId="buy"
+          name={p.name}
+          priceCents={p.priceCents}
+          wasPriceCents={p.wasPriceCents}
+        />
+      )}
+    </ChosenColorProvider>
   );
 }

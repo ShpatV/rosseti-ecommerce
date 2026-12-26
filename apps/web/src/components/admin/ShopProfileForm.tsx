@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { adminApi, type ShopProfile } from '@/lib/admin-api';
+import { FormFooter } from './Message';
+import { AdminForm } from './AdminForm';
 import styles from './admin.module.css';
 import { DetailSkeleton } from './TableSkeleton';
 
@@ -13,11 +15,22 @@ const FIELDS: { key: Key; label: string; type?: string; hint?: string; wide?: bo
   { key: 'email', label: 'Email', type: 'email' },
   { key: 'address', label: 'Address' },
   { key: 'city', label: 'City' },
+  {
+    key: 'hours',
+    label: 'Opening hours',
+    hint: 'e.g. 10:00 – 22:00. Shown on the homepage in both languages; empty hides them.',
+  },
   { key: 'vatNumber', label: 'VAT number (NUI)', hint: 'Printed on invoices' },
   { key: 'businessNumber', label: 'Business number (NRB)' },
   { key: 'website', label: 'Website', type: 'url' },
   { key: 'instagram', label: 'Instagram', type: 'url' },
   { key: 'facebook', label: 'Facebook', type: 'url' },
+  {
+    key: 'whatsapp',
+    label: 'WhatsApp number',
+    type: 'tel',
+    hint: 'With country code, e.g. +383 44 123 456. Adds “Ask on WhatsApp” to product pages.',
+  },
 ];
 
 /** Shop details used in emails, invoices and the storefront footer. */
@@ -76,7 +89,15 @@ export function ShopProfileForm() {
   }
 
   return (
-    <form className={styles.card} onSubmit={save} aria-label="Shop details">
+    <AdminForm
+      onEdit={() => {
+        setError(undefined);
+        setStatus(undefined);
+      }}
+      className={`${styles.card} ${styles.appear}`}
+      onSubmit={save}
+      aria-label="Shop details"
+    >
       <h2>Shop details</h2>
       <div className={styles.grid2}>
         {FIELDS.map((f) => (
@@ -93,21 +114,11 @@ export function ShopProfileForm() {
           </label>
         ))}
       </div>
-      <div className={styles.actions}>
+      <FormFooter error={error} success={status}>
         <button type="submit" className={styles.primary} disabled={saving}>
           Save shop details
         </button>
-        {status && (
-          <p role="status" className={styles.success}>
-            {status}
-          </p>
-        )}
-        {error && (
-          <p role="alert" className={styles.error}>
-            {error}
-          </p>
-        )}
-      </div>
-    </form>
+      </FormFooter>
+    </AdminForm>
   );
 }

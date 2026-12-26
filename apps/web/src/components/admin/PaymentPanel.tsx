@@ -11,6 +11,9 @@ import {
   PAYMENT_STATUS_LABELS,
 } from '@/lib/admin-orders';
 import { formatPrice } from '@/lib/money';
+import { Collapse } from './Collapse';
+import { FormFooter, Message } from './Message';
+import feedback from './Feedback.module.css';
 import styles from './admin.module.css';
 
 type Step = 'ATTEMPTING' | 'FAILED' | 'PAID' | 'REFUNDED';
@@ -125,90 +128,99 @@ export function PaymentPanel({
         </ol>
       )}
 
-      {next.length > 0 && !form && (
-        <div className={styles.actions}>
-          {next.map((s) => (
-            <button
-              key={s}
-              type="button"
-              className={
-                s === 'PAID' ? styles.primary : s === 'REFUNDED' ? styles.danger : styles.secondary
-              }
-              disabled={busy}
-              onClick={() => open(s)}
-            >
-              {BUTTONS[s]}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {form && (
-        <form
-          className={styles.grid2}
-          onSubmit={(e) => {
-            e.preventDefault();
-            void send(form);
-          }}
-          aria-label={BUTTONS[form].replace('…', '')}
-        >
-          {NEEDS_FORM.includes(form) && (
-            <div className={styles.field}>
-              <label htmlFor="pay-reason">What happened</label>
-              <input
-                id="pay-reason"
-                value={reason}
-                maxLength={300}
-                placeholder={form === 'FAILED' ? 'e.g. card declined, bank error' : 'e.g. returned'}
-                aria-invalid={fieldError && !reason.trim() ? true : undefined}
-                onChange={(e) => {
-                  setReason(e.target.value);
-                  setFieldError(undefined);
-                }}
-              />
-            </div>
-          )}
-          {form === 'REFUNDED' && (
-            <div className={styles.field}>
-              <label htmlFor="pay-amount">Amount (€)</label>
-              <input
-                id="pay-amount"
-                inputMode="decimal"
-                value={amount}
-                onChange={(e) => {
-                  setAmount(e.target.value);
-                  setFieldError(undefined);
-                }}
-              />
-            </div>
-          )}
-          <div className={styles.field}>
-            <label htmlFor="pay-ref">Reference (optional)</label>
-            <input
-              id="pay-ref"
-              value={reference}
-              maxLength={100}
-              placeholder="Terminal slip or transaction number"
-              onChange={(e) => setReference(e.target.value)}
-            />
-          </div>
-          {fieldError && <p className={styles.error}>{fieldError}</p>}
+      <div>
+        <Collapse open={next.length > 0 && !form}>
           <div className={styles.actions}>
-            <button type="submit" className={styles.primary} disabled={busy}>
-              Save
-            </button>
-            <button type="button" className={styles.secondary} onClick={() => setForm(undefined)}>
-              Back
-            </button>
+            {next.map((s) => (
+              <button
+                key={s}
+                type="button"
+                className={
+                  s === 'PAID'
+                    ? styles.primary
+                    : s === 'REFUNDED'
+                      ? styles.danger
+                      : styles.secondary
+                }
+                disabled={busy}
+                onClick={() => open(s)}
+              >
+                {BUTTONS[s]}
+              </button>
+            ))}
           </div>
-        </form>
-      )}
+        </Collapse>
 
-      {error && (
-        <p role="alert" className={styles.error}>
-          {error}
-        </p>
-      )}
+        <Collapse open={!!form}>
+          {form && (
+            <form
+              className={styles.grid2}
+              onSubmit={(e) => {
+                e.preventDefault();
+                void send(form);
+              }}
+              aria-label={BUTTONS[form].replace('…', '')}
+            >
+              {NEEDS_FORM.includes(form) && (
+                <div className={styles.field}>
+                  <label htmlFor="pay-reason">What happened</label>
+                  <input
+                    id="pay-reason"
+                    value={reason}
+                    maxLength={300}
+                    placeholder={
+                      form === 'FAILED' ? 'e.g. card declined, bank error' : 'e.g. returned'
+                    }
+                    aria-invalid={fieldError && !reason.trim() ? true : undefined}
+                    onChange={(e) => {
+                      setReason(e.target.value);
+                      setFieldError(undefined);
+                    }}
+                  />
+                </div>
+              )}
+              {form === 'REFUNDED' && (
+                <div className={styles.field}>
+                  <label htmlFor="pay-amount">Amount (€)</label>
+                  <input
+                    id="pay-amount"
+                    inputMode="decimal"
+                    value={amount}
+                    onChange={(e) => {
+                      setAmount(e.target.value);
+                      setFieldError(undefined);
+                    }}
+                  />
+                </div>
+              )}
+              <div className={styles.field}>
+                <label htmlFor="pay-ref">Reference (optional)</label>
+                <input
+                  id="pay-ref"
+                  value={reference}
+                  maxLength={100}
+                  placeholder="Terminal slip or transaction number"
+                  onChange={(e) => setReference(e.target.value)}
+                />
+              </div>
+              <FormFooter error={fieldError}>
+                <button type="submit" className={styles.primary} disabled={busy}>
+                  Save
+                </button>
+                <button
+                  type="button"
+                  className={styles.secondary}
+                  onClick={() => setForm(undefined)}
+                >
+                  Back
+                </button>
+              </FormFooter>
+            </form>
+          )}
+        </Collapse>
+
+        <Message className={feedback.footerMessage}>{error}</Message>
+      </div>
     </section>
   );
 }

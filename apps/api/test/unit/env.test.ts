@@ -23,6 +23,19 @@ describe('loadConfig', () => {
     expect(config.CORS_ORIGINS).toEqual(['https://a.com', 'https://b.com']);
   });
 
+  it('needs both Google sign-in values, or neither', () => {
+    expect(loadConfig(base).GOOGLE_CLIENT_ID).toBeUndefined();
+    expect(() => loadConfig({ ...base, GOOGLE_CLIENT_ID: 'id' })).toThrow(/GOOGLE_CLIENT_SECRET/);
+    expect(
+      loadConfig({ ...base, GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: 's' }),
+    ).toMatchObject({ GOOGLE_CLIENT_ID: 'id', API_PUBLIC_URL: 'http://localhost:4000' });
+  });
+
+  it('treats an empty Gemini key, as docker compose passes it, as no key', () => {
+    expect(loadConfig({ ...base, GEMINI_API_KEY: '' }).GEMINI_API_KEY).toBeUndefined();
+    expect(loadConfig({ ...base, GEMINI_API_KEY: ' key ' }).GEMINI_API_KEY).toBe('key');
+  });
+
   it('refuses a JWT secret shorter than 32 characters', () => {
     expect(() => loadConfig({ ...base, JWT_SECRET: 'short' })).toThrow(/JWT_SECRET/);
   });

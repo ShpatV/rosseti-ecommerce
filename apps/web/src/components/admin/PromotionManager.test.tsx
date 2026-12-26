@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Toaster } from './Toaster';
 import { PromotionManager } from './PromotionManager';
 
 const promo = (over = {}) => ({
@@ -48,6 +49,7 @@ describe('PromotionManager', () => {
     vi.stubGlobal('fetch', fetch);
     render(<PromotionManager />);
 
+    await userEvent.click(await screen.findByRole('button', { name: 'New code' }));
     await userEvent.type(await screen.findByLabelText(/^code$/i), 'tenoff');
     await userEvent.selectOptions(screen.getByLabelText(/type/i), 'FIXED');
     await userEvent.type(screen.getByLabelText(/amount off/i), '10');
@@ -92,7 +94,12 @@ describe('PromotionManager', () => {
         return reply([promo(lists > 1 ? { active: false, version: 4 } : {})]);
       }),
     );
-    render(<PromotionManager />);
+    render(
+      <>
+        <PromotionManager />
+        <Toaster />
+      </>,
+    );
     const row = await screen.findByRole('row', { name: /WINTER20/ });
     await userEvent.click(within(row).getByRole('button', { name: /pause/i }));
 

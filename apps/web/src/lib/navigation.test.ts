@@ -7,13 +7,17 @@ describe('navigation', () => {
       '/admin/products',
       '/admin/categories',
       '/admin/orders',
+      '/admin/custom',
       '/admin/inventory',
       '/admin/customers',
+      '/admin/reviews',
       '/admin/home',
       '/admin/pages',
+      '/admin/chatbot',
       '/admin/promotions',
       '/admin/loyalty',
       '/admin/analytics',
+      '/admin/interest',
       '/admin/settings',
     ]);
   });

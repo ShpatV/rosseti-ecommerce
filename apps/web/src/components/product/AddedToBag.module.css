@@ -6,7 +6,7 @@
 .backdrop {
   position: absolute;
   inset: 0;
-  background: rgb(17 17 17 / 0.35);
+  background: var(--color-scrim);
   animation: fade 0.2s ease-out both;
 }
 .panel {
@@ -16,7 +16,7 @@
   gap: var(--space-6);
   padding: var(--space-6);
   background: var(--color-paper);
-  box-shadow: 0 -12px 40px rgb(43 33 27 / 0.18);
+  box-shadow: 0 -12px 40px color-mix(in srgb, var(--color-ink) 18%, transparent);
   animation: up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 @media (min-width: 768px) {
@@ -25,7 +25,7 @@
     width: min(420px, 100vw);
     align-content: start;
     padding: var(--space-8);
-    box-shadow: -12px 0 40px rgb(43 33 27 / 0.14);
+    box-shadow: -12px 0 40px color-mix(in srgb, var(--color-ink) 14%, transparent);
     animation-name: left;
   }
 }
@@ -68,7 +68,7 @@
 }
 .thumb {
   position: relative;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: var(--ratio-product);
   background: var(--color-surface-muted);
   overflow: hidden;
 }

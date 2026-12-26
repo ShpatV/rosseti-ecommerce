@@ -5,6 +5,13 @@ import { adminKeys, adminQueryClient, useAdminQuery } from '@/lib/admin-query';
 import { ApiError } from '@/lib/api';
 import { adminApi, type TeamMember } from '@/lib/admin-api';
 import { formatDateTime } from '@/lib/admin-orders';
+import { AdminForm } from './AdminForm';
+import { KeyRound, Plus, Power } from 'lucide-react';
+import { Dialog } from './Dialog';
+import { RowMenu } from './RowMenu';
+import { FormFooter, Message } from './Message';
+import feedback from './Feedback.module.css';
+import { Avatar } from './Avatar';
 import styles from './admin.module.css';
 import { TableSkeleton } from './TableSkeleton';
 
@@ -28,6 +35,9 @@ export function TeamManager({ currentId }: { currentId?: string }) {
   const [status, setStatus] = useState<string>();
   const [busy, setBusy] = useState<string>();
   const [resetFor, setResetFor] = useState<TeamMember>();
+  const [resetting, setResetting] = useState(false);
+  const [resetError, setResetError] = useState<string>();
+  const [adding, setAdding] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [add, setAdd] = useState({
     name: '',
@@ -76,6 +86,7 @@ export function TeamManager({ currentId }: { currentId?: string }) {
       });
       setTeam((t) => [...(t ?? []), m]);
       setAdd({ name: '', email: '', role: 'STAFF', password: '' });
+      setAdding(false);
       setStatus(`${m.name} can now sign in. Share the temporary password in person.`);
     } catch (err) {
       setAddError(errorText(err, 'Could not add.'));
@@ -87,37 +98,51 @@ export function TeamManager({ currentId }: { currentId?: string }) {
   async function submitPassword(e: React.FormEvent) {
     e.preventDefault();
     if (!resetFor) return;
-    setError(undefined);
+    setResetError(undefined);
     if (newPassword.length < MIN_PASSWORD)
-      return setError(`Use at least ${MIN_PASSWORD} characters.`);
+      return setResetError(`Use at least ${MIN_PASSWORD} characters.`);
     setBusy(resetFor.id);
     try {
       await adminApi.setTeamPassword(resetFor.id, newPassword);
       replace({ ...resetFor, locked: false });
       setStatus(`Password changed. ${resetFor.name} was signed out everywhere.`);
-      setResetFor(undefined);
+      setResetting(false);
       setNewPassword('');
     } catch (err) {
-      setError(errorText(err, 'Could not change the password.'));
+      setResetError(errorText(err, 'Could not change the password.'));
     } finally {
       setBusy(undefined);
     }
   }
 
   return (
-    <>
+    <div className={styles.appear}>
       <section className={styles.card}>
-        <h2>Team</h2>
+        <div className={styles.cardHead}>
+          <h2>Team</h2>
+          <button
+            type="button"
+            className={styles.primary}
+            onClick={() => {
+              setAddError(undefined);
+              setAdding(true);
+            }}
+          >
+            <Plus size={16} aria-hidden />
+            Add person
+          </button>
+        </div>
         <div className={styles.tableWrap}>
           <table className={`${styles.table} ${styles.stackTable}`}>
             <thead>
               <tr>
                 <th>Name</th>
-                <th>Email</th>
                 <th>Role</th>
                 <th>Status</th>
                 <th>Last sign-in</th>
-                <th>Actions</th>
+                <th>
+                  <span className={styles.visuallyHidden}>Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -126,11 +151,16 @@ export function TeamManager({ currentId }: { currentId?: string }) {
                 return (
                   <tr key={m.id} aria-label={`${m.name} ${m.email}`}>
                     <td data-label="Name">
-                      <span>
-                        {m.name} {self && <span className={styles.muted}>(you)</span>}
-                      </span>
+                      <div className={styles.rowMain}>
+                        <Avatar name={m.name} />
+                        <div className={styles.rowText}>
+                          <strong>
+                            {m.name} {self && <span className={styles.muted}>(you)</span>}
+                          </strong>
+                          <span className={styles.sub}>{m.email}</span>
+                        </div>
+                      </div>
                     </td>
-                    <td data-label="Email">{m.email}</td>
                     <td data-label="Role">
                       <select
                         aria-label={`Role for ${m.name}`}
@@ -156,33 +186,31 @@ export function TeamManager({ currentId }: { currentId?: string }) {
                     <td data-label="Last sign-in">
                       {m.lastLoginAt ? formatDateTime(m.lastLoginAt) : 'Never'}
                     </td>
-                    <td data-label="Actions">
-                      <div className={styles.actions} style={{ marginTop: 0 }}>
-                        {!self && (
-                          <button
-                            type="button"
-                            className={m.active ? styles.danger : styles.secondary}
-                            disabled={busy === m.id}
-                            aria-label={`${m.active ? 'Switch off' : 'Switch on'} ${m.name}`}
-                            onClick={() => update(m, { active: !m.active })}
-                          >
-                            {m.active ? 'Switch off' : 'Switch on'}
-                          </button>
-                        )}
-                        {!self && (
-                          <button
-                            type="button"
-                            className={styles.secondary}
-                            onClick={() => {
-                              setResetFor(m);
-                              setNewPassword('');
-                              setError(undefined);
-                            }}
-                          >
-                            New password <span className={styles.visuallyHidden}>for {m.name}</span>
-                          </button>
-                        )}
-                      </div>
+                    <td className={styles.menuCell}>
+                      {!self && (
+                        <RowMenu
+                          label={`Actions for ${m.name}`}
+                          items={[
+                            {
+                              label: 'Set a new password',
+                              icon: KeyRound,
+                              onSelect: () => {
+                                setResetFor(m);
+                                setNewPassword('');
+                                setResetError(undefined);
+                                setResetting(true);
+                              },
+                            },
+                            {
+                              label: m.active ? 'Switch off' : 'Switch on',
+                              icon: Power,
+                              danger: m.active,
+                              disabled: busy === m.id,
+                              onSelect: () => update(m, { active: !m.active }),
+                            },
+                          ]}
+                        />
+                      )}
                     </td>
                   </tr>
                 );
@@ -190,97 +218,107 @@ export function TeamManager({ currentId }: { currentId?: string }) {
             </tbody>
           </table>
         </div>
-        {resetFor && (
-          <form className={styles.inlineForm} onSubmit={submitPassword}>
-            <label htmlFor="team-new-password" className={styles.visuallyHidden}>
-              New password for {resetFor.name}
+        <div>
+          <Message className={feedback.footerMessage}>{error}</Message>
+          <Message tone="success" className={feedback.footerMessage}>
+            {error ? undefined : status}
+          </Message>
+        </div>
+      </section>
+
+      <Dialog
+        open={resetting}
+        onClose={() => setResetting(false)}
+        title={`Set a new password for ${resetFor?.name ?? ''}`}
+        description="They are signed out everywhere and use this one from now on."
+      >
+        <form onSubmit={submitPassword}>
+          <div className={styles.field}>
+            <label htmlFor="team-new-password">
+              New password <span className={styles.visuallyHidden}>for {resetFor?.name}</span>
             </label>
             <input
               id="team-new-password"
               type="password"
               autoComplete="new-password"
-              placeholder={`New password for ${resetFor.name}`}
               value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-            />
-            <button type="submit" className={styles.primary} disabled={busy === resetFor.id}>
-              Set password
-            </button>
-            <button
-              type="button"
-              className={styles.secondary}
-              onClick={() => setResetFor(undefined)}
-            >
-              Cancel
-            </button>
-          </form>
-        )}
-        {status && (
-          <p role="status" className={styles.success}>
-            {status}
-          </p>
-        )}
-        {error && (
-          <p role="alert" className={styles.error}>
-            {error}
-          </p>
-        )}
-      </section>
-
-      <form className={styles.card} onSubmit={submitAdd} aria-label="Add a team member" noValidate>
-        <h2>Add a team member</h2>
-        <div className={styles.grid2}>
-          <div className={styles.field}>
-            <label htmlFor="add-name">Name</label>
-            <input
-              id="add-name"
-              value={add.name}
-              maxLength={120}
-              onChange={(e) => setAdd({ ...add, name: e.target.value })}
-            />
-          </div>
-          <div className={styles.field}>
-            <label htmlFor="add-email">Email</label>
-            <input
-              id="add-email"
-              type="email"
-              value={add.email}
-              maxLength={254}
-              onChange={(e) => setAdd({ ...add, email: e.target.value })}
-            />
-          </div>
-          <div className={styles.field}>
-            <label htmlFor="add-role">Role</label>
-            <select
-              id="add-role"
-              value={add.role}
-              onChange={(e) => setAdd({ ...add, role: e.target.value as TeamMember['role'] })}
-            >
-              <option value="STAFF">Staff: orders, products, stock</option>
-              <option value="ADMIN">Admin: also prices, settings, refunds, team</option>
-            </select>
-          </div>
-          <div className={styles.field}>
-            <label htmlFor="add-password">Temporary password</label>
-            <input
-              id="add-password"
-              type="password"
-              autoComplete="new-password"
-              value={add.password}
               onChange={(e) => {
-                setAdd({ ...add, password: e.target.value });
-                setAddError(undefined);
+                setNewPassword(e.target.value);
+                setResetError(undefined);
               }}
             />
+            <small>At least {MIN_PASSWORD} characters.</small>
           </div>
-        </div>
-        <div className={styles.actions}>
-          <button type="submit" className={styles.primary} disabled={busy === 'add'}>
-            Add
-          </button>
-          {addError && <p className={styles.error}>{addError}</p>}
-        </div>
-      </form>
-    </>
+          <FormFooter error={resetError}>
+            <button type="button" className={styles.secondary} onClick={() => setResetting(false)}>
+              Cancel
+            </button>
+            <button type="submit" className={styles.primary} disabled={busy === resetFor?.id}>
+              Set password
+            </button>
+          </FormFooter>
+        </form>
+      </Dialog>
+
+      <Dialog open={adding} onClose={() => setAdding(false)} title="Add a team member" wide>
+        <AdminForm
+          onEdit={() => setAddError(undefined)}
+          onSubmit={submitAdd}
+          aria-label="Add a team member"
+          noValidate
+        >
+          <div className={styles.grid2}>
+            <div className={styles.field}>
+              <label htmlFor="add-name">Name</label>
+              <input
+                id="add-name"
+                value={add.name}
+                maxLength={120}
+                onChange={(e) => setAdd({ ...add, name: e.target.value })}
+              />
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="add-email">Email</label>
+              <input
+                id="add-email"
+                type="email"
+                value={add.email}
+                maxLength={254}
+                onChange={(e) => setAdd({ ...add, email: e.target.value })}
+              />
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="add-role">Role</label>
+              <select
+                id="add-role"
+                value={add.role}
+                onChange={(e) => setAdd({ ...add, role: e.target.value as TeamMember['role'] })}
+              >
+                <option value="STAFF">Staff: orders, products, stock</option>
+                <option value="ADMIN">Admin: also prices, settings, refunds, team</option>
+              </select>
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="add-password">Temporary password</label>
+              <input
+                id="add-password"
+                type="password"
+                autoComplete="new-password"
+                value={add.password}
+                onChange={(e) => setAdd({ ...add, password: e.target.value })}
+              />
+            </div>
+          </div>
+          <FormFooter error={addError}>
+            <button type="button" className={styles.secondary} onClick={() => setAdding(false)}>
+              Cancel
+            </button>
+            <button type="submit" className={styles.primary} disabled={busy === 'add'}>
+              Add
+            </button>
+          </FormFooter>
+        </AdminForm>
+      </Dialog>
+    </div>
   );
 }

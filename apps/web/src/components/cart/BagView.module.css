@@ -51,7 +51,7 @@
 
 .thumb {
   position: relative;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: var(--ratio-product);
   background: var(--color-surface-muted);
   overflow: hidden;
 }
@@ -61,8 +61,8 @@
 }
 
 .info {
-  display: grid;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-1);
 }
 
@@ -90,7 +90,7 @@
 
 .note {
   margin: 0;
-  color: var(--color-accent);
+  color: var(--color-accent-strong);
   font-size: var(--text-sm);
 }
 
@@ -150,12 +150,14 @@
 }
 
 .summary dl {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-3);
   margin: 0;
 }
 
-.summary dl > div {
+.summary dl > div,
+.row {
   display: flex;
   justify-content: space-between;
   gap: var(--space-4);
@@ -191,7 +193,8 @@
 }
 
 .promo {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-2);
   margin-top: var(--space-4);
 }
@@ -214,7 +217,7 @@
   background: var(--color-surface);
   font: inherit;
   font-size: max(16px, var(--text-md));
-  text-transform: uppercase;
+  text-transform: uppercase; /* codes are upper-case */
 }
 
 .promoRow input[aria-invalid='true'] {
@@ -233,7 +236,7 @@
 }
 
 .linkButton {
-  justify-self: start;
+  align-self: flex-start;
   padding: 0;
   border: 0;
   background: none;

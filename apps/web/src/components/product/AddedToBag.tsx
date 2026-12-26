@@ -5,8 +5,10 @@ import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { playOut } from '@/components/ui/motion';
 import { format } from '@/i18n/dictionaries';
-import { formatPrice } from '@/lib/money';
+import { colorName } from '@/lib/color-names';
+import { Price } from './Price';
 import styles from './AddedToBag.module.css';
 
 export interface AddedItem {
@@ -14,6 +16,7 @@ export interface AddedItem {
   size: string;
   color: string;
   priceCents: number;
+  wasPriceCents?: number | null;
   imageUrl?: string;
 }
 
@@ -27,15 +30,37 @@ export function AddedToBag({
   count: number;
   onClose: () => void;
 }) {
-  const { t, href } = useI18n();
+  const { t, href, locale } = useI18n();
   const first = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const backdrop = useRef<HTMLDivElement>(null);
+  const close = useRef<() => void>(undefined);
+
+  /** Slides back to where it came from, then closes. */
+  const leave = () =>
+    playOut(
+      [
+        [
+          panel.current,
+          {
+            transform: window.matchMedia?.('(min-width: 768px)').matches
+              ? 'translateX(100%)'
+              : 'translateY(100%)',
+          },
+        ],
+        [backdrop.current, { opacity: 0 }],
+      ],
+      onClose,
+    );
+  useEffect(() => {
+    close.current = leave;
+  });
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     first.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') close.current?.();
       // Keep Tab inside the panel while it is open.
       if (e.key === 'Tab' && panel.current) {
         const items = panel.current.querySelectorAll<HTMLElement>('a[href], button');
@@ -55,12 +80,17 @@ export function AddedToBag({
       document.removeEventListener('keydown', onKey);
       previous?.focus?.();
     };
-  }, [onClose]);
+  }, []);
 
   // On <body>, above the sticky header and outside any animated page wrapper.
   return createPortal(
     <div className={styles.root}>
-      <div className={styles.backdrop} data-testid="added-backdrop" onClick={onClose} />
+      <div
+        ref={backdrop}
+        className={styles.backdrop}
+        data-testid="added-backdrop"
+        onClick={leave}
+      />
       <div
         ref={panel}
         className={styles.panel}
@@ -75,7 +105,7 @@ export function AddedToBag({
             </span>{' '}
             {t.bag.addedTitle}
           </h2>
-          <button type="button" className={styles.close} onClick={onClose} aria-label={t.bag.close}>
+          <button type="button" className={styles.close} onClick={leave} aria-label={t.bag.close}>
             ×
           </button>
         </div>
@@ -94,9 +124,15 @@ export function AddedToBag({
           <div>
             <p className={styles.name}>{item.name}</p>
             <p className={styles.meta}>
-              {item.size} · {item.color}
+              {item.size} · {colorName(item.color, locale)}
             </p>
-            <p>{formatPrice(item.priceCents)}</p>
+            <p>
+              <Price
+                priceCents={item.priceCents}
+                wasPriceCents={item.wasPriceCents}
+                locale={locale}
+              />
+            </p>
           </div>
         </div>
         <div className={styles.actions}>
@@ -106,7 +142,7 @@ export function AddedToBag({
           <Link href={href('/cart')} className="btn btn-outline">
             {format(t.bag.viewBag, { count })}
           </Link>
-          <button ref={first} type="button" className={styles.continue} onClick={onClose}>
+          <button ref={first} type="button" className={styles.continue} onClick={leave}>
             {t.bag.continueShopping}
           </button>
         </div>

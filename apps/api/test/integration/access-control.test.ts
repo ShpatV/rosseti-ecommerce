@@ -23,6 +23,7 @@ const PUBLIC = new Set([
   // Bearer METRICS_TOKEN in production (monitoring.test.ts); off without one.
   'GET /metrics',
   'POST /v1/telemetry/vitals',
+  'POST /v1/telemetry/product-views',
   'GET /media/products/:file',
   'POST /v1/admin/auth/login',
   'POST /v1/admin/auth/logout',
@@ -37,6 +38,8 @@ const PUBLIC = new Set([
 /** Staff may sign in to the admin but these are for the ADMIN role only. */
 const ADMIN_ONLY = new Set([
   'DELETE /v1/admin/products/:id',
+  'DELETE /v1/admin/sales',
+  'POST /v1/admin/sales',
   'DELETE /v1/admin/categories/:id',
   'GET /v1/admin/staff',
   'POST /v1/admin/staff',
@@ -56,6 +59,9 @@ const ADMIN_ONLY = new Set([
   'GET /v1/admin/reports/sales',
   'GET /v1/admin/reports/orders.csv',
   'PUT /v1/admin/settings/invoice',
+  'PUT /v1/admin/assistant/settings',
+  'PUT /v1/admin/custom-made/options',
+  'DELETE /v1/admin/custom-made/requests/:id',
 ]);
 
 const fill = (url: string) =>

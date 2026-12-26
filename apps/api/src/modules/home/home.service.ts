@@ -5,7 +5,8 @@ import type { Actor } from '../admin/admin-catalog.service.js';
 import type { HomeRepository } from './home.repository.js';
 import {
   DEFAULT_SECTIONS,
-  sectionsSchema,
+  storedSectionsSchema,
+  withNewSections,
   type HomeSection,
   type SaveHomeInput,
 } from './home.schemas.js';
@@ -21,8 +22,11 @@ export class HomeService {
   async layout(): Promise<{ version: number; sections: HomeSection[] }> {
     const row = await this.repo.find();
     if (!row) return { version: 0, sections: DEFAULT_SECTIONS };
-    const parsed = sectionsSchema.safeParse(row.sections);
-    return { version: row.version, sections: parsed.success ? parsed.data : DEFAULT_SECTIONS };
+    const parsed = storedSectionsSchema.safeParse(row.sections);
+    return {
+      version: row.version,
+      sections: parsed.success ? withNewSections(parsed.data) : DEFAULT_SECTIONS,
+    };
   }
 
   /** What the storefront renders: visible sections in order, headings in the shopper's language. */

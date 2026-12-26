@@ -52,12 +52,31 @@
   align-content: start;
   gap: var(--space-8);
   /* Clear the announcement bar + header when the page is scrolled to the top. */
-  padding: calc(var(--header-height) + 3rem) var(--space-4) var(--space-8);
+  padding: calc(var(--header-height) + var(--bar-height) + var(--space-6)) var(--gutter)
+    var(--space-8);
   overflow-y: auto;
   background: var(--color-paper);
 }
 .panel[hidden] {
   display: none;
+  opacity: 0;
+  transform: translateY(-12px);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Browsers without allow-discrete open and close it at once. */
+  .panel {
+    transition:
+      opacity 280ms var(--ease-silk),
+      transform 280ms var(--ease-silk),
+      display 280ms allow-discrete;
+  }
+  @starting-style {
+    .panel:not([hidden]) {
+      opacity: 0;
+      transform: translateY(-12px);
+    }
+  }
 }
 .search {
   position: relative;
@@ -96,33 +115,23 @@
 .list a {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: var(--space-4) 0;
-  font-size: var(--text-sm);
-  font-weight: 500;
+  min-height: 60px;
+  font-family: var(--font-serif);
+  font-size: 1.875rem;
+  letter-spacing: var(--serif-tracking);
+  line-height: 1.1;
   text-decoration: none;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
-  transition: color 250ms var(--ease-silk);
 }
-.list a::after {
-  content: '›';
-  color: var(--color-accent);
-  font-size: 1.1rem;
-}
-.list a:active {
-  color: var(--color-primary);
-}
-.secondary a {
+.secondary > li > a {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-2) 0;
+  min-height: 44px;
   color: var(--color-ink-muted);
   font-size: var(--text-sm);
   text-decoration: none;
 }
-@media (min-width: 900px) {
+@media (min-width: 1100px) {
   .toggle,
   .panel {
     display: none !important;
@@ -133,4 +142,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
+}
+.list a.sale {
+  color: var(--color-danger);
 }

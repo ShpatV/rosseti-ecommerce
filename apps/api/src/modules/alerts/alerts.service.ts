@@ -1,3 +1,4 @@
+import type { CustomMadeRepository } from '../custom-made/custom-made.repository.js';
 import type { PaymentsRepository } from '../payments/payments.repository.js';
 import type { PrismaClient, TransactionClient } from '../../db/client.js';
 import { setRlsContext } from '../../db/rls.js';
@@ -25,6 +26,7 @@ export class AlertsService {
     private readonly loyalty: LoyaltyRepository,
     private readonly settings: AlertPolicy,
     private readonly payments?: PaymentsRepository,
+    private readonly custom?: CustomMadeRepository,
   ) {}
 
   private asStaff<T>(actor: StaffActor, fn: (tx: TransactionClient) => Promise<T>) {
@@ -42,12 +44,13 @@ export class AlertsService {
     return this.asStaff(actor, async (tx) => {
       const seenAt = await this.repo.seenAt(tx, actor.id);
       const since = seenAt ?? new Date(Date.now() - FIRST_LOOK_WINDOW_MS);
-      const [orders, unread, stock, loyalty, payments] = await Promise.all([
+      const [orders, unread, stock, loyalty, payments, waiting] = await Promise.all([
         this.repo.recentOrders(tx),
         this.repo.countOrdersSince(tx, since),
         this.repo.stock(tx, lowStockAt),
         this.loyalty.list(tx, loyaltyMinOrders, true, 1, 1),
         this.payments?.problems(tx) ?? Promise.resolve({ failed: 0, stuck: 0 }),
+        this.custom?.countNew(tx) ?? Promise.resolve(0),
       ]);
       return {
         unread,
@@ -64,6 +67,8 @@ export class AlertsService {
         stock: { ...stock, threshold: lowStockAt },
         loyalty: { suggested: loyalty.suggestedCount },
         payments,
+        /** Custom-made requests waiting for a price. */
+        custom: { waiting },
       };
     });
   }

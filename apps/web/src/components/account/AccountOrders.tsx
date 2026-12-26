@@ -35,7 +35,7 @@ export function AccountOrders({ limit }: { limit?: number }) {
   if (!orders.length) return <p className={styles.hint}>{t.account.noOrders}</p>;
 
   return (
-    <ul className={styles.orders}>
+    <ul className={`${styles.orders} fade-in`}>
       {orders.slice(0, limit).map((o) => (
         <li key={o.id} className={styles.order}>
           <div>

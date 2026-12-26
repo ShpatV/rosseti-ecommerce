@@ -1,0 +1,784 @@
+.builder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  padding-bottom: var(--space-12);
+  scroll-margin-top: calc(var(--header-height) + var(--space-4));
+}
+
+/* Steps: a hairline each; on phones only the current one is named. */
+.progress ol {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.progress li {
+  flex: 1;
+  min-width: 0;
+  border-top: 3px solid var(--color-border);
+  transition: border-color 400ms var(--ease-silk);
+}
+.progress li[data-state='done'],
+.progress li[data-state='current'] {
+  border-color: var(--color-accent);
+}
+.progress button {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: start;
+  cursor: pointer;
+}
+.progress button:disabled {
+  cursor: default;
+}
+.progress li[data-state='current'] button {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.stage {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--color-surface-muted);
+  border-radius: var(--radius);
+}
+/* The drawing: old and new lie on top of each other while one fades. */
+.layers {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.layer {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+}
+.preview {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.views {
+  display: flex;
+  gap: var(--space-1);
+}
+.views button {
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: none;
+  color: var(--color-ink-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.views button[aria-pressed='true'] {
+  border-color: var(--color-ink);
+  color: var(--color-ink);
+  font-weight: 500;
+}
+
+/* Flex columns, not grids: a part that folds away takes its gap with it. */
+.panel,
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+.head p {
+  margin: 0 0 var(--space-1);
+}
+.head h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: 400;
+  letter-spacing: var(--serif-tracking);
+  outline: none;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.group > legend,
+.legend {
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+.group > legend:not(:global(.visually-hidden)) {
+  margin-bottom: var(--space-3);
+}
+
+/* Choices: real radios inside labels, drawn as chips, cards, swatches or rows. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-3);
+}
+.rows {
+  display: grid;
+  gap: var(--space-3);
+}
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  cursor: pointer;
+  transition:
+    border-color 200ms ease-out,
+    box-shadow 200ms ease-out;
+}
+.choice:hover {
+  border-color: var(--color-control);
+}
+.choice:has(input:checked) {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+.choice:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.choiceText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+.chips .choice input,
+.cards .choice input,
+.swatches .choice input {
+  position: absolute;
+  opacity: 0;
+}
+.chips .choice {
+  padding-block: var(--space-2);
+}
+.cards .choice,
+.swatches .choice {
+  flex-direction: column;
+  align-items: stretch;
+  padding: var(--space-3);
+}
+.cardArt {
+  width: 100%;
+  height: 150px;
+}
+.swatch {
+  display: grid;
+  place-items: center;
+  height: 88px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--color-surface-muted);
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.field > label:not(.confirm) {
+  font-size: var(--text-sm);
+}
+.field > input,
+.field > textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: 0;
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  /* 16px+ stops iOS from zooming into the field. */
+  font-size: max(16px, var(--text-md));
+}
+.field > textarea {
+  padding-block: var(--space-3);
+  resize: vertical;
+}
+.field > input:focus-visible,
+.field > textarea:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+.field > [aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+.confirm {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding-block: var(--space-2);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.pair {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.hint,
+.error {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+.error {
+  color: var(--color-danger);
+}
+.notice,
+.alert {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--color-accent);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+}
+.alert {
+  border-color: var(--color-danger);
+}
+
+.upload {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--color-control);
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--motion-fast);
+}
+.upload:hover {
+  background: var(--color-surface-muted);
+}
+.upload:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+/* The input covers the box, so dropping a file on it works too. */
+.upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+.file > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.thumb {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  background: var(--color-surface-muted);
+}
+.file button,
+.edit {
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.measure {
+  display: grid;
+  gap: var(--space-6);
+}
+.figure {
+  width: 100%;
+  height: 260px;
+}
+.measureFields {
+  display: grid;
+  gap: var(--space-6) var(--space-4);
+}
+
+.summary {
+  margin: 0;
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+}
+.summary > div {
+  display: grid;
+  grid-template-columns: minmax(5.5rem, 0.6fr) 1.4fr auto;
+  gap: var(--space-3);
+  align-items: baseline;
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+.summary dt {
+  color: var(--color-ink-muted);
+}
+.summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.line {
+  display: block;
+}
+.edit {
+  min-height: 0;
+  padding-block: var(--space-2);
+}
+
+/* Keeps a focused field clear of the bar below and the header (and drawing) above. */
+.panel :is(input, textarea) {
+  scroll-margin-block: calc(var(--header-height) + var(--space-12)) 120px;
+}
+
+/* The price and the way forward stay in reach. */
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline: calc(-1 * var(--gutter));
+  padding: var(--space-3) var(--gutter) calc(var(--space-3) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-border);
+  background: var(--color-paper);
+}
+.bar :global(.btn) {
+  flex-shrink: 0;
+  padding-inline: var(--space-4);
+}
+.bar :global(.btn):disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.total {
+  display: grid;
+  flex: 1;
+  margin: 0;
+}
+.back {
+  flex: none;
+}
+.wide {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .progress li:not([data-state='current']) button {
+    overflow: hidden;
+    color: transparent;
+  }
+  .progress li[data-state='current'] {
+    flex: 0 0 auto;
+  }
+  .progress button {
+    white-space: nowrap;
+  }
+  /* The drawing helps while choosing; elsewhere it would only push the form down. */
+  .builder[data-step='garment'] .stage,
+  .builder[data-step='measure'] .stage {
+    display: none;
+  }
+  .stage {
+    height: 240px;
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding-block: var(--space-3) 0;
+  }
+  .builder[data-step='fabric'] .stage,
+  .builder[data-step='style'] .stage {
+    position: sticky;
+    top: var(--header-height);
+    z-index: 4;
+  }
+  .builder[data-step='fabric'] .panel input,
+  .builder[data-step='style'] .panel input {
+    scroll-margin-top: calc(var(--header-height) + 280px);
+  }
+}
+
+@media (min-width: 600px) {
+  .pair,
+  .measureFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  }
+  .measure {
+    grid-template-columns: 170px minmax(0, 1fr);
+    align-items: start;
+  }
+  .figure {
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-6));
+    height: 360px;
+  }
+}
+
+@media (min-width: 900px) {
+  .builder {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: var(--space-12);
+  }
+  .progress,
+  .bar {
+    grid-column: 1 / -1;
+  }
+  .stage {
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-6));
+    align-self: start;
+    height: min(680px, calc(100vh - var(--header-height) - 150px));
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding: var(--space-6);
+  }
+  .bar {
+    gap: var(--space-4);
+  }
+  .bar :global(.btn) {
+    min-width: 140px;
+  }
+  .wide {
+    display: block;
+  }
+  .total {
+    grid-template-columns: auto auto;
+    justify-content: start;
+    column-gap: var(--space-4);
+    align-items: baseline;
+  }
+  .total .wide {
+    grid-column: 1 / -1;
+  }
+  .total strong {
+    font-size: var(--text-lg);
+  }
+}
+
+/* Improved builder */
+.looks {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(148px, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+  /* Room for the focus ring inside the scroller. */
+  padding: 4px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  list-style: none;
+}
+.looks li {
+  scroll-snap-align: start;
+}
+.look {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  height: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color var(--motion-fast);
+}
+.look:hover {
+  border-color: var(--color-control);
+}
+
+.withAction {
+  position: relative;
+  display: grid;
+}
+.zoom {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0 var(--radius) 0 var(--radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.photo {
+  object-fit: cover;
+}
+.builder[data-builder='improved'] .swatch {
+  position: relative;
+  height: 120px;
+}
+.dialog {
+  width: min(720px, 100vw);
+  max-width: none;
+  max-height: 100dvh;
+  padding: 0;
+  border: 0;
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+.dialog::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dialog {
+    animation: dialog-in 320ms var(--ease-silk);
+  }
+  .dialog::backdrop {
+    animation: backdrop-in 240ms ease-out;
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+.dialogBody {
+  display: grid;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+}
+.dialogPhoto {
+  position: relative;
+  height: min(70dvh, 620px);
+  overflow: hidden;
+  background: var(--color-surface-muted);
+}
+.dialogText {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline: var(--space-4);
+}
+.dialogActions {
+  display: flex;
+  gap: var(--space-3);
+  padding-inline: var(--space-4);
+}
+.dialogActions > * {
+  flex: 1;
+}
+
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.pictures .choice {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+.pictures .choice input {
+  position: absolute;
+  opacity: 0;
+}
+.pictures .about {
+  display: none;
+}
+.detail {
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-sm, 2px);
+  background: var(--color-surface-muted);
+}
+.detail svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.badge {
+  display: inline-block;
+  margin-inline-start: var(--space-2);
+  padding: 1px var(--space-2);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.team {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.person {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.5rem 3.5rem 44px;
+  gap: var(--space-2);
+}
+.team input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: 0;
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  font-size: max(16px, var(--text-md));
+}
+.team input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+.team input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+.team button {
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-lg);
+  cursor: pointer;
+}
+.team button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.personError {
+  grid-column: 1 / -1;
+}
+.teamFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.paste summary {
+  min-height: 44px;
+  align-content: center;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.paste[open] > :global(.btn) {
+  margin-top: var(--space-3);
+}
+
+@media (max-width: 899px) {
+  /* A small drawing with its views beside it leaves the screen to the choices. */
+  .builder[data-builder='improved'] {
+    gap: var(--space-4);
+  }
+  .builder[data-builder='improved'] .stage {
+    height: 148px;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: var(--space-2) var(--space-3);
+  }
+  .builder[data-builder='improved'] .views {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+  }
+  .builder[data-builder='improved'] .views button {
+    min-height: 44px;
+    border-bottom: 0;
+    border-inline-start: 2px solid transparent;
+    text-align: start;
+  }
+  .builder[data-builder='improved'] .views button[aria-pressed='true'] {
+    border-color: var(--color-ink);
+  }
+  .builder[data-builder='improved']:is([data-step='fabric'], [data-step='style']) .panel input {
+    scroll-margin-top: calc(var(--header-height) + 190px);
+  }
+}
+
+@media (min-width: 600px) {
+  .pictures {
+    gap: var(--space-3);
+  }
+  .pictures .choice {
+    padding: var(--space-3);
+  }
+  .pictures .about {
+    display: block;
+  }
+  .aboutChosen {
+    display: none;
+  }
+}

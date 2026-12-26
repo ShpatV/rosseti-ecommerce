@@ -272,11 +272,17 @@ describe('email builder', () => {
     expect((await request(app.server).get('/v1/settings/shop')).body).toEqual(
       expect.objectContaining({ instagram: 'https://www.instagram.com/rosseti.ks/' }),
     );
-    await boss.put('/v1/admin/settings/shop').send({ name: 'Rosseti', phone: '+383 49 000 000' });
+    await boss
+      .put('/v1/admin/settings/shop')
+      .send({ name: 'Rosseti', phone: '+383 49 000 000', hours: ' 10:00 – 22:00 ' });
     const res = await request(app.server).get('/v1/settings/shop');
     expect(res.status).toBe(200);
     expect(res.body).toEqual(
-      expect.objectContaining({ name: 'Rosseti', phone: '+383 49 000 000' }),
+      expect.objectContaining({
+        name: 'Rosseti',
+        phone: '+383 49 000 000',
+        hours: '10:00 – 22:00',
+      }),
     );
     expect(res.headers['cache-control']).toContain('s-maxage=60');
   });

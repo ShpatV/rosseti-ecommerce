@@ -1,0 +1,13 @@
+.bar {
+  display: grid;
+  place-items: center;
+  min-height: var(--bar-height);
+  padding: 0.25rem var(--gutter);
+  background: var(--color-bar);
+  color: var(--color-on-dark);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+.bar a {
+  text-underline-offset: 3px;
+}

@@ -4,8 +4,10 @@ import type { Locale } from '@/i18n/config';
 export const SECTION_KEYS = [
   'HERO',
   'CATEGORY_RIBBON',
+  'SERVICES',
   'NEW_IN',
   'CATEGORY_TILES',
+  'FEATURED',
   'PROMO',
 ] as const;
 export type SectionKey = (typeof SECTION_KEYS)[number];

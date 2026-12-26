@@ -156,6 +156,7 @@ describe('store settings (delivery fee)', () => {
         feeCents: 200,
         freeFromCents: 5000,
         paymentMethods: ['COD', 'CARD_POS'],
+        deliveryDays: null,
       });
       expect(res.headers['cache-control']).toContain('s-maxage=60');
     });

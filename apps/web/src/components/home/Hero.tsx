@@ -1,8 +1,7 @@
 import { Fragment } from 'react';
-import Image from 'next/image';
+import { getImageProps } from 'next/image';
 import Link from 'next/link';
 import { focusPosition, type Banner } from '@/lib/banners';
-import { Wordmark } from '@/components/brand/Wordmark';
 import type { Locale } from '@/i18n/config';
 import { translator } from '@/i18n/server';
 import styles from './Hero.module.css';
@@ -28,11 +27,20 @@ function Words({ text }: { text: string }) {
 }
 
 /**
- * Full-bleed campaign hero. Art direction: a portrait crop for phones and a
- * landscape crop for desktop, each loaded only where it is shown. The image
- * is the LCP element, so it gets priority and a slightly higher quality.
+ * Full-viewport campaign hero. Art direction: a portrait crop for phones and a
+ * landscape crop for desktop in one <picture>, so only the crop on screen is
+ * downloaded. It is the LCP element: high priority, slightly higher quality.
  */
-export function Hero({ banners, locale }: { banners: Banner[]; locale?: Locale }) {
+export function Hero({
+  banners,
+  locale,
+  lead = false,
+}: {
+  banners: Banner[];
+  locale?: Locale;
+  /** First thing on the page: it runs up under the header, which turns transparent. */
+  lead?: boolean;
+}) {
   const { t, href } = translator(locale);
   const b = banners[0];
 
@@ -52,46 +60,43 @@ export function Hero({ banners, locale }: { banners: Banner[]; locale?: Locale }
   // Focus point chosen in the admin keeps the subject in view on every screen.
   const position = fallback ? undefined : focusPosition(b);
   const focus = position ? { objectPosition: position } : undefined;
+  // Full-height photos are cropped at the sides on tall screens, so they are drawn
+  // wider than the window there: `sizes` follows the height to stay sharp.
+  const photo = (src: string, sizes: string) =>
+    getImageProps({
+      src,
+      alt,
+      sizes,
+      fill: true,
+      quality: 85,
+      loading: 'eager',
+      fetchPriority: 'high',
+      unoptimized: src.endsWith('.svg'),
+    }).props;
+  const tall = photo(mobile, '(max-aspect-ratio: 9/10) 91vh, 100vw');
+  const wide = photo(desktop, '(max-aspect-ratio: 16/9) 178vh, 100vw');
   return (
-    <section className={styles.hero}>
-      <Image
-        src={mobile}
-        alt={alt}
-        fill
-        priority
-        quality={85}
-        sizes="100vw"
-        className={`${styles.media} ${styles.mobileOnly}`}
-        style={focus}
-        unoptimized={mobile.endsWith('.svg')}
-      />
-      <Image
-        src={desktop}
-        alt={alt}
-        fill
-        priority
-        quality={85}
-        sizes="100vw"
-        className={`${styles.media} ${styles.desktopOnly}`}
-        style={focus}
-        unoptimized={desktop.endsWith('.svg')}
-      />
+    <section className={styles.hero} data-lead-hero={lead || undefined}>
+      <picture>
+        <source media="(min-width: 768px)" srcSet={wide.srcSet ?? wide.src} sizes={wide.sizes} />
+        <img {...tall} alt={alt} className={styles.media} style={{ ...tall.style, ...focus }} />
+      </picture>
       <div className={styles.scrim} />
       <div className={styles.content}>
-        <Wordmark variant="spaced" className={styles.kicker} />
-        <span className={styles.rule} aria-hidden />
         <h1 className={styles.title}>
           <Words text={title} />
         </h1>
-        {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
-        {cta && (
-          <Link href={href(cta.href)} className="btn btn-light">
-            {cta.label}
-          </Link>
+        {(subtitle || cta) && (
+          <div className={styles.foot}>
+            {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
+            {cta && (
+              <Link href={href(cta.href)} className="btn btn-light">
+                {cta.label}
+              </Link>
+            )}
+          </div>
         )}
       </div>
-      <span className={styles.cue} aria-hidden />
-      <span className={styles.curtain} aria-hidden />
     </section>
   );
 }

@@ -1,211 +1,134 @@
 /*
- * Opening sequence (about 1.8s, once per visit to the page):
- *   1. a chocolate curtain lifts away from the bottom,
- *   2. the photo settles from a slow zoom,
- *   3. the wordmark fades in and a camel hairline draws under it,
- *   4. the headline words rise out of their masks one by one,
- *   5. subtitle and CTA follow; a scroll cue breathes at the bottom.
- * Everything is transform/opacity/clip-path (compositor only) and is
- * switched off for reduced motion.
+ * Opening (under a second, once per visit to the page): the photo settles from
+ * a slight zoom while the headline words rise out of their masks, then the
+ * line below fades in. Transform and opacity only; off for reduced motion.
+ * The photo itself is never hidden, so it paints as early as it loads (LCP).
  */
 .hero {
   position: relative;
   display: grid;
   align-items: end;
-  min-height: min(80svh, 820px);
+  min-height: min(calc(100svh - var(--header-height) - var(--bar-height)), 1100px);
   overflow: hidden;
   background: var(--color-charcoal);
-  color: var(--color-paper);
+  color: var(--color-on-dark);
   isolation: isolate;
 }
-.fallback {
-  background:
-    radial-gradient(120% 80% at 75% 15%, rgb(169 130 90 / 0.35) 0%, transparent 55%),
-    linear-gradient(160deg, #241b16 0%, #33271f 55%, #4a3428 100%);
+/* Leading the page: the photo runs up behind the transparent header. */
+.hero[data-lead-hero] {
+  /* A little short of the screen, so the next section shows that the page goes on. */
+  min-height: min(calc(100svh - var(--bar-height) - 5.5rem), 1100px);
+  margin-top: calc(var(--header-height) * -1);
 }
 .media {
   object-fit: cover;
-  animation: settle 2400ms var(--ease-silk) backwards;
-}
-.mobileOnly {
-  display: block;
-}
-.desktopOnly {
-  display: none;
+  animation: settle 1800ms var(--ease-silk) backwards;
 }
 @media (min-width: 768px) {
-  .mobileOnly {
-    display: none;
-  }
-  .desktopOnly {
-    display: block;
-  }
-}
-.scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to top,
-    rgb(36 27 22 / 0.9) 0%,
-    rgb(36 27 22 / 0.6) 40%,
-    rgb(36 27 22 / 0) 72%
-  );
-}
-@media (min-width: 768px) {
-  /* Desktop: copy sits on the left, so darken that side for legibility. */
-  .scrim {
-    background:
-      linear-gradient(90deg, rgb(36 27 22 / 0.78) 0%, rgb(36 27 22 / 0.35) 38%, transparent 60%),
-      linear-gradient(to top, rgb(36 27 22 / 0.45), transparent 50%);
-  }
-  .desktopOnly {
+  .media {
     object-position: 70% 35%;
   }
 }
-.curtain {
+/* Directional scrim: dark where the copy and the header sit, clear on the face. */
+.scrim {
   position: absolute;
   inset: 0;
-  z-index: 3;
-  background: var(--color-chocolate);
-  transform-origin: top;
-  animation: lift 1000ms var(--ease-silk) 100ms forwards;
-  pointer-events: none;
+  background:
+    linear-gradient(to bottom, rgb(24 21 18 / 0.62), rgb(24 21 18 / 0) 24%),
+    linear-gradient(
+      to top,
+      rgb(24 21 18 / 0.92) 0%,
+      rgb(24 21 18 / 0.66) 30%,
+      rgb(24 21 18 / 0) 62%
+    );
+}
+@media (min-width: 768px) {
+  .scrim {
+    background:
+      linear-gradient(to bottom, rgb(24 21 18 / 0.78), rgb(24 21 18 / 0) 26%),
+      linear-gradient(to top, rgb(24 21 18 / 0.86), rgb(24 21 18 / 0) 46%),
+      linear-gradient(80deg, rgb(24 21 18 / 0.72), rgb(24 21 18 / 0) 58%);
+  }
 }
 .content {
   position: relative;
   z-index: 1;
-  display: grid;
-  justify-items: start;
-  gap: var(--space-4);
   width: 100%;
   max-width: var(--container);
   margin-inline: auto;
-  padding: var(--space-16) var(--space-4) var(--space-16);
+  padding: calc(var(--header-height) + var(--space-16)) var(--gutter) var(--space-6);
 }
 @media (min-width: 768px) {
   .content {
-    padding: var(--space-24) var(--space-8) var(--space-24);
+    padding-bottom: var(--space-8);
   }
 }
-.kicker {
-  color: inherit;
-  opacity: 0.85;
-  animation: fade 900ms ease-out 700ms backwards;
-}
-.rule {
-  display: block;
-  width: 72px;
-  height: 1px;
-  background: var(--color-accent);
-  transform-origin: left;
-  animation: draw 900ms var(--ease-silk) 850ms backwards;
-}
 .title {
-  max-width: 16ch;
+  max-width: 13ch;
   margin: 0;
   font-family: var(--font-serif);
-  font-size: clamp(2.25rem, 5.5vw, 4.25rem);
-  font-style: italic;
+  font-size: clamp(3.5rem, 9.5vw, 9.5rem);
   font-weight: 400;
-  line-height: 1;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.03em;
+  line-height: 0.9;
+  text-wrap: balance;
 }
 .mask {
   display: inline-block;
   overflow: hidden;
-  padding-bottom: 0.12em; /* room for descenders inside the mask */
-  margin-bottom: -0.12em;
+  /* Room for ascender marks (Ë) and descenders inside the mask. */
+  padding-block: 0.08em 0.22em;
+  margin-block: -0.08em -0.22em;
   vertical-align: top;
 }
 .word {
   display: inline-block;
-  animation: up 1000ms var(--ease-silk) backwards;
-  animation-delay: calc(900ms + var(--i, 0) * 90ms);
+  animation: up 900ms var(--ease-silk) backwards;
+  animation-delay: calc(80ms + var(--i, 0) * 70ms);
+}
+.foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid rgb(245 242 236 / 0.3);
+  animation: rise 700ms var(--ease-silk) 380ms backwards;
+}
+@media (min-width: 768px) {
+  .foot {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: var(--space-8);
+    padding-top: var(--space-6);
+  }
 }
 .subtitle {
-  max-width: 40ch;
-  margin: 0 0 var(--space-4);
-  font-size: var(--text-md);
-  font-weight: 300;
-  letter-spacing: 0.04em;
-  opacity: 0.9;
-  animation: rise 900ms var(--ease-silk) 1300ms backwards;
-}
-.content > a {
-  animation: rise 900ms var(--ease-silk) 1450ms backwards;
-}
-.cue {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  z-index: 1;
-  width: 1px;
-  height: 56px;
-  background: linear-gradient(to bottom, transparent, var(--color-accent));
-  transform-origin: top;
-  animation:
-    fade 600ms ease-out 1800ms backwards,
-    breathe 2.4s var(--ease-silk) 2400ms infinite;
-}
-@keyframes lift {
-  to {
-    transform: scaleY(0);
-  }
+  max-width: 48ch;
+  margin: 0;
+  font-size: 1.0625rem;
 }
 @keyframes settle {
   from {
-    transform: scale(1.12);
-  }
-}
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes draw {
-  from {
-    transform: scaleX(0);
+    transform: scale(1.06);
   }
 }
 @keyframes up {
   from {
-    transform: translateY(105%);
+    transform: translateY(110%);
   }
 }
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(16px);
-  }
-}
-@keyframes breathe {
-  0% {
-    transform: scaleY(0);
-    transform-origin: top;
-  }
-  50% {
-    transform: scaleY(1);
-    transform-origin: top;
-  }
-  51% {
-    transform-origin: bottom;
-  }
-  100% {
-    transform: scaleY(0);
-    transform-origin: bottom;
+    transform: translateY(12px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .curtain {
-    display: none;
-  }
   .media,
-  .kicker,
-  .rule,
   .word,
-  .subtitle,
-  .content > a,
-  .cue {
+  .foot {
     animation: none;
   }
 }
