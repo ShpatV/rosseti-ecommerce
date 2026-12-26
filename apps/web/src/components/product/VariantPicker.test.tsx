@@ -33,10 +33,13 @@ const variants = [
 ];
 
 describe('VariantPicker', () => {
-  it('asks for a size before adding to the bag', () => {
+  it('asks for what is missing before adding to the bag: the color, then the size', async () => {
     render(<VariantPicker variants={variants} basePriceCents={1500} onAdd={vi.fn()} />);
 
-    expect(screen.getByRole('button', { name: /select a size/i })).toBeDisabled();
+    await userEvent.click(screen.getByRole('radio', { name: 'S' }));
+    expect(screen.getByRole('button', { name: 'Select a color' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('radio', { name: 'Black' }));
+    expect(screen.getByRole('button', { name: 'Select a size' })).toBeDisabled();
   });
 
   it('marks sold-out sizes for the chosen color and offers an email when back', async () => {

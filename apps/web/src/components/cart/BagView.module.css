@@ -2,13 +2,6 @@
   min-height: 40vh;
 }
 
-.empty {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-4);
-  padding-block: var(--space-8) var(--space-16);
-}
-
 .layout {
   display: grid;
   gap: var(--space-8);
@@ -28,10 +21,7 @@
 }
 
 .notice {
-  margin: 0 0 var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-surface-muted);
-  font-size: var(--text-sm);
+  margin-bottom: var(--space-4);
 }
 
 .lines {
@@ -97,24 +87,35 @@
 .controls {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-2);
   margin-top: var(--space-2);
 }
 
 .stepper {
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control);
+  border-radius: var(--radius);
 }
 
-.stepper button {
-  width: 40px;
-  height: 40px;
+.stepper button,
+.remove {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 0;
   background: transparent;
-  font: inherit;
-  font-size: var(--text-md);
+  color: var(--color-ink);
   cursor: pointer;
+  transition: background var(--motion-fast);
+}
+@media (hover: hover) {
+  .stepper button:not(:disabled):hover,
+  .remove:hover {
+    background: var(--color-surface-muted);
+  }
 }
 
 .stepper button:disabled {
@@ -123,18 +124,13 @@
 }
 
 .stepper output {
-  min-width: 2ch;
+  min-width: 3ch;
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .remove {
-  width: 40px;
-  height: 40px;
-  border: 0;
-  background: transparent;
-  font-size: 1.25rem;
-  color: var(--color-ink-muted);
-  cursor: pointer;
+  border-radius: 50%;
 }
 
 .price {
@@ -188,7 +184,6 @@
 }
 
 .cta {
-  width: 100%;
   margin-block: var(--space-4) var(--space-3);
 }
 
@@ -210,21 +205,9 @@
 
 .promoRow input {
   flex: 1;
-  min-width: 0;
-  min-height: 48px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  font: inherit;
-  font-size: max(16px, var(--text-md));
   text-transform: uppercase; /* codes are upper-case */
 }
 
-.promoRow input[aria-invalid='true'] {
-  border-color: var(--color-danger);
-}
-
-.promoRow .btn,
 .promoRow button {
   padding-inline: var(--space-4);
 }

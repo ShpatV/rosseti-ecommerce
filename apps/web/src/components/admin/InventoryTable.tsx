@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { Select } from '@/components/ui/Select';
 import { ApiError } from '@/lib/api';
 import { adminApi, type InventoryRow } from '@/lib/admin-api';
 import {
@@ -163,15 +164,12 @@ function StockRow({
             value={delta}
             onChange={(e) => setDelta(e.target.value)}
           />
-          <select
+          <Select
             aria-label={`Reason for ${row.sku}`}
             value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          >
-            {REASONS.map((r) => (
-              <option key={r}>{r}</option>
-            ))}
-          </select>
+            onValueChange={setReason}
+            options={REASONS.map((r) => ({ value: r, label: r }))}
+          />
           <button
             type="submit"
             className={`${styles.secondary} ${styles.small}`}

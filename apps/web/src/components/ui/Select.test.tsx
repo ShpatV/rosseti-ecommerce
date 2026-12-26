@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Select } from './Select';
 
@@ -32,5 +32,19 @@ describe('Select', () => {
     render(<Select aria-label="Pick" options={options} defaultValue="a" disabled />);
     expect(screen.getByRole('combobox')).toBeDisabled();
     expect(screen.getByRole('option', { name: 'Third' })).toBeDisabled();
+  });
+
+  it('keeps Escape to itself while the list is open', () => {
+    const outside = vi.fn();
+    document.addEventListener('keydown', outside);
+    render(<Select aria-label="Sort" options={[{ value: 'a', label: 'A' }]} />);
+    const select = screen.getByRole('combobox');
+    const matches = vi.spyOn(select, 'matches').mockReturnValue(true);
+    fireEvent.keyDown(select, { key: 'Escape' });
+    expect(outside).not.toHaveBeenCalled();
+    matches.mockReturnValue(false);
+    fireEvent.keyDown(select, { key: 'Escape' });
+    expect(outside).toHaveBeenCalledTimes(1);
+    document.removeEventListener('keydown', outside);
   });
 });

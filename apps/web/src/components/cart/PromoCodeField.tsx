@@ -57,6 +57,7 @@ export function PromoCodeField({ quote }: { quote?: Quote }) {
             <div className={styles.promoRow}>
               <input
                 id="promo-code"
+                className="input"
                 value={draft}
                 maxLength={40}
                 autoCapitalize="characters"
@@ -69,7 +70,7 @@ export function PromoCodeField({ quote }: { quote?: Quote }) {
                   if (error) setPromoCode(null);
                 }}
               />
-              <button type="submit" className="btn btn-dark">
+              <button type="submit" className="btn btn-outline">
                 {t.promo.apply}
               </button>
             </div>

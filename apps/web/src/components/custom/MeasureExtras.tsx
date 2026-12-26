@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { Icon } from '@/components/ui/Icon';
 import { Collapse, Ease, Presence } from '@/components/ui/Presence';
 import { SmoothDetails } from '@/components/ui/SmoothDetails';
 import { format, type Dictionary } from '@/i18n/dictionaries';
@@ -155,6 +156,7 @@ export function TeamList({ draft, errors, update }: Omit<StepProps, 'options'>) 
               <Ease key={ids[i] ?? i} as="li" className={styles.person}>
                 <input
                   {...field}
+                  className="input"
                   aria-label={`${who}: ${c.teamName}`}
                   placeholder={c.teamName}
                   autoComplete="off"
@@ -164,6 +166,7 @@ export function TeamList({ draft, errors, update }: Omit<StepProps, 'options'>) 
                 />
                 <input
                   {...field}
+                  className="input"
                   aria-label={`${who}: ${c.teamSize}`}
                   placeholder={c.teamSize}
                   autoComplete="off"
@@ -173,6 +176,7 @@ export function TeamList({ draft, errors, update }: Omit<StepProps, 'options'>) 
                 />
                 <input
                   {...field}
+                  className="input"
                   aria-label={`${who}: ${c.teamQuantity}`}
                   placeholder={c.teamQuantity}
                   inputMode="numeric"
@@ -187,7 +191,7 @@ export function TeamList({ draft, errors, update }: Omit<StepProps, 'options'>) 
                   disabled={people.length === 1}
                   onClick={() => remove(i)}
                 >
-                  ×
+                  <Icon name="close" size={18} />
                 </button>
                 <Collapse className={styles.personError}>
                   {error && (

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import { Select } from '@/components/ui/Select';
 import { ApiError, isStaleEdit } from '@/lib/api';
 import { adminApi, type AdminBanner } from '@/lib/admin-api';
 import { toLocalInput } from '@/lib/admin-forms';
@@ -247,17 +248,12 @@ export function BannerManager() {
           <h3>{formTitle}</h3>
           <label className={styles.field}>
             <span>Where</span>
-            <select
+            <Select
               value={draft.placement}
               disabled={editing !== 'new'}
-              onChange={(e) => set('placement', e.target.value as Placement)}
-            >
-              {PLACEMENTS.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
+              onValueChange={(v) => set('placement', v)}
+              options={PLACEMENTS}
+            />
           </label>
           <p className={styles.muted}>{placement.help}</p>
 

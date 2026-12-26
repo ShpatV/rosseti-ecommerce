@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Select } from '@/components/ui/Select';
 import { adminKeys, adminQueryClient, useAdminQuery } from '@/lib/admin-query';
 import { ApiError } from '@/lib/api';
 import { adminApi, type TeamMember } from '@/lib/admin-api';
@@ -162,16 +163,17 @@ export function TeamManager({ currentId }: { currentId?: string }) {
                       </div>
                     </td>
                     <td data-label="Role">
-                      <select
+                      <Select
                         aria-label={`Role for ${m.name}`}
                         className={styles.input}
                         value={m.role}
                         disabled={self || busy === m.id}
-                        onChange={(e) => update(m, { role: e.target.value as TeamMember['role'] })}
-                      >
-                        <option value="STAFF">Staff</option>
-                        <option value="ADMIN">Admin</option>
-                      </select>
+                        onValueChange={(role) => update(m, { role })}
+                        options={[
+                          { value: 'STAFF', label: 'Staff' },
+                          { value: 'ADMIN', label: 'Admin' },
+                        ]}
+                      />
                     </td>
                     <td data-label="Status">
                       <span>
@@ -289,14 +291,15 @@ export function TeamManager({ currentId }: { currentId?: string }) {
             </div>
             <div className={styles.field}>
               <label htmlFor="add-role">Role</label>
-              <select
+              <Select
                 id="add-role"
                 value={add.role}
-                onChange={(e) => setAdd({ ...add, role: e.target.value as TeamMember['role'] })}
-              >
-                <option value="STAFF">Staff: orders, products, stock</option>
-                <option value="ADMIN">Admin: also prices, settings, refunds, team</option>
-              </select>
+                onValueChange={(role) => setAdd({ ...add, role })}
+                options={[
+                  { value: 'STAFF', label: 'Staff: orders, products, stock' },
+                  { value: 'ADMIN', label: 'Admin: also prices, settings, refunds, team' },
+                ]}
+              />
             </div>
             <div className={styles.field}>
               <label htmlFor="add-password">Temporary password</label>

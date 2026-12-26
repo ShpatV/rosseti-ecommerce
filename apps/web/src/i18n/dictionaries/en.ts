@@ -203,6 +203,7 @@ export const en = {
     colorSoldOut: '{color}, sold out',
     moreColors: '+{count}',
     colorsLabel: 'Colours: {list}',
+    selectColor: 'Select a color',
     selectSize: 'Select a size',
     addToBag: 'Add to bag',
     fewLeft: 'Only a few left',

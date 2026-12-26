@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
+import { Select } from '@/components/ui/Select';
 import { ApiError, isStaleEdit } from '@/lib/api';
 import {
   adminApi,
@@ -262,23 +263,29 @@ export function ProductEditor({ id }: { id?: string }) {
             <SaleFields regular={price} value={sale} onChange={setSale} />
             <label className={styles.field}>
               <span>Status</span>
-              <select value={status} onChange={(e) => setStatus(e.target.value as ProductStatus)}>
-                <option value="DRAFT">Draft (hidden)</option>
-                <option value="ACTIVE">Active (in the shop)</option>
-                <option value="ARCHIVED">Archived</option>
-              </select>
+              <Select
+                value={status}
+                onValueChange={setStatus}
+                options={[
+                  { value: 'DRAFT', label: 'Draft (hidden)' },
+                  { value: 'ACTIVE', label: 'Active (in the shop)' },
+                  { value: 'ARCHIVED', label: 'Archived' },
+                ]}
+              />
             </label>
             <label className={styles.field}>
               <span>Category</span>
-              <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-                <option value="">None</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.parentId ? '— ' : ''}
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              <Select
+                value={categoryId}
+                onValueChange={setCategoryId}
+                options={[
+                  { value: '', label: 'None' },
+                  ...categories.map((c) => ({
+                    value: c.id,
+                    label: `${c.parentId ? '— ' : ''}${c.name}`,
+                  })),
+                ]}
+              />
             </label>
             <label className={styles.field}>
               <span>URL slug</span>
@@ -463,12 +470,12 @@ function StockAdjuster({ onSubmit }: { onSubmit: (delta: number, reason: string)
         value={delta}
         onChange={(e) => setDelta(e.target.value)}
       />
-      <select aria-label="Reason" value={reason} onChange={(e) => setReason(e.target.value)}>
-        <option>Restock</option>
-        <option>Return</option>
-        <option>Damaged</option>
-        <option>Recount</option>
-      </select>
+      <Select
+        aria-label="Reason"
+        value={reason}
+        onValueChange={setReason}
+        options={['Restock', 'Return', 'Damaged', 'Recount'].map((r) => ({ value: r, label: r }))}
+      />
       <button type="submit" className={`${styles.secondary} ${styles.small}`}>
         Apply
       </button>

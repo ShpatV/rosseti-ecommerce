@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { Select } from '@/components/ui/Select';
 import { getDictionary } from '@/i18n/dictionaries';
 import { adminApi } from '@/lib/admin-api';
 import {
@@ -476,14 +477,17 @@ function MeasurementsForm({ request, busy, save }: FormProps) {
         {text('usualSize', 'Usual size')}
         <label className={styles.field}>
           <span>Fit</span>
-          <select value={body.fit} onChange={(e) => setBody({ ...body, fit: e.target.value })}>
-            <option value="">–</option>
-            {(['slim', 'regular', 'relaxed'] as const).map((f) => (
-              <option key={f} value={f}>
-                {c.fits[f]}
-              </option>
-            ))}
-          </select>
+          <Select
+            value={body.fit}
+            onValueChange={(fit) => setBody({ ...body, fit })}
+            options={[
+              { value: '', label: '–' },
+              ...(['slim', 'regular', 'relaxed'] as const).map((f) => ({
+                value: f,
+                label: c.fits[f],
+              })),
+            ]}
+          />
         </label>
       </div>
       <FormFooter error={problem}>

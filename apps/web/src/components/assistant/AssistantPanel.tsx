@@ -136,6 +136,7 @@ export function AssistantPanel(props: PanelProps) {
         <div className={styles.row}>
           <input
             ref={field}
+            className="input"
             type="text"
             aria-label={a.label}
             placeholder={a.placeholder}

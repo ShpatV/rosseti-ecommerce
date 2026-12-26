@@ -50,6 +50,7 @@ export function Field({
 } & Omit<React.ComponentProps<'input'>, 'id' | 'onChange'>) {
   const shared = {
     id,
+    className: 'input',
     'aria-invalid': error ? (true as const) : undefined,
     'aria-describedby':
       [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ') || undefined,

@@ -2,6 +2,7 @@
 
 import { Fragment, useState, type FormEvent } from 'react';
 import { ImageIcon, Languages, Plus, Trash2 } from 'lucide-react';
+import { Select } from '@/components/ui/Select';
 import { ApiError, isStaleEdit } from '@/lib/api';
 import { adminApi, type AdminCategory } from '@/lib/admin-api';
 import { slugify } from '@/lib/admin-forms';
@@ -250,14 +251,14 @@ function AddForm(props: {
       <div className={styles.grid2}>
         <label className={styles.field}>
           <span>Inside</span>
-          <select name="parentId" defaultValue="">
-            <option value="">Top level</option>
-            {props.roots.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            name="parentId"
+            defaultValue=""
+            options={[
+              { value: '', label: 'Top level' },
+              ...props.roots.map((c) => ({ value: c.id, label: c.name })),
+            ]}
+          />
         </label>
         <label className={styles.field}>
           <span>Order (lowest first)</span>

@@ -87,7 +87,9 @@ export function TrackOrder() {
             ))}
           </ol>
         ) : (
-          <p className={account.alert}>{t.track.cancelled}</p>
+          <p className="message" data-tone="danger">
+            {t.track.cancelled}
+          </p>
         )}
         <div className={styles.grid}>
           <ul className={account.orders}>
@@ -144,6 +146,7 @@ export function TrackOrder() {
           <label htmlFor="track-number">{t.track.orderNumber}</label>
           <input
             id="track-number"
+            className="input"
             ref={firstField}
             autoComplete="off"
             inputMode="text"
@@ -165,6 +168,7 @@ export function TrackOrder() {
           <label htmlFor="track-contact">{t.track.contact}</label>
           <input
             id="track-contact"
+            className="input"
             autoComplete="tel"
             maxLength={254}
             value={values.contact}
@@ -185,7 +189,7 @@ export function TrackOrder() {
         </div>
         <Collapse>
           {failure && (
-            <p role="alert" className={account.alert}>
+            <p role="alert" className="message" data-tone="danger">
               {failure}
             </p>
           )}

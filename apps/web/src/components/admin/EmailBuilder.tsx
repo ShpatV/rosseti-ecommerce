@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Select } from '@/components/ui/Select';
 import { ApiError } from '@/lib/api';
 import {
   adminApi,
@@ -279,21 +280,18 @@ export function EmailBuilder() {
           <div className={styles.grid2}>
             <div className={styles.field}>
               <label htmlFor="email-kind">Email</label>
-              <select
+              <Select
                 id="email-kind"
                 value={kind}
-                onChange={(e) => {
-                  setKind(e.target.value as CustomerEmailKind);
+                onValueChange={(k) => {
+                  setKind(k);
                   setStatus(undefined);
                 }}
-              >
-                {(Object.keys(KIND_LABELS) as CustomerEmailKind[]).map((k) => (
-                  <option key={k} value={k}>
-                    {KIND_LABELS[k]}
-                    {look.disabled.includes(k) && !ALWAYS_ON.includes(k) ? ' (off)' : ''}
-                  </option>
-                ))}
-              </select>
+                options={(Object.keys(KIND_LABELS) as CustomerEmailKind[]).map((k) => ({
+                  value: k,
+                  label: `${KIND_LABELS[k]}${look.disabled.includes(k) && !ALWAYS_ON.includes(k) ? ' (off)' : ''}`,
+                }))}
+              />
             </div>
             {!ALWAYS_ON.includes(kind) && (
               <label className={styles.checkbox}>
