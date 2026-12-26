@@ -86,4 +86,24 @@ test.describe('catalog UI @mobile', () => {
     await page.evaluate(() => window.scrollTo(0, 1500));
     await expect(page.getByRole('button', { name: 'Filters' })).toBeInViewport();
   });
+
+  test('the sort menu opens in the shop style and works from the keyboard', async ({
+    page,
+    isMobile,
+  }) => {
+    await page.goto('/shop');
+    await rejectOptionalCookies(page);
+    const sort = page.getByRole('combobox', { name: 'Sort' });
+    const look = await sort.evaluate((el) => getComputedStyle(el).appearance);
+    // Phones keep their own picker.
+    expect(look).toBe(isMobile ? 'none' : 'base-select');
+    if (isMobile) return;
+    await sort.focus();
+    await page.keyboard.press('Space');
+    await expect(page.getByRole('option', { name: 'Price: low to high' })).toBeVisible();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/sort=price-asc/);
+    await expect(sort).toHaveValue('price-asc');
+  });
 });
