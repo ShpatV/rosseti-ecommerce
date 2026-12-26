@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import type { FastifyInstance } from 'fastify';
@@ -269,7 +270,7 @@ describe('shop assistant', () => {
     const configure = (over: object = {}) =>
       boss.put('/v1/admin/assistant/settings').send({ enabled: true, aiEnabled: true, ...over });
     // Nothing in our own answers or products matches this.
-    const HARD = 'dicka elegante per dasem';
+    const HARD = 'zvogelojeni pak ju lutem';
 
     beforeAll(async () => {
       ai = await buildTestApp(prisma, {
@@ -328,17 +329,51 @@ describe('shop assistant', () => {
       expect((await boss.get('/v1/admin/assistant/misses')).body).toHaveLength(1);
     });
 
+    it('remembers what Gemini understood: the same question costs nothing again', async () => {
+      await configure({ aiPerVisitorDay: 1 });
+      await askAi(HARD);
+      const again = await askAi(`${HARD.toUpperCase()}!`);
+      expect(again.body).toMatchObject({ kind: 'products', filters: { category: 'suits' } });
+      expect(read).toHaveBeenCalledTimes(1);
+      expect((await boss.get('/v1/admin/assistant/ai')).body.usedThisMonth).toBe(1);
+
+      // Until a shopper says it was wrong.
+      await request(ai.server).post('/v1/assistant/wrong').send({ question: HARD, locale: 'sq' });
+      expect(await admin.assistantReading.count()).toBe(0);
+    });
+
+    it('asks again when the remembered answer is gone', async () => {
+      read.mockImplementation(({ savedQuestions }) =>
+        Promise.resolve({ kind: 'answer', index: savedQuestions.indexOf('How can I pay?') }),
+      );
+      expect((await askAi(HARD)).body.kind).toBe('answer');
+      await admin.assistantAnswer.deleteMany({ where: { questionEn: 'How can I pay?' } });
+      read.mockResolvedValue({ kind: 'products', query: { category: 'suits', colors: [] } });
+      expect((await askAi(HARD)).body.kind).toBe('products');
+      expect(read).toHaveBeenCalledTimes(2);
+    });
+
+    it('lets Gemini correct an unsure guess, and gives the guess when Gemini is down', async () => {
+      const unsure = 'vellai i nuses vjen me neve'; // looks a little like delivery time
+      read.mockRejectedValueOnce(new Error('Gemini answered 503'));
+      await askAi(unsure);
+      expect((await askAi(unsure)).body.kind).toBe('products');
+      expect(read).toHaveBeenCalledTimes(2);
+    });
+
     it('stops at the limit per visitor, also when questions arrive together', async () => {
       await configure({ aiPerVisitorDay: 3 });
-      const all = await Promise.all(Array.from({ length: 8 }, () => askAi(HARD)));
+      const all = await Promise.all(
+        Array.from({ length: 8 }, (_, i) => askAi(`${HARD} ${'abcdefgh'[i]!.repeat(3)}`)),
+      );
       expect(all.filter((r) => r.body.kind === 'products')).toHaveLength(3);
       expect((await askAi(HARD, '10.0.0.2')).body.kind).toBe('products');
     });
 
     it('stops at the limit for the month, across days', async () => {
       await configure({ aiPerMonth: 2 });
-      await askAi(HARD, '10.0.0.1');
-      await askAi(HARD, '10.0.0.2');
+      await askAi(`${HARD} aaa`, '10.0.0.1');
+      await askAi(`${HARD} bbb`, '10.0.0.2');
       expect((await askAi(HARD, '10.0.0.3')).body.kind).toBe('unknown');
       expect(read).toHaveBeenCalledTimes(2);
       expect((await boss.get('/v1/admin/assistant/ai')).body.usedThisMonth).toBe(2);
@@ -353,7 +388,7 @@ describe('shop assistant', () => {
       expect(rows).toHaveLength(2);
       expect(JSON.stringify(rows)).not.toContain('203.0.113.9');
       await admin.$executeRaw`UPDATE "AssistantAiUse" SET "day" = "day" - 1`;
-      await askAi(HARD, '10.0.0.1');
+      await askAi(`${HARD} aaa`, '10.0.0.1');
       expect(await admin.assistantAiUse.count({ where: { visitor: { not: '*' } } })).toBe(1);
     });
 
@@ -363,8 +398,9 @@ describe('shop assistant', () => {
         (await staff.post('/v1/admin/assistant/try').send({ question, locale: 'sq' })).body.ai;
       expect(await tryIt('Sa kushton posta?')).toBe('not-needed');
       expect(await tryIt(HARD)).toBe('understood');
+      expect(await tryIt(HARD)).toBe('remembered');
       read.mockRejectedValue(new Error('x'));
-      expect(await tryIt(HARD)).toBe('failed');
+      expect(await tryIt(`${HARD} aaa`)).toBe('failed');
       expect((await staff.get('/v1/admin/assistant/ai')).body).toEqual({
         hasKey: true,
         usedThisMonth: 2,
@@ -422,6 +458,69 @@ describe('shop assistant', () => {
           'settings.assistant',
         ]),
       );
+    });
+
+    describe('questions CSV', () => {
+      const load = (csv: string) => boss.post('/v1/admin/assistant/questions/import').send({ csv });
+
+      it('teaches the questions staff matched to an answer', async () => {
+        await turnOn();
+        expect((await ask('gjyshja e ka ditelindjen')).body.kind).toBe('unknown');
+        const file = (await boss.get('/v1/admin/assistant/questions.csv')).text;
+        expect(file).toContain('How much is delivery?,sq,sa eshte posta,saved');
+        const row = ',sq,gjyshja e ka ditelindjen,"no answer yet, asked 1x"';
+        expect(file).toContain(row);
+
+        const res = await load(file.replace(row, `How can I pay?${row}`));
+        expect(res.status).toBe(200);
+        expect(res.body).toMatchObject({ added: 1, unanswered: 0, invalid: 0, missingAnswers: [] });
+        expect((await ask('Gjyshja e ka ditëlindjen!')).body.kind).toBe('answer');
+        expect((await boss.get('/v1/admin/assistant/misses')).body).toEqual([]);
+        expect((await admin.auditLog.findMany()).map((a) => a.action)).toContain(
+          'assistant.questions.import',
+        );
+      });
+
+      it('moves a question to the answer in the file, and adds nothing twice', async () => {
+        const csv = 'answer;language;question\nHow can I pay?;SQ;sa eshte posta';
+        expect((await load(csv)).body).toMatchObject({ added: 1, known: 0 });
+        expect((await load(csv)).body).toMatchObject({ added: 0, known: 1 });
+        const holders = await admin.assistantAnswer.findMany({
+          where: { wordingsSq: { has: 'sa eshte posta' } },
+        });
+        expect(holders.map((a) => a.questionEn)).toEqual(['How can I pay?']);
+      });
+
+      it('says which lines it could not use', async () => {
+        const res = await load(
+          'answer,language,question\nParking,sq,ku me parku\n,sq,pa pergjigje\nHow can I pay?,de,x y',
+        );
+        expect(res.body).toEqual({
+          added: 0,
+          known: 0,
+          unanswered: 1,
+          invalid: 1,
+          full: 0,
+          missingAnswers: ['Parking'],
+        });
+        expect((await load('a,b\n1,2')).status).toBe(400);
+        expect((await load('')).status).toBe(400);
+      });
+
+      it('loads the whole ready set, and both servers of the shop can do it at once', async () => {
+        const csv = readFileSync(
+          new URL('../../data/assistant-questions.csv', import.meta.url),
+          'utf8',
+        );
+        const both = await Promise.all([load(csv), load(csv)]);
+        expect(both.map((r) => r.status)).toEqual([200, 200]);
+        const [first, second] = both.map((r) => r.body).sort((a, b) => b.added - a.added);
+        expect(first.added).toBeGreaterThan(1400);
+        expect(first).toMatchObject({ invalid: 0, full: 0, unanswered: 0, missingAnswers: [] });
+        expect(second.added).toBe(0);
+        await turnOn();
+        expect((await ask('kostumi me rri shume i madh')).body.kind).toBe('answer');
+      });
     });
 
     it('takes the missed question off the list when a new answer is written for it', async () => {

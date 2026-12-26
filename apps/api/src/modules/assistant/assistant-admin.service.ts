@@ -1,10 +1,15 @@
 import type { PrismaClient, TransactionClient } from '../../db/client.js';
-import { ConflictError, NotFoundError, StaleEditError } from '../../lib/errors.js';
+import { csvCell, parseCsv } from '../../lib/csv.js';
+import { BadRequestError, ConflictError, NotFoundError, StaleEditError } from '../../lib/errors.js';
 import type { Actor } from '../admin/admin-catalog.service.js';
 import type { AuditRepository } from '../audit/audit.repository.js';
 import type { AssistantRepository } from './assistant.repository.js';
-import type { AnswerInput } from './assistant.schemas.js';
+import { csvRowSchema, MAX_WORDINGS, type AnswerInput } from './assistant.schemas.js';
+import { wordingsOf } from './matcher.js';
+import { questionKey } from './text.js';
 import { STARTER_ANSWERS } from './starters.js';
+
+const CSV_COLUMNS = ['answer', 'language', 'question', 'note'];
 
 /** Staff side of the assistant: saved answers and the questions it missed. */
 export class AssistantAdminService {
@@ -83,6 +88,100 @@ export class AssistantAdminService {
     return this.prisma.$transaction(async (tx) => {
       if (!(await this.repo.removeMiss(tx, missId))) throw new NotFoundError('Question not found');
       await this.record(tx, actor, 'assistant.miss.dismiss', missId);
+    });
+  }
+
+  /**
+   * Saved questions with their answer, then what Gemini guessed, then what nobody
+   * could answer. Staff fill in or correct the first column and load the file again.
+   */
+  async questionsCsv(): Promise<string> {
+    const [answers, readings, misses] = await Promise.all([
+      this.repo.answers(),
+      this.repo.readings(),
+      this.repo.misses(),
+    ]);
+    const titles = new Map(answers.map((a) => [a.id, a.questionEn]));
+    const rows = [
+      ...answers.flatMap((a) =>
+        wordingsOf(a).map(([language, text]) => [a.questionEn, language, text, 'saved']),
+      ),
+      ...readings.flatMap((r) => {
+        const title = r.answerId && titles.get(r.answerId);
+        return title ? [[title, r.locale, r.question, `Gemini's guess, asked ${r.count}x`]] : [];
+      }),
+      ...misses.map((m) => ['', m.locale, m.question, `no answer yet, asked ${m.count}x`]),
+    ];
+    const lines = [CSV_COLUMNS, ...rows].map((r) => r.map(csvCell).join(','));
+    // The mark makes Excel read ë and ç right.
+    return `\uFEFF${lines.join('\n')}\n`;
+  }
+
+  /**
+   * Teaches the questions of a CSV to the answers named in it. A question another
+   * answer had moves to the one in the file; nothing else is removed.
+   */
+  importCsv(actor: Actor, csv: string) {
+    const lines = parseCsv(csv);
+    if (!lines.length || !['answer', 'language', 'question'].every((c) => c in lines[0]!)) {
+      throw new BadRequestError('The file needs the columns answer, language and question.');
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const answers = (await this.repo.lockAll(tx)).map((a) => ({
+        ...a,
+        titles: new Set([questionKey(a.questionEn), questionKey(a.questionSq)]),
+        changed: false,
+      }));
+      const byTitle = new Map(answers.flatMap((a) => [...a.titles].map((t) => [t, a] as const)));
+      const holders = new Map(
+        answers.flatMap((a) => wordingsOf(a).map(([, text]) => [questionKey(text), a] as const)),
+      );
+      const result = { added: 0, known: 0, unanswered: 0, invalid: 0, full: 0 };
+      const missing = new Set<string>();
+      const settled: string[] = [];
+
+      for (const line of lines) {
+        const row = csvRowSchema.safeParse({ ...line, language: line.language!.toLowerCase() });
+        const key = questionKey(line.question!);
+        if (!row.success || !key) result.invalid += 1;
+        else if (!row.data.answer) result.unanswered += 1;
+        else {
+          const { answer: title, language, question } = row.data;
+          const target = byTitle.get(questionKey(title));
+          if (!target) {
+            missing.add(title);
+            continue;
+          }
+          const holder = holders.get(key);
+          const field = language === 'sq' ? 'wordingsSq' : 'wordingsEn';
+          if (holder === target || holder?.titles.has(key)) result.known += 1;
+          else if (target[field].length >= MAX_WORDINGS) {
+            result.full += 1;
+            continue;
+          } else {
+            if (holder) {
+              const others = (list: string[]) => list.filter((w) => questionKey(w) !== key);
+              holder.wordingsEn = others(holder.wordingsEn);
+              holder.wordingsSq = others(holder.wordingsSq);
+              holder.changed = true;
+            }
+            target[field] = [...target[field], question];
+            target.changed = true;
+            holders.set(key, target);
+            result.added += 1;
+          }
+          settled.push(key);
+        }
+      }
+      for (const a of answers.filter((x) => x.changed)) {
+        await this.repo.setWordings(tx, a.id, {
+          wordingsEn: a.wordingsEn,
+          wordingsSq: a.wordingsSq,
+        });
+      }
+      await this.repo.settle(tx, settled);
+      await this.record(tx, actor, 'assistant.questions.import', 'all', result);
+      return { ...result, missingAnswers: [...missing].slice(0, 20) };
     });
   }
 

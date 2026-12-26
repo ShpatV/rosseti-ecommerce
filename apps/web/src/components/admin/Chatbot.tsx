@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ApiError } from '@/lib/api';
+import { messageOf } from '@/lib/admin-api';
 import {
   assistantApi,
   emptyAnswer,
@@ -12,6 +12,7 @@ import {
 import { adminKeys, invalidateAdmin, useAdminQuery } from '@/lib/admin-query';
 import { useStaff } from './AdminShell';
 import { ChatbotAi } from './ChatbotAi';
+import { ChatbotCsv } from './ChatbotCsv';
 import { ChatbotAnswerForm } from './ChatbotAnswerForm';
 import { ChatbotMisses } from './ChatbotMisses';
 import { ChatbotTry } from './ChatbotTry';
@@ -21,9 +22,6 @@ import styles from './admin.module.css';
 
 /** What the form is open for: an answer that exists, or a new one (maybe for a missed question). */
 type Editing = { draft: AnswerDraft; answer?: AdminAnswer; miss?: MissedQuestion };
-
-const messageOf = (err: unknown, fallback: string) =>
-  err instanceof ApiError && err.status < 500 ? err.message : fallback;
 
 /** The chat assistant: switch it on, answer what it missed, edit its answers, try it. */
 export function Chatbot() {
@@ -85,6 +83,7 @@ export function Chatbot() {
         answers={list}
         onAnswer={answerMiss}
       />
+      {list.length > 0 && <ChatbotCsv />}
       <ChatbotAi />
       <ChatbotTry />
 

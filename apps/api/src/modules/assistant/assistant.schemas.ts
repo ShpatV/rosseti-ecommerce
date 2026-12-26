@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { LIVE_VALUES, placeholdersIn } from './text.js';
 
 export const MAX_QUESTION = 300;
+/** Ways to ask one answer, per language. */
+export const MAX_WORDINGS = 200;
 export const localeSchema = z.enum(['en', 'sq']);
 
 export const askSchema = z.strictObject({
@@ -17,7 +19,7 @@ const NO_HTML = /<\s*\/?\s*[a-z!?]/i;
 const question = z.string().trim().min(1).max(200);
 const wordings = z
   .array(question)
-  .max(60)
+  .max(MAX_WORDINGS)
   .default([])
   .transform((list) => [...new Set(list)]);
 const answer = z
@@ -56,6 +58,15 @@ export const updateAnswerSchema = answerSchema.extend({ version: z.number().int(
 
 export const idParams = z.strictObject({ id: z.uuid() });
 export const resolveMissSchema = z.strictObject({ answerId: z.uuid(), locale: localeSchema });
+
+/** The questions CSV as text: a file of thousands of questions stays far below this. */
+export const MAX_CSV_BYTES = 1024 * 1024;
+export const importSchema = z.strictObject({ csv: z.string().min(1).max(MAX_CSV_BYTES) });
+export const csvRowSchema = z.object({
+  answer: z.string().max(200),
+  language: localeSchema,
+  question,
+});
 
 /** `ai*`: Gemini, for questions our own answers miss. Off until an admin switches it on. */
 export const assistantSettingsSchema = z.strictObject({

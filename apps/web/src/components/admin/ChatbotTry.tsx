@@ -13,6 +13,7 @@ import styles from './admin.module.css';
 /** What Gemini did, when it had a part in it. */
 const AI_NOTES: Partial<Record<TryResult['ai'], string>> = {
   understood: 'Gemini worked out what the question means. The answer is your own.',
+  remembered: 'Gemini understood this question before, so it was not asked again.',
   'no-idea': 'Gemini did not find a match either.',
   limit: 'Gemini was not asked: the limit for this month is reached.',
   failed: 'Gemini did not answer. Check the key and the billing of the Google account.',

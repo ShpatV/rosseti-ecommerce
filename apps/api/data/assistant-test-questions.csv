@@ -1,0 +1,102 @@
+language,question,expected
+sq,a osht e lire posta a qysh,answer delivery-price
+sq,kush i mbulon shpenzimet e dergeses,answer delivery-price
+en,will I be charged extra if you bring it to my house,answer delivery-price
+sq,nese e bej porosine naten kur niset,answer delivery-time
+sq,"spo muj me prit shume, kur osht ktu",answer delivery-time
+en,how many working days,answer delivery-time
+en,is next day possible,answer delivery-time
+sq,a mbulon posta krejt kosoven,answer delivery-where
+sq,"kushriri jeton ne Danimarke, a ja coni",answer delivery-where
+en,"my brother is in Sweden, could you post it to him",answer delivery-where
+en,do you cover Gjakova,answer delivery-where
+sq,a do te me marre ne telefon shoferi,answer delivery-call
+en,please ring me before you drop it off,answer delivery-call
+sq,a mundet babi me pagu kur ta sjellin,answer payment
+sq,"kom veq cash, a bon",answer payment
+en,do you have contactless,answer payment
+en,I'd rather pay the courier,answer payment
+sq,a pranohet prapa nese ngjyra nuk eshte si ne foto,answer returns
+en,what happens if I regret buying it,answer returns
+en,money and time limits for bringing stuff back,answer returns
+sq,"kam nje kemishe per ta kthyer, si veprohet",answer returns-how
+en,who collects the item I'm returning,answer returns-how
+sq,"gabova masen, e desha nje numer ma t'vogel",answer exchange
+sq,shpatullat m'rrin keq a e ndrroni,answer exchange
+en,"shoes pinch, want half a size bigger",answer exchange
+en,got L but M would be better,answer exchange
+sq,e ktheva mallin para nje jave e lekt hala su dukten,answer refund
+en,has my money been sent back,answer refund
+sq,a osht dal per dergese porosia,answer track
+sq,qe tri dite s'di gje per pakon teme,answer track
+en,did my stuff leave the warehouse,answer track
+sq,a ka mundesi me e ndal porosine,answer order-change
+sq,harrova me e shtu nje kravate ne porosi,answer order-change
+en,"oops, wrong street number on my order",answer order-change
+sq,"jam hera e pare ketu, si blej",answer order-how
+en,"first time here, how do I buy",answer order-how
+en,must I create a profile,answer order-how
+sq,shtypa porosit po s'e di a kaloi,answer confirmation
+en,got no message after paying at checkout,answer confirmation
+sq,baba i ka 110 kile qfare numri i shkon,answer size-suits
+en,which number would fit a slim guy of 1.72,answer size-suits
+en,how do sizes work,answer size-suits
+sq,si zgjidhet numri i kemishes,answer size-shirts
+en,"collar 39, which shirt letter",answer size-shirts
+sq,M me vjen pak ngusht L pak gjere,answer size-between
+en,"M is snug and L is loose, which one",answer size-between
+sq,e desha ate te zezen po s'paska ma,answer sold-out
+en,the one I like has no stock,answer sold-out
+sq,a jeni n'qender t'Prishtines,answer store
+en,is there an actual shop I can walk into,answer store
+sq,a ju gjej aty ne ora 8 te mbremjes,answer hours
+sq,ne dite feste a punohet,answer hours
+en,do you work on weekends,answer hours
+sq,a kom drejt me e vesh para se me e ble,answer try-on
+en,can my son come by and test a few jackets,answer try-on
+sq,qysh mundem me ju kap ne telefon,answer phone
+en,are you on Viber,answer phone
+sq,lidhmeni me shitesin,answer human
+en,can I get an actual employee,answer human
+sq,"kam trup te madh, a ma qepni vet",answer custom
+en,do your tailors create suits from my own fabric,answer custom
+sq,"mora nje kod ne instagram, ku futet",answer discount-code
+en,where to type the voucher number,answer discount-code
+sq,nuk po m'kujtohet passwordi,answer password
+en,login keeps failing,answer password
+sq,kontabilisti po ma lyp faturen,answer invoice
+en,I need paperwork for my accountant,answer invoice
+sq,a shtohet tatimi ne fund,answer vat
+en,is that the price with everything,answer vat
+sq,a djersitet njeriu ne kete material,answer fabric
+en,will it shrink in the wash,answer fabric
+sq,a ja jepni numrin tim dikujt,answer privacy
+en,I want my profile gone,answer privacy
+sq,ej qka po bon,answer hello
+en,good evening team,answer hello
+sq,"shume te mire jeni, ju faleminderit",answer thanks
+en,"that's all, thank you",answer thanks
+sq,"djali maturant, na duhet nje kostum",products suits
+sq,kostum me jelek,products suits
+en,double breasted,products suits
+en,"I'm getting married, what do you suggest",products suits
+sq,kemishe me kuadrate,products shirts
+en,crisp shirt for the office,products shirts
+sq,mbathje elegante,products shoes
+en,"something for my feet, leather",products shoes
+sq,najsen per te ftohte,products coats-jackets
+en,puffer jacket,products coats-jackets
+sq,bluze me kapuq,products knitwear
+en,hoodie,products knitwear
+sq,"kam 150 euro, qka muj me marr",products max=150
+en,budget 150 euros max,products max=150
+sq,a ka lift ndertesa,unknown
+sq,a shisni pije,unknown
+sq,sa vjet i ke,unknown
+sq,a merrni me qira smoking,unknown
+en,do you have maternity wear,unknown
+en,is the mall busy today,unknown
+en,book me a table for two,unknown
+en,do you sell phone cases,unknown
+en,what's 15 percent of 80,unknown
+en,are dogs allowed inside,unknown

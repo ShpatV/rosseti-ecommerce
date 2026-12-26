@@ -3,6 +3,10 @@ import type { CustomStatus } from './custom-made';
 import { api as baseApi, ApiError, apiUrl } from './api';
 import type { Fit } from './catalog';
 
+/** What to tell staff: the server's own words when they are about the input. */
+export const messageOf = (err: unknown, fallback: string) =>
+  err instanceof ApiError && err.status < 500 ? err.message : fallback;
+
 type MutationListener = (path: string) => void;
 const mutationListeners = new Set<MutationListener>();
 /** Called after every successful admin write (anything but GET), with its path. */

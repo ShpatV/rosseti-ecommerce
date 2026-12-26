@@ -26,11 +26,4 @@ export function previousRange(range: DateRange): DateRange {
   return { from: iso(from - days), to: iso(from - 1) };
 }
 
-/** One CSV cell: quoted when needed, and safe to open in Excel (no formula injection). */
-export function csvCell(value: string | number | null | undefined): string {
-  let s = value === null || value === undefined ? '' : String(value);
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-  return /[",\n\r]/.test(s) || s.startsWith("'") ? `"${s.replace(/"/g, '""')}"` : s;
-}
-
 export const euros = (cents: number) => (cents / 100).toFixed(2);
