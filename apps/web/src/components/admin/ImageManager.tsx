@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { useId, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { ArrowLeft, ArrowRight, Trash2 } from 'lucide-react';
 import { ApiError } from '@/lib/api';
 import { uploadProductImage } from '@/lib/admin-api';
 import { fileSize } from '@/lib/file-size';
@@ -139,29 +140,29 @@ export function ImageManager(props: {
                 <div className={styles.actions}>
                   <button
                     type="button"
-                    className={styles.secondary}
+                    className={`${styles.secondary} ${styles.iconButton}`}
                     disabled={i === 0}
                     aria-label={`Move photo ${i + 1} earlier`}
                     onClick={() => move(i, i - 1)}
                   >
-                    ←
+                    <ArrowLeft size={16} aria-hidden />
                   </button>
                   <button
                     type="button"
-                    className={styles.secondary}
+                    className={`${styles.secondary} ${styles.iconButton}`}
                     disabled={i === images.length - 1}
                     aria-label={`Move photo ${i + 1} later`}
                     onClick={() => move(i, i + 1)}
                   >
-                    →
+                    <ArrowRight size={16} aria-hidden />
                   </button>
                   <button
                     type="button"
-                    className={styles.danger}
+                    className={`${styles.danger} ${styles.iconButton}`}
                     aria-label={`Remove photo ${i + 1}`}
                     onClick={() => onChange(images.filter((_, j) => j !== i))}
                   >
-                    Remove
+                    <Trash2 size={16} aria-hidden />
                   </button>
                 </div>
               </motion.li>

@@ -99,7 +99,7 @@ export function PageEditor({ slug }: { slug: string }) {
   return (
     <AdminForm className={`${styles.pageEditor} ${styles.appear}`} onSubmit={save} noValidate>
       <section className={styles.card}>
-        <div className={styles.tabs} role="tablist" aria-label="Language">
+        <div className={`${styles.tabs} ${styles.segmented}`} role="tablist" aria-label="Language">
           {LANGS.map(([l, label]) => (
             <button
               key={l}

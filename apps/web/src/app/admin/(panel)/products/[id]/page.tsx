@@ -9,7 +9,7 @@ export default async function AdminEditProductPage({
   const { id } = await params;
   return (
     <>
-      <AdminHeader eyebrow="Products" title="Edit product" />
+      <AdminHeader back={{ href: '/admin/products', label: 'All products' }} title="Edit product" />
       <ProductEditor id={id} />
     </>
   );

@@ -27,6 +27,7 @@ import { CustomFile } from './CustomFile';
 import { CustomPeople } from './CustomPeople';
 import { DetailSkeleton } from './TableSkeleton';
 import { AdminForm } from './AdminForm';
+import { AdminHeader } from './AdminHeader';
 import { ConfirmButton } from './ConfirmButton';
 import { FormFooter } from './Message';
 import { notify } from './Toaster';
@@ -105,19 +106,22 @@ export function CustomDetail({ id }: { id: string }) {
 
   return (
     <div className={styles.appear}>
-      <p>
-        <Link href="/admin/custom">← All requests</Link>
-      </p>
-      <div className={styles.toolbar} style={{ alignItems: 'center' }}>
-        <h1 style={{ margin: 0, fontSize: 'var(--text-xl)' }}>Request {request.requestNumber}</h1>
-        <span className={`${styles.badge} ${styles[CUSTOM_STATUS_TONE[request.status]] ?? ''}`}>
-          {CUSTOM_STATUS_LABELS[request.status]}
-        </span>
-        <span className={styles.muted}>{formatDateTime(request.createdAt)}</span>
-        <Link href={`/admin/custom/${id}/sheet`} className={styles.secondary}>
-          Tailor sheet
-        </Link>
-      </div>
+      <AdminHeader
+        back={{ href: '/admin/custom', label: 'All requests' }}
+        title={`Request ${request.requestNumber}`}
+        badge={
+          <span className={`${styles.badge} ${styles[CUSTOM_STATUS_TONE[request.status]] ?? ''}`}>
+            {CUSTOM_STATUS_LABELS[request.status]}
+          </span>
+        }
+        actions={
+          <Link href={`/admin/custom/${id}/sheet`} className={styles.secondary}>
+            Tailor sheet
+          </Link>
+        }
+      >
+        {formatDateTime(request.createdAt)}
+      </AdminHeader>
       {request.changeRequest && request.status === 'NEW' && (
         <section className={styles.card} aria-label="Change asked for">
           <h2>The customer asked for a change</h2>
@@ -170,6 +174,7 @@ export function CustomDetail({ id }: { id: string }) {
             ))}
             {canCancel && (
               <ConfirmButton
+                title={`Cancel request ${request.requestNumber}?`}
                 confirm="Yes, cancel it"
                 disabled={busy}
                 onConfirm={() => move('CANCELLED')}
@@ -299,7 +304,13 @@ export function CustomDetail({ id }: { id: string }) {
             Removes the request with its files and measurements for good.
           </p>
           <div className={styles.actions}>
-            <ConfirmButton confirm="Yes, delete for good" disabled={busy} onConfirm={remove}>
+            <ConfirmButton
+              title={`Delete request ${request.requestNumber}?`}
+              text="Its measurements and files are deleted for good. This cannot be undone."
+              confirm="Yes, delete for good"
+              disabled={busy}
+              onConfirm={remove}
+            >
               Delete request
             </ConfirmButton>
           </div>

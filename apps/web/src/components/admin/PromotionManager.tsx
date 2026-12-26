@@ -7,7 +7,11 @@ import { adminApi, type AdminPromotion } from '@/lib/admin-api';
 import { parsePriceInput } from '@/lib/admin-forms';
 import { formatDateTime } from '@/lib/admin-orders';
 import { formatPrice } from '@/lib/money';
-import { FormFooter } from './Message';
+import { Plus } from 'lucide-react';
+import { AdminHeader } from './AdminHeader';
+import { Dialog } from './Dialog';
+import { FormFooter, Message } from './Message';
+import { TableSkeleton } from './TableSkeleton';
 import { AdminForm } from './AdminForm';
 import { notify } from './Toaster';
 import styles from './admin.module.css';
@@ -37,6 +41,12 @@ function statusOf(p: AdminPromotion, now = Date.now()) {
   return 'Live';
 }
 
+const TONE: Record<string, string | undefined> = {
+  Live: styles.badgeACTIVE,
+  Scheduled: styles.badgeSHIPPED,
+  Paused: styles.badgeLow,
+};
+
 /** Discount codes: create, pause and see how often each was used. */
 export function PromotionManager() {
   const { data: items, isError } = useAdminQuery(adminKeys.promotions, adminApi.listPromotions);
@@ -47,8 +57,8 @@ export function PromotionManager() {
       | ((l: AdminPromotion[] | undefined) => AdminPromotion[] | undefined),
   ) => adminQueryClient().setQueryData<AdminPromotion[]>(adminKeys.promotions, next);
   const [form, setForm] = useState(empty);
-  const [actionError, setError] = useState<string>();
-  const error = actionError ?? (isError ? 'Could not load discount codes.' : undefined);
+  const [error, setError] = useState<string>();
+  const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const set = (k: keyof typeof empty, v: string) => setForm((f) => ({ ...f, [k]: v }));
@@ -84,6 +94,8 @@ export function PromotionManager() {
       const created = await adminApi.createPromotion(body);
       setItems((list) => [created, ...(list ?? [])]);
       setForm(empty);
+      setAdding(false);
+      notify(`${created.code} is ready to use.`);
     } catch (err) {
       setError(
         err instanceof ApiError && err.status === 409
@@ -123,95 +135,116 @@ export function PromotionManager() {
 
   return (
     <>
-      <AdminForm
-        onEdit={() => setError(undefined)}
-        className={styles.card}
-        onSubmit={create}
-        aria-label="New discount code"
-      >
-        <h2>New discount code</h2>
-        <div className={styles.grid2}>
-          <label className={styles.field}>
-            <span>Code</span>
-            <input
-              value={form.code}
-              required
-              maxLength={40}
-              pattern="[A-Za-z0-9_\-]{2,40}"
-              data-format="Use 2 to 40 letters, numbers, - or _."
-              placeholder="WINTER20"
-              onChange={(e) => set('code', e.target.value)}
-            />
-          </label>
-          <label className={styles.field}>
-            <span>Description (staff only)</span>
-            <input
-              value={form.description}
-              maxLength={200}
-              onChange={(e) => set('description', e.target.value)}
-            />
-          </label>
-          <label className={styles.field}>
-            <span>Type</span>
-            <select value={form.type} onChange={(e) => set('type', e.target.value)}>
-              <option value="PERCENT">Percentage off</option>
-              <option value="FIXED">Fixed amount off</option>
-            </select>
-          </label>
-          <label className={styles.field}>
-            <span>{form.type === 'PERCENT' ? 'Percent off (%)' : 'Amount off (€)'}</span>
-            <input
-              value={form.value}
-              required
-              inputMode="decimal"
-              onChange={(e) => set('value', e.target.value)}
-            />
-          </label>
-          <label className={styles.field}>
-            <span>Minimum spend (€, optional)</span>
-            <input
-              value={form.minSpend}
-              inputMode="decimal"
-              onChange={(e) => set('minSpend', e.target.value)}
-            />
-          </label>
-          <label className={styles.field}>
-            <span>Max uses (optional)</span>
-            <input
-              value={form.maxUses}
-              inputMode="numeric"
-              pattern="[0-9]*"
-              data-format="Enter a whole number."
-              onChange={(e) => set('maxUses', e.target.value)}
-            />
-          </label>
-          <label className={styles.field}>
-            <span>Starts (optional)</span>
-            <input
-              type="datetime-local"
-              value={form.startsAt}
-              onChange={(e) => set('startsAt', e.target.value)}
-            />
-          </label>
-          <label className={styles.field}>
-            <span>Ends (optional)</span>
-            <input
-              type="datetime-local"
-              value={form.endsAt}
-              onChange={(e) => set('endsAt', e.target.value)}
-            />
-          </label>
-        </div>
-        <FormFooter error={error}>
-          <button type="submit" className={styles.primary} disabled={saving}>
-            Create code
+      <AdminHeader
+        title="Discount codes"
+        actions={
+          <button
+            type="button"
+            className={styles.primary}
+            onClick={() => {
+              setError(undefined);
+              setAdding(true);
+            }}
+          >
+            <Plus size={16} aria-hidden />
+            New code
           </button>
-        </FormFooter>
-      </AdminForm>
+        }
+      />
+      <Message>{isError && !items && 'Could not load discount codes.'}</Message>
+      <Dialog open={adding} onClose={() => setAdding(false)} title="New discount code" wide>
+        <AdminForm
+          onEdit={() => setError(undefined)}
+          onSubmit={create}
+          aria-label="New discount code"
+        >
+          <div className={styles.grid2}>
+            <label className={styles.field}>
+              <span>Code</span>
+              <input
+                value={form.code}
+                required
+                maxLength={40}
+                pattern="[A-Za-z0-9_\-]{2,40}"
+                data-format="Use 2 to 40 letters, numbers, - or _."
+                placeholder="WINTER20"
+                onChange={(e) => set('code', e.target.value)}
+              />
+            </label>
+            <label className={styles.field}>
+              <span>Description (staff only)</span>
+              <input
+                value={form.description}
+                maxLength={200}
+                onChange={(e) => set('description', e.target.value)}
+              />
+            </label>
+            <label className={styles.field}>
+              <span>Type</span>
+              <select value={form.type} onChange={(e) => set('type', e.target.value)}>
+                <option value="PERCENT">Percentage off</option>
+                <option value="FIXED">Fixed amount off</option>
+              </select>
+            </label>
+            <label className={styles.field}>
+              <span>{form.type === 'PERCENT' ? 'Percent off (%)' : 'Amount off (€)'}</span>
+              <input
+                value={form.value}
+                required
+                inputMode="decimal"
+                onChange={(e) => set('value', e.target.value)}
+              />
+            </label>
+            <label className={styles.field}>
+              <span>Minimum spend (€, optional)</span>
+              <input
+                value={form.minSpend}
+                inputMode="decimal"
+                onChange={(e) => set('minSpend', e.target.value)}
+              />
+            </label>
+            <label className={styles.field}>
+              <span>Max uses (optional)</span>
+              <input
+                value={form.maxUses}
+                inputMode="numeric"
+                pattern="[0-9]*"
+                data-format="Enter a whole number."
+                onChange={(e) => set('maxUses', e.target.value)}
+              />
+            </label>
+            <label className={styles.field}>
+              <span>Starts (optional)</span>
+              <input
+                type="datetime-local"
+                value={form.startsAt}
+                onChange={(e) => set('startsAt', e.target.value)}
+              />
+            </label>
+            <label className={styles.field}>
+              <span>Ends (optional)</span>
+              <input
+                type="datetime-local"
+                value={form.endsAt}
+                onChange={(e) => set('endsAt', e.target.value)}
+              />
+            </label>
+          </div>
+          <FormFooter error={error}>
+            <button type="button" className={styles.secondary} onClick={() => setAdding(false)}>
+              Cancel
+            </button>
+            <button type="submit" className={styles.primary} disabled={saving}>
+              Create code
+            </button>
+          </FormFooter>
+        </AdminForm>
+      </Dialog>
+      {!items && !isError && <TableSkeleton columns={6} />}
 
       {items && (
         <div className={styles.tableWrap}>
-          <table className={styles.table}>
+          <table className={`${styles.table} ${styles.stackTable}`}>
             <thead>
               <tr>
                 <th>Code</th>
@@ -220,32 +253,44 @@ export function PromotionManager() {
                 <th>Uses</th>
                 <th>Valid</th>
                 <th>Status</th>
-                <th />
+                <th>
+                  <span className={styles.visuallyHidden}>Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
               {items.map((p) => (
                 <tr key={p.id} aria-label={p.code}>
-                  <td>
-                    <strong>{p.code}</strong>
-                    {p.description && <div className={styles.muted}>{p.description}</div>}
+                  <td data-label="Code">
+                    <div className={styles.rowText}>
+                      <strong>{p.code}</strong>
+                      {p.description && <span className={styles.sub}>{p.description}</span>}
+                    </div>
                   </td>
-                  <td>{discountLabel(p)}</td>
-                  <td>{p.minSubtotalCents ? formatPrice(p.minSubtotalCents) : '—'}</td>
-                  <td>
+                  <td data-label="Discount">{discountLabel(p)}</td>
+                  <td data-label="Min. spend">
+                    {p.minSubtotalCents ? formatPrice(p.minSubtotalCents) : '—'}
+                  </td>
+                  <td data-label="Uses">
                     {p.maxRedemptions !== null
                       ? `${p.redemptionCount} / ${p.maxRedemptions}`
                       : p.redemptionCount}
                   </td>
-                  <td className={styles.muted}>
-                    {p.startsAt ? formatDateTime(p.startsAt) : 'Now'} →{' '}
+                  <td data-label="Valid">
+                    {p.startsAt ? formatDateTime(p.startsAt) : 'Now'} –{' '}
                     {p.endsAt ? formatDateTime(p.endsAt) : 'no end'}
                   </td>
-                  <td>
-                    <span className={styles.badge}>{statusOf(p)}</span>
+                  <td data-label="Status">
+                    <span className={`${styles.badge} ${TONE[statusOf(p)] ?? ''}`}>
+                      {statusOf(p)}
+                    </span>
                   </td>
-                  <td>
-                    <button type="button" className={styles.secondary} onClick={() => toggle(p)}>
+                  <td className={styles.menuCell}>
+                    <button
+                      type="button"
+                      className={`${styles.secondary} ${styles.small}`}
+                      onClick={() => toggle(p)}
+                    >
                       {p.active ? 'Pause' : 'Resume'}
                     </button>
                   </td>

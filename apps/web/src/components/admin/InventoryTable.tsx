@@ -11,6 +11,7 @@ import {
   useAdminQuery,
   useDebounced,
 } from '@/lib/admin-query';
+import { SearchField } from './ListParts';
 import { TableSkeleton } from './TableSkeleton';
 import { Message } from './Message';
 import styles from './admin.module.css';
@@ -65,28 +66,19 @@ export function InventoryTable() {
           </button>
         ))}
       </div>
-      <div className={styles.toolbar}>
-        <label className={styles.field}>
-          <span>Search product or SKU</span>
-          <input
-            type="search"
-            className={styles.input}
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-        </label>
+      <div className={styles.listBar}>
+        <SearchField label="Search product or SKU" value={q} onChange={setQ} />
       </div>
       <Message>{error}</Message>
-      {!data && !error && <TableSkeleton columns={5} />}
+      {!data && !error && <TableSkeleton columns={4} />}
       {data && (
         <div
           className={`${styles.tableWrap} ${isFetching && isPlaceholderData ? styles.refreshing : ''}`}
         >
-          <table className={styles.table}>
+          <table className={`${styles.table} ${styles.stackTable}`}>
             <thead>
               <tr>
                 <th>Product</th>
-                <th>SKU</th>
                 <th>Size / colour</th>
                 <th>In stock</th>
                 <th>Change stock</th>
@@ -142,14 +134,16 @@ function StockRow({
   const level = row.stockQty === 0 ? styles.badgeOut : row.stockQty <= 3 ? styles.badgeLow : '';
   return (
     <tr aria-label={`${row.productName} ${row.sku}`}>
-      <td>
-        <Link href={`/admin/products/${row.productId}`}>{row.productName}</Link>
+      <td data-label="Product">
+        <div className={styles.rowText}>
+          <Link href={`/admin/products/${row.productId}`}>{row.productName}</Link>
+          <span className={styles.sub}>{row.sku}</span>
+        </div>
       </td>
-      <td>{row.sku}</td>
-      <td>
+      <td data-label="Size / colour">
         {row.size} · {row.color}
       </td>
-      <td>
+      <td data-label="In stock">
         <span className={`${styles.badge} ${level}`}>{row.stockQty}</span>
         {row.waiting > 0 && (
           <span
@@ -160,7 +154,7 @@ function StockRow({
           </span>
         )}
       </td>
-      <td>
+      <td data-label="Change stock" className={styles.wideCell}>
         <form className={styles.inlineForm} onSubmit={apply}>
           <input
             inputMode="numeric"
@@ -178,7 +172,11 @@ function StockRow({
               <option key={r}>{r}</option>
             ))}
           </select>
-          <button type="submit" className={styles.secondary} disabled={busy || !valid}>
+          <button
+            type="submit"
+            className={`${styles.secondary} ${styles.small}`}
+            disabled={busy || !valid}
+          >
             Apply
           </button>
           {error && (
