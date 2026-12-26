@@ -41,7 +41,7 @@ export class CatalogRepository {
 
   /**
    * Builds the product filter. `withVariantAndPrice: false` gives the scope
-   * used for facets, so the filter panel still shows the other options.
+   * used for facets, so the filter panel still lists the other options.
    */
   where(
     q: ListProductsQuery,
@@ -169,7 +169,12 @@ export class CatalogRepository {
       // move to a GROUP BY view or the search engine past that.
       this.prisma.productVariant.findMany({
         where: { product: scope, ...(inStockOnly ? { stockQty: { gt: 0 } } : {}) },
-        select: { productId: true, size: true, color: true },
+        select: {
+          productId: true,
+          size: true,
+          color: true,
+          product: { select: { priceCents: true } },
+        },
       }),
       this.prisma.product.aggregate({
         where: scope,
