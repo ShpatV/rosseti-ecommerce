@@ -34,6 +34,7 @@ export function StickyBuyBar({
       className={styles.bar}
       data-testid="sticky-buy"
       data-visible={visible}
+      data-bottom-bar={visible || undefined}
       aria-hidden={!visible}
     >
       <div className={styles.text}>

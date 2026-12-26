@@ -47,6 +47,7 @@ Built in. It stays hidden until these two values are set.
 - [ ] **Dev:** remove the demo products and the demo orders.
 - [ ] **Client:** shop details in Admin > Settings > Shop details: address, phone, email, business number, opening hours.
 - [ ] **Client:** homepage banners and campaign photos (Admin > Homepage), using the sizes shown there.
+- [ ] **Client:** chat assistant (Admin > Chat assistant): add the first answers, read them all and correct them, set the shop's phone in Settings, then switch the chat on.
 - [ ] **Client:** real fabrics, garments and prices for custom-made pieces (Admin > Custom made > Fabrics and prices). The ones there now are samples; switch the section off there if it is not ready.
 - [ ] **Client:** set the delivery fee, the free-delivery threshold and the low-stock level (Admin > Settings).
 

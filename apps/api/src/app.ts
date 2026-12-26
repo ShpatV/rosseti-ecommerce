@@ -75,6 +75,10 @@ import { adminBannerRoutes, publicBannerRoutes } from './modules/banners/banners
 import { HomeService } from './modules/home/home.service.js';
 import { HomeRepository } from './modules/home/home.repository.js';
 import { adminHomeRoutes, publicHomeRoutes } from './modules/home/home.routes.js';
+import { AssistantAdminService } from './modules/assistant/assistant-admin.service.js';
+import { AssistantRepository } from './modules/assistant/assistant.repository.js';
+import { adminAssistantRoutes, assistantRoutes } from './modules/assistant/assistant.routes.js';
+import { AssistantService } from './modules/assistant/assistant.service.js';
 import { PagesRepository } from './modules/pages/pages.repository.js';
 import { PagesService } from './modules/pages/pages.service.js';
 import { adminPageRoutes, publicPageRoutes } from './modules/pages/pages.routes.js';
@@ -345,6 +349,21 @@ export async function buildApp({
   await app.register(adminBannerRoutes(banners, requireStaff), { prefix: '/v1/admin' });
   await app.register(publicHomeRoutes(home), { prefix: '/v1' });
   await app.register(adminHomeRoutes(home, requireStaff), { prefix: '/v1/admin' });
+  const assistantRepo = new AssistantRepository(prisma);
+  const assistant = new AssistantService(assistantRepo, catalog, settings);
+  await app.register(
+    assistantRoutes(assistant, { rateLimitMax: config.ASSISTANT_RATE_LIMIT_MAX }),
+    { prefix: '/v1' },
+  );
+  await app.register(
+    adminAssistantRoutes(
+      new AssistantAdminService(prisma, assistantRepo, new AuditRepository()),
+      assistant,
+      settings,
+      requireStaff,
+    ),
+    { prefix: '/v1/admin' },
+  );
   await app.register(publicPageRoutes(pages), { prefix: '/v1' });
   await app.register(adminPageRoutes(pages, requireStaff), { prefix: '/v1/admin' });
   await app.register(
