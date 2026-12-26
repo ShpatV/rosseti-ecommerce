@@ -15,6 +15,7 @@ import {
 import { formatDateTime } from '@/lib/admin-orders';
 import { adminKeys, useAdminQuery, useDebounced } from '@/lib/admin-query';
 import { formatPrice } from '@/lib/money';
+import { Pager, SearchField } from './ListParts';
 import { TableSkeleton } from './TableSkeleton';
 import { Message } from './Message';
 import styles from './admin.module.css';
@@ -56,19 +57,20 @@ export function CustomList() {
           </button>
         ))}
       </div>
-      <div className={styles.toolbar}>
-        <label className={styles.field}>
-          <span>Search request number, name or phone</span>
-          <input
-            type="search"
-            className={styles.input}
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value);
-              setPage(1);
-            }}
-          />
-        </label>
+      <div className={styles.listBar}>
+        <SearchField
+          label="Search request number, name or phone"
+          value={q}
+          onChange={(v) => {
+            setQ(v);
+            setPage(1);
+          }}
+        />
+        {data && (
+          <p className={styles.listCount}>
+            {data.total === 1 ? '1 request' : `${data.total} requests`}
+          </p>
+        )}
       </div>
       <Message>{isError && 'Could not load requests.'}</Message>
       {!data && !isError && <TableSkeleton columns={6} />}
@@ -76,9 +78,6 @@ export function CustomList() {
         <div
           className={`${styles.tableWrap} ${isFetching && isPlaceholderData ? styles.refreshing : ''}`}
         >
-          <p className={styles.tableCount}>
-            {data.total === 1 ? '1 request' : `${data.total} requests`}
-          </p>
           <table className={`${styles.table} ${styles.stackTable}`}>
             <thead>
               <tr>
@@ -88,7 +87,7 @@ export function CustomList() {
                 <th>Customer</th>
                 <th>Measurements</th>
                 <th>Needed by</th>
-                <th>Price</th>
+                <th className={styles.num}>Price</th>
                 <th>Status</th>
               </tr>
             </thead>
@@ -96,7 +95,9 @@ export function CustomList() {
               {data.items.map((r) => (
                 <tr key={r.id}>
                   <td data-label="Request">
-                    <Link href={`/admin/custom/${r.id}`}>{r.requestNumber}</Link>
+                    <Link href={`/admin/custom/${r.id}`} className={styles.rowLink}>
+                      {r.requestNumber}
+                    </Link>
                   </td>
                   <td data-label="Date">{formatDateTime(r.createdAt)}</td>
                   <td data-label="Piece">
@@ -111,14 +112,14 @@ export function CustomList() {
                   </td>
                   <td data-label="Measurements">{MEASURED[r.measureMethod]}</td>
                   <td data-label="Needed by">{r.wantedBy ? formatDay(r.wantedBy) : '–'}</td>
-                  <td data-label="Price">
+                  <td data-label="Price" className={styles.num}>
                     {r.priceCents !== null
                       ? formatPrice(r.priceCents)
                       : r.estimateCents !== null
                         ? `~ ${formatPrice(r.estimateCents)}`
                         : 'To price'}
                   </td>
-                  <td data-label="Status">
+                  <td data-label="Status" className={styles.cornerCell}>
                     <span
                       className={`${styles.badge} ${styles[CUSTOM_STATUS_TONE[r.status]] ?? ''}`}
                     >
@@ -129,34 +130,8 @@ export function CustomList() {
               ))}
             </tbody>
           </table>
-          {data.items.length === 0 && (
-            <p className={styles.muted} style={{ padding: 'var(--space-4)', margin: 0 }}>
-              No requests here.
-            </p>
-          )}
-        </div>
-      )}
-      {data && data.totalPages > 1 && (
-        <div className={styles.actions} style={{ marginTop: 'var(--space-4)' }}>
-          <button
-            type="button"
-            className={styles.secondary}
-            disabled={page <= 1}
-            onClick={() => setPage(page - 1)}
-          >
-            Previous
-          </button>
-          <span className={styles.muted}>
-            Page {page} of {data.totalPages}
-          </span>
-          <button
-            type="button"
-            className={styles.secondary}
-            disabled={page >= data.totalPages}
-            onClick={() => setPage(page + 1)}
-          >
-            Next
-          </button>
+          {data.items.length === 0 && <p className={styles.muted}>No requests here.</p>}
+          <Pager page={page} totalPages={data.totalPages} onPage={setPage} />
         </div>
       )}
     </>

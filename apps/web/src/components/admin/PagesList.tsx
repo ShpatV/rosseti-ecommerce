@@ -35,10 +35,12 @@ export function PagesList() {
           {pages.map((p) => (
             <tr key={p.slug}>
               <td data-label="Page">
-                <Link href={`/admin/pages/${p.slug}`}>{p.titleEn}</Link>
+                <Link href={`/admin/pages/${p.slug}`} className={styles.rowLink}>
+                  {p.titleEn}
+                </Link>
               </td>
               <td data-label="Albanian title">{p.titleSq}</td>
-              <td data-label="Status">
+              <td data-label="Status" className={styles.cornerCell}>
                 <span>
                   <span
                     className={`${styles.badge} ${p.published ? styles.badgeDELIVERED : styles.badgeCANCELLED}`}

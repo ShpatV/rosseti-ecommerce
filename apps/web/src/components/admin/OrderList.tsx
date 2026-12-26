@@ -19,6 +19,8 @@ import {
 } from '@/lib/admin-orders';
 import { formatPrice } from '@/lib/money';
 import { adminKeys, useAdminQuery, useDebounced } from '@/lib/admin-query';
+import { Avatar } from './Avatar';
+import { SearchField } from './ListParts';
 import { TableSkeleton } from './TableSkeleton';
 import { Message } from './Message';
 import styles from './admin.module.css';
@@ -75,18 +77,12 @@ export function OrderList({ initialPayment }: { initialPayment?: PaymentStatus }
           );
         })}
       </div>
-      <div className={styles.toolbar}>
-        <label className={styles.field}>
-          <span>Search order number, name or phone</span>
-          <input
-            type="search"
-            className={styles.input}
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-        </label>
-        <div className={styles.field}>
-          <label htmlFor="order-payment">Payment</label>
+      <div className={styles.listBar}>
+        <SearchField label="Search order number, name or phone" value={q} onChange={setQ} />
+        <div>
+          <label htmlFor="order-payment" className={styles.visuallyHidden}>
+            Payment
+          </label>
           <select
             id="order-payment"
             className={styles.input}
@@ -102,6 +98,7 @@ export function OrderList({ initialPayment }: { initialPayment?: PaymentStatus }
             ))}
           </select>
         </div>
+        {data && <p className={styles.listCount}>{data.total} orders</p>}
       </div>
       <Message>{error}</Message>
       {!data && !error && <TableSkeleton columns={6} />}
@@ -109,7 +106,6 @@ export function OrderList({ initialPayment }: { initialPayment?: PaymentStatus }
         <div
           className={`${styles.tableWrap} ${isFetching && isPlaceholderData ? styles.refreshing : ''}`}
         >
-          <p className={styles.tableCount}>{data.total} orders</p>
           <table className={`${styles.table} ${styles.stackTable}`}>
             <thead>
               <tr>
@@ -117,8 +113,8 @@ export function OrderList({ initialPayment }: { initialPayment?: PaymentStatus }
                 <th>Date</th>
                 <th>Customer</th>
                 <th>City</th>
-                <th>Items</th>
-                <th>Total</th>
+                <th className={styles.num}>Items</th>
+                <th className={styles.num}>Total</th>
                 <th>Payment</th>
                 <th>Status</th>
               </tr>
@@ -127,16 +123,29 @@ export function OrderList({ initialPayment }: { initialPayment?: PaymentStatus }
               {data.items.map((o) => (
                 <tr key={o.id}>
                   <td data-label="Order">
-                    <Link href={`/admin/orders/${o.id}`}>{o.orderNumber}</Link>
+                    <Link href={`/admin/orders/${o.id}`} className={styles.rowLink}>
+                      {o.orderNumber}
+                    </Link>
                   </td>
-                  <td data-label="Date">{formatDateTime(o.createdAt)}</td>
-                  <td data-label="Customer">{o.customerName}</td>
+                  <td data-label="Date" className={styles.nowrap}>
+                    {formatDateTime(o.createdAt)}
+                  </td>
+                  <td data-label="Customer">
+                    <div className={styles.rowMain}>
+                      <Avatar name={o.customerName} />
+                      {o.customerName}
+                    </div>
+                  </td>
                   <td data-label="City">{o.shippingCity}</td>
-                  <td data-label="Items">{o.itemCount}</td>
-                  <td data-label="Total">{formatPrice(o.totalCents)}</td>
+                  <td data-label="Items" className={styles.num}>
+                    {o.itemCount}
+                  </td>
+                  <td data-label="Total" className={styles.num}>
+                    {formatPrice(o.totalCents)}
+                  </td>
                   <td data-label="Payment">
                     <div className={styles.cellStack}>
-                      {PAYMENT_LABELS[o.paymentMethod]}
+                      <span>{PAYMENT_LABELS[o.paymentMethod]}</span>
                       {o.paymentStatus && (
                         <span
                           className={`${styles.badge} ${styles[PAYMENT_TONE[o.paymentStatus] ?? ''] ?? ''}`}
@@ -146,7 +155,7 @@ export function OrderList({ initialPayment }: { initialPayment?: PaymentStatus }
                       )}
                     </div>
                   </td>
-                  <td data-label="Status">
+                  <td data-label="Status" className={styles.cornerCell}>
                     <span className={`${styles.badge} ${styles[`badge${o.status}`] ?? ''}`}>
                       {STATUS_LABELS[o.status]}
                     </span>

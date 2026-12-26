@@ -8,7 +8,8 @@ import { ImageSlotField } from './ImageSlotField';
 import { AdminForm } from './AdminForm';
 import { AnimatePresence } from 'motion/react';
 import { Collapse, CollapseItem } from './Collapse';
-import { ConfirmButton } from './ConfirmButton';
+import { Eye, EyeOff, Trash2 } from 'lucide-react';
+import { RowMenu } from './RowMenu';
 import { FormFooter, Message } from './Message';
 import { notify } from './Toaster';
 import styles from './admin.module.css';
@@ -469,15 +470,30 @@ export function BannerManager() {
                   </div>
                   <span className={`${own.status} ${own[`s${status}`] ?? ''}`}>{status}</span>
                   <div className={own.buttons}>
-                    <button type="button" className={styles.secondary} onClick={() => open(b)}>
+                    <button
+                      type="button"
+                      className={`${styles.secondary} ${styles.small}`}
+                      onClick={() => open(b)}
+                    >
                       Edit
                     </button>
-                    <button type="button" className={styles.secondary} onClick={() => toggle(b)}>
-                      {b.active ? 'Hide' : 'Show'}
-                    </button>
-                    <ConfirmButton confirm="Yes, delete" onConfirm={() => remove(b)}>
-                      Delete
-                    </ConfirmButton>
+                    <RowMenu
+                      label={`More for ${b.title}`}
+                      items={[
+                        {
+                          label: b.active ? 'Hide' : 'Show',
+                          icon: b.active ? EyeOff : Eye,
+                          onSelect: () => toggle(b),
+                        },
+                        {
+                          label: 'Delete',
+                          icon: Trash2,
+                          danger: true,
+                          confirm: { title: `Delete ${b.title}?`, action: 'Yes, delete' },
+                          onSelect: () => remove(b),
+                        },
+                      ]}
+                    />
                   </div>
                 </div>
               </CollapseItem>

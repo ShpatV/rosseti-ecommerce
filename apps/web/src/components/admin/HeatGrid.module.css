@@ -33,7 +33,7 @@
   min-width: 110px;
   max-width: 180px;
   padding-right: var(--space-2);
-  background: var(--color-surface);
+  background: #fdfbf8; /* solid: the cells scroll under it */
   font-size: var(--text-sm);
   font-weight: 500;
   text-align: left;
@@ -59,20 +59,20 @@
   color: var(--color-ink-muted);
 }
 .l1 {
-  background: #f0e2d1;
+  background: #f1e2cd;
 }
 .l2 {
-  background: #dcbf9c;
+  background: #e0bf94;
 }
 .l3 {
-  background: #bf9365;
+  background: #c8965a;
 }
 .l4 {
-  background: #8f6338;
+  background: #955820;
   color: #fff;
 }
 .l5 {
-  background: #573716;
+  background: #4d2c12;
   color: #fff;
 }
 .tooltip {

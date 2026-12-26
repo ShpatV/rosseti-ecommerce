@@ -10,6 +10,7 @@ import {
   type HomeSectionKey,
 } from '@/lib/admin-api';
 import { motion } from 'motion/react';
+import { ArrowDown, ArrowUp, ExternalLink } from 'lucide-react';
 import { EASE } from './Collapse';
 import { FormFooter } from './Message';
 import styles from './HomeBuilder.module.css';
@@ -118,7 +119,8 @@ export function HomeBuilder() {
       <div className={styles.head}>
         <h2 id="home-sections">Sections</h2>
         <a href="/" target="_blank" rel="noopener noreferrer" className={admin.secondary}>
-          View the shop ↗
+          <ExternalLink size={16} aria-hidden />
+          View the shop
         </a>
       </div>
       <p className={admin.muted}>
@@ -149,6 +151,7 @@ export function HomeBuilder() {
                     <input
                       type="checkbox"
                       role="switch"
+                      className={admin.switch}
                       aria-label="Show on homepage"
                       checked={s.enabled}
                       onChange={(e) => update(i, { enabled: e.target.checked })}
@@ -182,7 +185,7 @@ export function HomeBuilder() {
                 )}
                 {info.edit && (
                   <Link href={info.edit.href} className={styles.edit}>
-                    {info.edit.label} →
+                    {info.edit.label}
                   </Link>
                 )}
               </div>
@@ -193,7 +196,7 @@ export function HomeBuilder() {
                   disabled={i === 0}
                   onClick={() => move(i, -1)}
                 >
-                  ↑
+                  <ArrowUp size={16} aria-hidden />
                 </button>
                 <button
                   type="button"
@@ -201,7 +204,7 @@ export function HomeBuilder() {
                   disabled={i === layout.sections.length - 1}
                   onClick={() => move(i, 1)}
                 >
-                  ↓
+                  <ArrowDown size={16} aria-hidden />
                 </button>
               </div>
             </motion.li>

@@ -16,6 +16,10 @@
 
 .editor {
   display: grid;
+  grid-template-columns: minmax(
+    0,
+    1fr
+  ); /* wide content wraps instead of sliding under the preview */
   gap: var(--space-4);
   align-content: start;
 }
@@ -40,8 +44,8 @@
 }
 
 .design[data-active='true'] {
-  border-color: var(--color-ink);
-  box-shadow: 0 0 0 1px var(--color-ink);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
 }
 
 .design input {
@@ -51,7 +55,7 @@
 }
 
 .design:focus-within {
-  outline: 2px solid var(--color-ink);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 

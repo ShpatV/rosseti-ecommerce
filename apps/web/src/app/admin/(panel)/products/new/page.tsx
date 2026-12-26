@@ -4,7 +4,7 @@ import { ProductEditor } from '@/components/admin/ProductEditor';
 export default function AdminNewProductPage() {
   return (
     <>
-      <AdminHeader eyebrow="Products" title="New product" />
+      <AdminHeader back={{ href: '/admin/products', label: 'All products' }} title="New product" />
       <ProductEditor />
     </>
   );
