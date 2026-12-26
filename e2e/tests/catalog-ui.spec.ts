@@ -36,4 +36,31 @@ test.describe('catalog UI @mobile', () => {
       expect(extra, path).toBe(0);
     }
   });
+
+  test('active filters never push the filter column over the products', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'phones show the filters in a drawer');
+    const query = '?min=20000&size=S&size=XL&color=Navy&inStock=true&sort=price-desc';
+    for (const width of [900, 1280, 1700]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of ['/shop', '/sq/shop']) {
+        for (const qs of ['', '?min=20000', query]) {
+          await page.goto(path + qs);
+          // The panel streams in just after the products.
+          const panel = page.locator('aside:has(#filter-body)');
+          await expect(panel).toBeVisible();
+          const over = await panel.evaluate((panel) => {
+            // Option rows reach 8px past the column for their hover background.
+            const edge = panel.getBoundingClientRect().right + 8;
+            return [...panel.querySelectorAll('*')]
+              .filter((el) => el.getBoundingClientRect().right > edge + 0.5)
+              .map((el) => `${el.tagName} ${el.textContent.slice(0, 30)}`);
+          });
+          expect(over, `${width}px ${path}${qs}`).toEqual([]);
+        }
+      }
+    }
+  });
 });

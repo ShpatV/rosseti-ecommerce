@@ -1,5 +1,7 @@
 .panel {
   display: grid;
+  /* Never wider than its place in the page, whatever is inside. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
   align-content: start;
   transition: opacity 200ms ease;
@@ -317,9 +319,11 @@
 }
 .row {
   display: flex;
+  /* "Clear all" goes under the sort box when both do not fit. */
+  flex-wrap: wrap;
   align-items: end;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-1) var(--space-4);
 }
 .sort {
   display: grid;
@@ -335,6 +339,7 @@
 .clear {
   white-space: nowrap;
   min-height: 44px;
+  padding: 0;
   border: 0;
   background: none;
   font: inherit;
