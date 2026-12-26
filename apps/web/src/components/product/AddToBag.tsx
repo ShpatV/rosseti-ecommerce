@@ -38,6 +38,7 @@ export function AddToBag({
             {
               variantId: v.id,
               name: product.name,
+              nameSq: product.nameSq,
               size: v.size,
               color: v.color,
               priceCents: v.priceCents,

@@ -60,6 +60,23 @@ describe('TrackOrder', () => {
     expect(screen.getByLabelText('Order number')).toHaveValue('');
   });
 
+  it('names products in Albanian on the Albanian site', async () => {
+    const items = [{ ...shipped.items[0]!, productNameSq: 'Kostum blu marine' }];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => reply({ ...shipped, items })),
+    );
+    search = new URLSearchParams('order=RKS-10001');
+    render(
+      <I18nProvider locale="sq">
+        <TrackOrder />
+      </I18nProvider>,
+    );
+    await userEvent.type(document.getElementById('track-contact')!, '044 123 456{Enter}');
+    expect(await screen.findByText('Kostum blu marine')).toBeInTheDocument();
+    expect(screen.queryByText('Navy suit')).not.toBeInTheDocument();
+  });
+
   it('prefills the number from the link in the confirmation email', () => {
     search = new URLSearchParams('order=RKS-10007');
     render(<TrackOrder />);

@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CartProvider, CART_STORAGE_KEY } from '@/components/cart/CartProvider';
+import { I18nProvider } from '@/components/i18n/I18nProvider';
 import { CheckoutForm } from './CheckoutForm';
 import { LAST_ORDER_KEY } from '@/lib/checkout';
 
@@ -95,6 +96,24 @@ describe('CheckoutForm', () => {
 
     expect(screen.getByLabelText(/full name/i)).toHaveAccessibleDescription(/required/i);
     expect(fetch.mock.calls.filter(([u]) => String(u).endsWith('/orders'))).toHaveLength(0);
+  });
+
+  it('lists the Albanian names on the Albanian site', async () => {
+    seed();
+    const sq = { ...quote, lines: [{ ...quote.lines[0]!, nameSq: 'Kostum blu' }] };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string) => json(sq)),
+    );
+    render(
+      <I18nProvider locale="sq">
+        <CartProvider>
+          <CheckoutForm />
+        </CartProvider>
+      </I18nProvider>,
+    );
+    expect(await screen.findByText(/Kostum blu/)).toBeInTheDocument();
+    expect(screen.queryByText(/Navy Suit/)).not.toBeInTheDocument();
   });
 
   it('places a cash-on-delivery order, empties the bag and shows the confirmation', async () => {

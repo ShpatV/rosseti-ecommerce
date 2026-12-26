@@ -39,6 +39,22 @@ describe('applyQuote', () => {
     expect(notices).toEqual({ priceChanged: ['v1'], soldOut: [], removed: [] });
   });
 
+  it('keeps the Albanian name from the server and names removed items in the page language', () => {
+    let cart = cartReducer(emptyCart, { type: 'add', item, quantity: 1 });
+    cart = cartReducer(cart, {
+      type: 'add',
+      item: { ...item, variantId: 'v2', name: 'Gone', nameSq: 'Iku' },
+      quantity: 1,
+    });
+    const q = quote({ unavailable: ['v2'] });
+    q.lines[0] = { ...q.lines[0]!, nameSq: 'Kostum blu' };
+
+    const { cart: next, notices } = applyQuote(cart, q, 'sq');
+
+    expect(next.lines[0]).toMatchObject({ name: 'Navy Suit', nameSq: 'Kostum blu' });
+    expect(notices.removed).toEqual(['Iku']);
+  });
+
   it('drops items that are no longer for sale and flags sold-out ones', () => {
     let cart = cartReducer(emptyCart, { type: 'add', item, quantity: 1 });
     cart = cartReducer(cart, {

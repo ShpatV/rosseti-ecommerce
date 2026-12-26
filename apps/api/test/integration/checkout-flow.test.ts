@@ -56,6 +56,7 @@ describe('bag quote and checkout totals', () => {
             variantId: variant.id,
             slug: product.slug,
             name: product.name,
+            nameSq: null,
             size: 'L',
             color: 'Navy',
             imageUrl: null,

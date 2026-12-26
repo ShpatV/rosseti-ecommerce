@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from '../../db/client.js';
 import { setRlsContext } from '../../db/rls.js';
+import { localName } from '../../lib/localized.js';
 import { formatOrderNumber } from '../orders/orders.schemas.js';
 import {
   customEmailText,
@@ -168,7 +169,11 @@ export class NotificationService {
       waiting: await new StockAlertsRepository().claim(tx, variantId),
       variant: await tx.productVariant.findUnique({
         where: { id: variantId },
-        select: { size: true, color: true, product: { select: { name: true, slug: true } } },
+        select: {
+          size: true,
+          color: true,
+          product: { select: { name: true, nameSq: true, slug: true } },
+        },
       }),
     }));
     if (!waiting.length || !variant) return;
@@ -183,7 +188,7 @@ export class NotificationService {
           to: a.email,
           ...renderBackInStockEmail(
             {
-              productName: variant.product.name,
+              productName: localName(locale, variant.product.name, variant.product.nameSq),
               slug: variant.product.slug,
               size: variant.size,
               color: variant.color,
@@ -316,6 +321,7 @@ export class NotificationService {
           items: {
             select: {
               productName: true,
+              productNameSq: true,
               size: true,
               color: true,
               quantity: true,

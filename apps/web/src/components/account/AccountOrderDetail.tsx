@@ -8,6 +8,7 @@ import { OrderSummary } from '@/components/cart/OrderSummary';
 import { format } from '@/i18n/dictionaries';
 import { accountApi, formatOrderDate, hasInvoice, type CustomerOrder } from '@/lib/account';
 import { colorName } from '@/lib/color-names';
+import { localName } from '@/lib/localized';
 import { formatPrice } from '@/lib/money';
 import styles from './account.module.css';
 
@@ -61,7 +62,7 @@ export function AccountOrderDetail({ id }: { id: string }) {
             {order.items.map((i) => (
               <li key={i.id} className={styles.order}>
                 <div>
-                  <strong>{i.productName}</strong>
+                  <strong>{localName(i.productName, i.productNameSq, locale)}</strong>
                   <p className={styles.hint}>
                     {i.size} · {colorName(i.color, locale)} × {i.quantity}
                   </p>

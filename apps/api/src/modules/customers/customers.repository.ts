@@ -123,6 +123,7 @@ export class CustomersRepository {
           select: {
             id: true,
             productName: true,
+            productNameSq: true,
             size: true,
             color: true,
             quantity: true,

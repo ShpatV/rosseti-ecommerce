@@ -23,6 +23,7 @@ export class OrderTrackingRepository {
           orderBy: { id: 'asc' },
           select: {
             productName: true,
+            productNameSq: true,
             size: true,
             color: true,
             quantity: true,

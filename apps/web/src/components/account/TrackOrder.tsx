@@ -11,6 +11,7 @@ import { format } from '@/i18n/dictionaries';
 import { ApiError } from '@/lib/api';
 import { formatOrderDate, trackOrder, trackSteps, type TrackedOrder } from '@/lib/account';
 import { colorName } from '@/lib/color-names';
+import { localName } from '@/lib/localized';
 import { formatPrice } from '@/lib/money';
 import styles from './TrackOrder.module.css';
 import account from './account.module.css';
@@ -96,7 +97,7 @@ export function TrackOrder() {
             {order.items.map((i, n) => (
               <li key={n} className={account.order}>
                 <div>
-                  <strong>{i.productName}</strong>
+                  <strong>{localName(i.productName, i.productNameSq, locale)}</strong>
                   <p className={account.hint}>
                     {i.size} · {colorName(i.color, locale)} × {i.quantity}
                   </p>

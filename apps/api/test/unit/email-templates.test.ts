@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   defaultTexts,
   formatEuros,
+  renderBackInStockEmail,
   renderOrderEmail,
   renderRewardEmail,
   rewardMessage,
@@ -54,6 +55,30 @@ describe('renderOrderEmail', () => {
       expect(m.html).toContain(part);
     }
     expect(m.text).toContain('Rr. Nëna Terezë 10, Prishtinë');
+  });
+
+  it('names products in the language of the email, English when there is no Albanian name', () => {
+    const items = [
+      { ...order.items[0]!, productNameSq: 'Kostum leshi blu marine' },
+      { ...order.items[0]!, productName: 'Linen Scarf', productNameSq: ' ' },
+    ];
+    const sq = renderOrderEmail('ORDER_CONFIRMATION', { ...order, locale: 'sq', items }, SHOP);
+    expect(sq.html).toContain('Kostum leshi blu marine');
+    expect(sq.text).not.toContain('Navy Wool Suit');
+    expect(sq.text).toContain('Linen Scarf');
+    const alert = renderOrderEmail('SHOP_NEW_ORDER', { ...order, locale: 'sq', items }, SHOP);
+    expect(alert.html).toContain('Navy Wool Suit');
+  });
+
+  it('names colours in Albanian in Albanian emails only', () => {
+    const sq = renderOrderEmail('ORDER_CONFIRMATION', { ...order, locale: 'sq' }, SHOP);
+    expect(sq.html).toContain('M · Blu marine × 2');
+    expect(sq.text).toContain('M · Blu marine × 2');
+    const alert = renderOrderEmail('SHOP_NEW_ORDER', { ...order, locale: 'sq' }, SHOP);
+    expect(alert.text).toContain('M · Navy × 2');
+    const back = { productName: 'Suit', slug: 'suit', size: '50', color: 'Navy' };
+    expect(renderBackInStockEmail({ ...back, locale: 'sq' }, SHOP).text).toContain('(Blu marine)');
+    expect(renderBackInStockEmail({ ...back, locale: 'en' }, SHOP).text).toContain('(Navy)');
   });
 
   it('never lets shopper input become HTML', () => {

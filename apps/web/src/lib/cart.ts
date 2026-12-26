@@ -4,6 +4,8 @@ export const MAX_QTY_PER_ITEM = 10;
 export interface CartItem {
   variantId: string;
   name: string;
+  /** Albanian name for /sq; the bag keeps both so switching language just works. */
+  nameSq?: string | null;
   size: string;
   color: string;
   priceCents: number;

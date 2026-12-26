@@ -23,6 +23,7 @@ import {
   type PaymentMethod,
 } from '@/lib/checkout';
 import { colorName } from '@/lib/color-names';
+import { localName } from '@/lib/localized';
 import { formatPrice } from '@/lib/money';
 import { promoErrorText } from '@/components/cart/PromoCodeField';
 import { accountApi } from '@/lib/account';
@@ -153,7 +154,9 @@ export function CheckoutForm() {
       if (err instanceof ApiError && err.code === 'OUT_OF_STOCK') {
         const line = cart.lines.find((l) => l.variantId === err.details.variantId);
         setFailure({
-          message: format(t.checkout.soldOut, { name: line?.name ?? '' }),
+          message: format(t.checkout.soldOut, {
+            name: line ? localName(line.name, line.nameSq, locale) : '',
+          }),
           toBag: true,
         });
       } else if (err instanceof ApiError && err.code === 'PROMOTION_INVALID') {
@@ -292,7 +295,7 @@ export function CheckoutForm() {
             {cart.lines.map((l) => (
               <li key={l.variantId}>
                 <span>
-                  {l.name}
+                  {localName(l.name, l.nameSq, locale)}
                   <span className={styles.hint}>
                     {' '}
                     {l.size} · {colorName(l.color, locale)} × {l.quantity}
