@@ -4,6 +4,7 @@
  * shopper input HTML-escaped. Customer emails follow the checkout language;
  * the shop alert is English like the admin.
  */
+import { colorName } from '../../lib/color-names.js';
 import { localName } from '../../lib/localized.js';
 
 export type Locale = 'en' | 'sq';
@@ -243,7 +244,7 @@ function lines(o: EmailOrder, lang: Locale) {
   const c = COPY[lang];
   const rows = o.items.map((i) => ({
     label: localName(lang, i.productName, i.productNameSq),
-    detail: `${i.size} · ${i.color} × ${i.quantity}`,
+    detail: `${i.size} · ${colorName(i.color, lang)} × ${i.quantity}`,
     amount: formatEuros(i.unitPriceCents * i.quantity),
   }));
   const totals: [string, string][] = [[c.subtotal, formatEuros(o.subtotalCents)]];
@@ -622,7 +623,7 @@ export function renderBackInStockEmail(
   const vars = {
     product: d.productName,
     size: d.size,
-    color: d.color,
+    color: colorName(d.color, d.locale),
     shop: opts.shop?.name || 'Rosseti',
   };
   const subject = fill(texts.subject, vars);

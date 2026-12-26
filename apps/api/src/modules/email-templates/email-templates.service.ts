@@ -144,7 +144,7 @@ export class EmailTemplatesService implements EmailCustomizations {
           productName: localName(locale, 'Navy Wool Suit', 'Kostum leshi blu marine'),
           slug: 'navy-wool-suit',
           size: '50',
-          color: locale === 'sq' ? 'Blu e errët' : 'Navy',
+          color: 'Navy',
           locale,
         },
         this.shopUrl,

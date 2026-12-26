@@ -86,7 +86,7 @@ describe('renderInvoice', () => {
       'RKS-10007',
       'Navy Wool Suit',
       'SUIT-NAVY-50',
-      '50 · Navy',
+      '50 · Blu marine',
       '98,00 €',
       '−20,00 €',
       '379,50 €',
@@ -139,5 +139,17 @@ describe('renderInvoice', () => {
     expect(
       renderInvoice({ ...data, status: 'CANCELLED' }, settings({ language: 'en' }), shop),
     ).toContain('CANCELLED');
+  });
+});
+
+describe('invoice language', () => {
+  it('names products and colours in the language of the invoice', () => {
+    const items = [{ ...data.items[0]!, productNameSq: 'Kostum leshi blu marine' }];
+    const sq = renderInvoice({ ...data, items }, settings({ language: 'sq' }), shop);
+    expect(sq).toContain('Kostum leshi blu marine');
+    expect(sq).toContain('50 · Blu marine');
+    const en = renderInvoice({ ...data, items }, settings({ language: 'en' }), shop);
+    expect(en).toContain('Navy Wool Suit');
+    expect(en).toContain('50 · Navy');
   });
 });
