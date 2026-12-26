@@ -5,7 +5,7 @@ Owner: **Client** = the shop owner, **Dev** = development.
 
 ## 1. AWS account and hosting (must have)
 
-The Terraform setup (Lightsail + S3 + SES, Frankfurt) is in
+The Terraform setup (Cloudflare in front; Lightsail + SES + S3 backups in Frankfurt; photos on R2) is in
 [PR 45](https://github.com/ShpatV/rosseti-ecommerce/pull/45). It can only be applied once the account exists.
 
 - [ ] **Client:** create the AWS account with the shop's own email, phone and card, on the Paid plan.
@@ -36,9 +36,9 @@ Built in. It stays hidden until these two values are set.
 - [ ] **Client:** set up the OAuth consent screen: External, app name "Rosseti", the shop logo and support email, and links to the Privacy and Terms pages. Then publish it ("In production").
 - [ ] **Client:** create an OAuth client ID of type "Web application", with:
   - Authorised JavaScript origin: `https://<shop domain>`
-  - Authorised redirect URI: `https://<api domain>/v1/auth/google/callback`
+  - Authorised redirect URI: `https://<shop domain>/api/v1/auth/google/callback`
 - [ ] **Client:** send the Client ID and Client secret securely (not by plain email or chat).
-- [ ] **Dev:** set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `API_PUBLIC_URL` on the API, then sign in once with a real Google account to check it.
+- [ ] **Dev:** set `google_client_id` and `google_client_secret` in Terraform (`API_PUBLIC_URL` is set already), then sign in once with a real Google account to check it.
 
 ## 4. Real content (must have)
 
@@ -51,7 +51,7 @@ Built in. It stays hidden until these two values are set.
 - [ ] **Client:** homepage banners and campaign photos (Admin > Homepage), using the sizes shown there.
 - [ ] **Client:** chat assistant (Admin > Chat assistant): add the first answers, read them all and correct them, set the shop's phone in Settings, then switch the chat on.
 - [ ] **Client (optional):** Gemini for the chat. With the shop's own Google account, open [Google AI Studio](https://aistudio.google.com/), create a project "Rosseti chat", set up billing (Google asks for a prepayment of at least $5) and create an API key. Send the key securely (not by plain email or chat).
-- [ ] **Dev:** set `GEMINI_API_KEY` on the API, restart it, switch Gemini on in Admin > Chat assistant, then ask a hard question under "Try it" and check that it says Gemini worked it out.
+- [ ] **Dev:** set `gemini_api_key` in Terraform, push the secrets, restart the API, switch Gemini on in Admin > Chat assistant, then ask a hard question under "Try it" and check that it says Gemini worked it out.
 - [ ] **Client:** real fabrics, garments and prices for custom-made pieces (Admin > Custom made > Fabrics and prices). The ones there now are samples; switch the section off there if it is not ready.
 - [ ] **Client:** set the delivery fee, the free-delivery threshold and the low-stock level (Admin > Settings).
 
