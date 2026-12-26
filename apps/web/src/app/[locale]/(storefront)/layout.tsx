@@ -16,6 +16,12 @@ import { Assistant } from '@/components/assistant/Assistant';
 import { ConsentBanner } from '@/components/consent/ConsentBanner';
 import { WebVitals } from '@/components/consent/WebVitals';
 
+// Every storefront page is rendered per request, never at build time: the API is
+// not running during `next build`, so a prerendered page is saved with an empty
+// menu and footer, and served again after every restart. The data below stays
+// cached for 60s, so this adds next to no load on the API.
+export const dynamic = 'force-dynamic';
+
 export default async function StorefrontLayout(props: {
   children: React.ReactNode;
   params: Promise<{ locale: string }>;
