@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { Select } from '@/components/ui/Select';
 import { adminApi, type AdminProduct, type ProductStatus } from '@/lib/admin-api';
 import { adminKeys, useAdminQuery, useDebounced } from '@/lib/admin-query';
 import { formatPrice } from '@/lib/money';
@@ -45,16 +46,17 @@ export function ProductList() {
         <SearchField label="Search name, slug or SKU" value={q} onChange={setQ} />
         <label>
           <span className={styles.visuallyHidden}>Status</span>
-          <select
+          <Select
             className={styles.input}
             value={status}
-            onChange={(e) => setStatus(e.target.value as ProductStatus | '')}
-          >
-            <option value="">All statuses</option>
-            <option value="ACTIVE">Active</option>
-            <option value="DRAFT">Draft</option>
-            <option value="ARCHIVED">Archived</option>
-          </select>
+            onValueChange={setStatus}
+            options={[
+              { value: '', label: 'All statuses' },
+              { value: 'ACTIVE', label: 'Active' },
+              { value: 'DRAFT', label: 'Draft' },
+              { value: 'ARCHIVED', label: 'Archived' },
+            ]}
+          />
         </label>
         <label className={styles.checkbox}>
           <input type="checkbox" checked={onSale} onChange={(e) => setOnSale(e.target.checked)} />

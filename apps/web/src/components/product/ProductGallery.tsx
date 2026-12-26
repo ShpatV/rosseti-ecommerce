@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { Icon } from '@/components/ui/Icon';
 import { playOut } from '@/components/ui/motion';
 import { format } from '@/i18n/dictionaries';
 import { useChosenColor } from './ChosenColor';
@@ -144,7 +145,7 @@ export function ProductGallery({
               aria-label={g.previous}
               onClick={() => go(index - 1)}
             >
-              ‹
+              <Icon name="previous" size={22} />
             </button>
             <button
               type="button"
@@ -152,7 +153,7 @@ export function ProductGallery({
               aria-label={g.next}
               onClick={() => go(index + 1)}
             >
-              ›
+              <Icon name="next" size={22} />
             </button>
             <p className={styles.counter} aria-live="polite">
               {format(g.photoOf, { n: index + 1, total })}
@@ -277,7 +278,7 @@ function Lightbox({
           onClick={() => setZoom((z) => !z)}
           aria-label={zoom ? g.zoomOut : g.zoomIn}
         >
-          {zoom ? '−' : '+'}
+          <Icon name={zoom ? 'minus' : 'plus'} size={22} />
         </button>
         <button
           ref={closeBtn}
@@ -286,7 +287,7 @@ function Lightbox({
           aria-label={g.close}
           onClick={close}
         >
-          ×
+          <Icon name="close" size={22} />
         </button>
       </div>
       <div
@@ -313,7 +314,7 @@ function Lightbox({
             aria-label={g.previous}
             onClick={() => show(i - 1)}
           >
-            ‹
+            <Icon name="previous" size={22} />
           </button>
           <button
             type="button"
@@ -321,7 +322,7 @@ function Lightbox({
             aria-label={g.next}
             onClick={() => show(i + 1)}
           >
-            ›
+            <Icon name="next" size={22} />
           </button>
         </>
       )}

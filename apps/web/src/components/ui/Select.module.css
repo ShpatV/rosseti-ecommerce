@@ -1,0 +1,61 @@
+/*
+ * Computers: the open list in the house style. Tokens only, so it follows the
+ * admin theme too. It is still the browser's select, so the keyboard, typing to
+ * find and screen readers work as usual. Phones keep their own picker, and
+ * browsers that can't style the list show their own.
+ */
+@supports (appearance: base-select) {
+  @media (hover: hover) and (pointer: fine) {
+    .select,
+    .select::picker(select) {
+      appearance: base-select;
+    }
+    .select {
+      align-items: center;
+    }
+    .select::picker-icon {
+      display: none; /* the chevron is already there */
+    }
+    .select:open {
+      border-color: var(--color-ink);
+      outline: none;
+    }
+    .select::picker(select) {
+      min-width: anchor-size(self-inline);
+      margin-top: var(--space-1);
+      padding: var(--space-1);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      background: var(--color-surface);
+      color: var(--color-ink);
+      box-shadow: var(--shadow-panel);
+    }
+    .select option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      min-height: 40px;
+      padding: 0 var(--space-2);
+      border-radius: var(--radius);
+      font-size: var(--text-sm);
+      cursor: pointer;
+    }
+    .select option:hover,
+    .select option:focus-visible {
+      background: var(--color-surface-muted);
+      outline: none;
+    }
+    .select option:checked {
+      font-weight: 500;
+    }
+    .select option:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .select option::checkmark {
+      order: 1;
+      font-size: var(--text-xs);
+    }
+  }
+}

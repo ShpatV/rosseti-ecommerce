@@ -6,13 +6,6 @@
   font-size: var(--text-lg);
   margin: 0 0 var(--space-6);
 }
-.empty {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-4);
-  padding-block: var(--space-8);
-}
 .notice {
-  margin: 0 0 var(--space-6);
-  color: var(--color-ink-muted);
+  margin-bottom: var(--space-6);
 }

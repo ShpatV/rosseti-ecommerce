@@ -4,13 +4,8 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { CategoryNode, Facet, Facets } from '@/lib/catalog';
 import { groupSizes, type SizeGroupKind } from '@/lib/size-groups';
-import {
-  activeCount,
-  clearFilters,
-  emptyFilters,
-  toggleValue,
-  toSearchParams,
-} from '@/lib/filters';
+import { activeCount, clearFilters, pathKeeping, toggleValue } from '@/lib/filters';
+import { Icon } from '@/components/ui/Icon';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { format, plural, type Dictionary } from '@/i18n/dictionaries';
 import { colorName } from '@/lib/color-names';
@@ -60,15 +55,14 @@ export function FilterPanel({
       window.removeEventListener('keydown', onKey);
     };
   }, [open]);
-  // Moving between categories keeps the sort, search and sale, not size/colour
-  // (their options differ per category).
-  const keep = toSearchParams({
-    ...emptyFilters,
-    sort: filters.sort,
-    q: filters.q,
-    sale: filters.sale,
-  }).toString();
-  const withSort = (path: string) => (keep ? `${path}?${keep}` : path);
+  // Sizes and colours mean something within one kind of product (a shirt's M is
+  // not a shoe's 42), so "All products" asks for the category first. A search
+  // is narrow already, and a filter that is on can always be changed.
+  const narrowed = !!activeCategory || !!filters.q;
+  const showSizes = narrowed || filters.sizes.length > 0;
+  const showColors = narrowed || filters.colors.length > 0;
+  const linkFor = (slug: string) => pathKeeping(filters, href(slug ? `/shop/${slug}` : '/shop'));
+  const counts = !filters.q && !filters.sale;
 
   // Mobile: a drawer behind a "Filters" button that stays in reach while scrolling.
   // Desktop: always-visible sidebar (CSS ignores the toggle from 900px up).
@@ -111,44 +105,54 @@ export function FilterPanel({
             aria-label={t.catalog.closeFilters}
             onClick={close}
           >
-            ×
+            <Icon name="close" size={22} />
           </button>
         </div>
         {categories.length > 0 && (
-          <SmoothDetails
-            open
-            label={t.catalog.category}
-            summary={<Summary text={t.catalog.category} />}
-          >
-            <nav aria-label={t.catalog.category} className={styles.categories}>
-              <CategoryLinks
-                nodes={[{ slug: '', name: t.nav.allProducts, imageUrl: null, children: [] }]}
-                active={activeCategory ?? ''}
-                linkFor={(slug) => withSort(href(slug ? `/shop/${slug}` : '/shop'))}
-              />
-              <CategoryLinks
-                nodes={categories}
-                active={activeCategory ?? ''}
-                linkFor={(slug) => withSort(href(`/shop/${slug}`))}
-              />
-            </nav>
-          </SmoothDetails>
+          <div className={styles.categorySection}>
+            <SmoothDetails
+              open
+              label={t.catalog.category}
+              summary={<Summary text={t.catalog.category} />}
+            >
+              <nav aria-label={t.catalog.category} className={styles.categories}>
+                <CategoryLinks
+                  nodes={[{ slug: '', name: t.nav.allProducts, imageUrl: null, children: [] }]}
+                  active={activeCategory ?? ''}
+                  linkFor={linkFor}
+                />
+                <CategoryLinks
+                  nodes={categories}
+                  active={activeCategory ?? ''}
+                  linkFor={linkFor}
+                  counts={counts}
+                />
+              </nav>
+            </SmoothDetails>
+          </div>
+        )}
+        {!narrowed && categories.length > 0 && (
+          <p className={styles.hint}>{t.catalog.pickCategory}</p>
         )}
 
-        <SizeGroups
-          t={t}
-          facets={facets.sizes}
-          selected={filters.sizes}
-          onToggle={(v) => go(toggleValue(filters, 'sizes', v))}
-        />
-        <ColorOptions
-          t={t}
-          legend={t.catalog.color}
-          facets={facets.colors}
-          selected={filters.colors}
-          labelFor={(v) => colorName(v, locale)}
-          onToggle={(v) => go(toggleValue(filters, 'colors', v))}
-        />
+        {showSizes && (
+          <SizeGroups
+            t={t}
+            facets={facets.sizes}
+            selected={filters.sizes}
+            onToggle={(v) => go(toggleValue(filters, 'sizes', v))}
+          />
+        )}
+        {showColors && (
+          <ColorOptions
+            t={t}
+            legend={t.catalog.color}
+            facets={facets.colors}
+            selected={filters.colors}
+            labelFor={(v) => colorName(v, locale)}
+            onToggle={(v) => go(toggleValue(filters, 'colors', v))}
+          />
+        )}
 
         <PriceRange
           t={t}
@@ -392,6 +396,7 @@ function PriceRange(props: {
         <div className={styles.priceInputs}>
           <label>
             <input
+              className="input"
               name="min"
               inputMode="decimal"
               aria-label={t.catalog.priceMin}
@@ -403,6 +408,7 @@ function PriceRange(props: {
           <span aria-hidden>–</span>
           <label>
             <input
+              className="input"
               name="max"
               inputMode="decimal"
               aria-label={t.catalog.priceMax}
@@ -452,6 +458,8 @@ function CategoryLinks(props: {
   nodes: CategoryNode[];
   active: string;
   linkFor: (slug: string) => string;
+  /** Show how many products each one holds. */
+  counts?: boolean;
 }) {
   return (
     <ul className={styles.categoryList}>
@@ -462,7 +470,10 @@ function CategoryLinks(props: {
             aria-current={c.slug === props.active ? 'page' : undefined}
             className={styles.categoryLink}
           >
-            {c.name}
+            {c.name}{' '}
+            {props.counts && c.productCount !== undefined && (
+              <span className={styles.count}>({c.productCount})</span>
+            )}
           </Link>
           {c.children.length > 0 && <CategoryLinks {...props} nodes={c.children} />}
         </li>

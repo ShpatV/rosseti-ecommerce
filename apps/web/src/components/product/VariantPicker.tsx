@@ -138,11 +138,11 @@ export function VariantPicker({
         {(!selected || selected.available) && (
           <button
             type="button"
-            className={styles.add}
+            className={`btn btn-dark btn-lg ${styles.add}`}
             disabled={!selected}
             onClick={() => selected && onAdd(selected)}
           >
-            {selected ? t.product.addToBag : t.product.selectSize}
+            {selected ? t.product.addToBag : color ? t.product.selectSize : t.product.selectColor}
           </button>
         )}
       </Collapse>

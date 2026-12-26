@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Select } from '@/components/ui/Select';
 import type { Locale } from '@/i18n/config';
 import { assistantApi, type TryResult } from '@/lib/admin-assistant';
 import type { AssistantReply } from '@/lib/assistant';
@@ -60,10 +61,14 @@ export function ChatbotTry() {
         </label>
         <label className={styles.field}>
           <span>Shop language</span>
-          <select value={locale} onChange={(e) => setLocale(e.target.value as Locale)}>
-            <option value="sq">Albanian</option>
-            <option value="en">English</option>
-          </select>
+          <Select
+            value={locale}
+            onValueChange={setLocale}
+            options={[
+              { value: 'sq', label: 'Albanian' },
+              { value: 'en', label: 'English' },
+            ]}
+          />
         </label>
       </div>
       <FormFooter error={error}>

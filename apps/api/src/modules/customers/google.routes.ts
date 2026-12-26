@@ -5,7 +5,6 @@ import type { CustomersService } from './customers.service.js';
 import { GOOGLE_AUTHORIZE_URL, pkceChallenge, randomToken, type GoogleIdentity } from './google.js';
 
 const OAUTH_COOKIE = 'rks_oauth';
-const COOKIE_PATH = '/v1/auth/google';
 const FLOW_SECONDS = 600;
 
 const startQuery = z.strictObject({
@@ -80,7 +79,11 @@ export interface GoogleRouteOptions {
 export const googleRoutes =
   (customers: CustomersService, opts: GoogleRouteOptions): FastifyPluginAsync =>
   async (app) => {
-    const redirectUri = `${opts.apiPublicUrl.replace(/\/$/, '')}/v1/auth/google/callback`;
+    const apiBase = opts.apiPublicUrl.replace(/\/$/, '');
+    const redirectUri = `${apiBase}/v1/auth/google/callback`;
+    // Behind a proxy prefix (https://shop/api -> api:4000) the browser sees /api/v1/...,
+    // so the state cookie's Path must carry the public prefix to come back on the callback.
+    const cookiePath = `${new URL(apiBase).pathname.replace(/\/$/, '')}/v1/auth/google`;
     const shop = opts.shopUrl.replace(/\/$/, '');
     const shopPath = (locale: string, path: string) => {
       const localized = path === '/sq' || path.startsWith('/sq/');
@@ -117,7 +120,7 @@ export const googleRoutes =
         httpOnly: true,
         secure: opts.secureCookies,
         sameSite: 'lax',
-        path: COOKIE_PATH,
+        path: cookiePath,
         maxAge: FLOW_SECONDS,
         ...(opts.cookieDomain ? { domain: opts.cookieDomain } : {}),
       });
@@ -141,7 +144,7 @@ export const googleRoutes =
       const q = callbackQuery.parse(req.query);
       const raw = req.cookies[OAUTH_COOKIE];
       reply.clearCookie(OAUTH_COOKIE, {
-        path: COOKIE_PATH,
+        path: cookiePath,
         ...(opts.cookieDomain ? { domain: opts.cookieDomain } : {}),
       });
       let flow: z.infer<typeof flowSchema> | undefined;

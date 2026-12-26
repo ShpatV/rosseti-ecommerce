@@ -59,6 +59,21 @@ test('staff switch the chat on, a shopper gets answers, and a missed question re
   await expect(row).toBeHidden();
 });
 
+test('the chat button leaves the way forward in Custom made free', async ({ page }) => {
+  test.skip(!process.env.E2E_STAFF_PASSWORD, 'needs a staff account');
+  test.setTimeout(150_000);
+  await switchOn(page);
+  await openChat(page, '/custom', 'Ask us');
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+
+  const chat = page.getByRole('button', { name: 'Ask us' });
+  await expect(async () => {
+    const button = (await chat.boundingBox())!;
+    const next = (await page.getByRole('button', { name: 'Continue' }).boundingBox())!;
+    expect(button.y + button.height).toBeLessThanOrEqual(next.y);
+  }).toPass({ timeout: 5000 });
+});
+
 test('the API gives nothing away about stock counts', async ({ request }) => {
   const res = await request.post(`${API}/v1/assistant/ask`, {
     data: { question: 'suit', locale: 'en' },

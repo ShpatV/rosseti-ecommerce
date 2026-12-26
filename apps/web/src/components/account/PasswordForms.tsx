@@ -23,6 +23,7 @@ function Field({
       <label htmlFor={id}>{label}</label>
       <input
         id={id}
+        className="input"
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
         {...props}
@@ -88,14 +89,14 @@ export function ForgotPasswordForm() {
         />
         <Collapse>
           {sentTo && (
-            <p role="status" className={styles.notice}>
+            <p role="status" className="message" data-tone="success">
               {t.account.linkSent.replace('{email}', sentTo)}
             </p>
           )}
         </Collapse>
         <Collapse>
           {failure && (
-            <p role="alert" className={styles.alert}>
+            <p role="alert" className="message" data-tone="danger">
               {failure}
             </p>
           )}
@@ -132,7 +133,7 @@ export function ResetPasswordForm() {
     return (
       <div className={`${styles.auth} rise-in`}>
         <div className={styles.form}>
-          <p role="alert" className={styles.alert}>
+          <p role="alert" className="message" data-tone="danger">
             {t.account.resetInvalid}
           </p>
           {newLink}
@@ -197,7 +198,7 @@ export function ResetPasswordForm() {
         <p className={styles.hint}>{t.account.passwordHint}</p>
         <Collapse>
           {failure && (
-            <p role="alert" className={styles.alert}>
+            <p role="alert" className="message" data-tone="danger">
               {failure}
             </p>
           )}

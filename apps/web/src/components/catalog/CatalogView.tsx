@@ -1,4 +1,5 @@
 import { ActiveFilters } from './ActiveFilters';
+import { CategoryBar } from './CategoryBar';
 import { FilterPanel } from './FilterPanel';
 import { FilterProvider } from './FilterProvider';
 import { Pagination } from './Pagination';
@@ -33,6 +34,7 @@ export function CatalogView(props: {
   return (
     <div className={styles.layout}>
       <FilterProvider filters={filters}>
+        <CategoryBar categories={navCategories ?? []} activeCategory={activeCategory} />
         <FilterPanel
           facets={data.facets}
           total={data.total}

@@ -60,6 +60,8 @@ Proven by tests that race 50 shoppers for 10 units.
   customer order history; trigram GIN index on product name for search
   (move to Meilisearch past ~10k SKUs).
 - ISR/CDN caching for product pages so drops hit Cloudflare, not the API.
+- Storefront pages render per request with their API data cached for 60 s. None is prerendered: the API is
+  not running during the build, so the page would be saved with an empty menu.
 
 ## Recommendations and "Most viewed"
 

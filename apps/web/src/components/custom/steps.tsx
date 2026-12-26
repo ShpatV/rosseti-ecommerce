@@ -416,7 +416,7 @@ export function ReviewStep({
         files={[...(logo ? [logo.file.name] : []), ...photos.map((p) => p.name)]}
         onEdit={goTo}
       />
-      {lostLogo && !logo && <p className={styles.notice}>{c.filesAgain}</p>}
+      {lostLogo && !logo && <p className="message">{c.filesAgain}</p>}
       <Field
         id="custom-notes"
         label={other ? c.notesOther : c.notes}
