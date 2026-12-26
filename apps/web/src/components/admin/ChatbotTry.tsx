@@ -2,12 +2,21 @@
 
 import { useState } from 'react';
 import type { Locale } from '@/i18n/config';
-import { assistantApi } from '@/lib/admin-assistant';
+import { assistantApi, type TryResult } from '@/lib/admin-assistant';
 import type { AssistantReply } from '@/lib/assistant';
 import { formatPrice } from '@/lib/money';
+import { invalidateAdmin } from '@/lib/admin-query';
 import { AdminForm } from './AdminForm';
 import { FormFooter } from './Message';
 import styles from './admin.module.css';
+
+/** What Gemini did, when it had a part in it. */
+const AI_NOTES: Partial<Record<TryResult['ai'], string>> = {
+  understood: 'Gemini worked out what the question means. The answer is your own.',
+  'no-idea': 'Gemini did not find a match either.',
+  limit: 'Gemini was not asked: the limit for this month is reached.',
+  failed: 'Gemini did not answer. Check the key and the billing of the Google account.',
+};
 
 /** Asks the chat as a shopper would, also while it is off. Nothing is saved. */
 export function ChatbotTry() {
@@ -15,7 +24,7 @@ export function ChatbotTry() {
   const [locale, setLocale] = useState<Locale>('sq');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  const [reply, setReply] = useState<AssistantReply>();
+  const [reply, setReply] = useState<TryResult>();
 
   async function ask(e: React.FormEvent) {
     e.preventDefault();
@@ -23,6 +32,7 @@ export function ChatbotTry() {
     setError(undefined);
     try {
       setReply(await assistantApi.tryIt(question.trim(), locale));
+      await invalidateAdmin('assistant'); // the number of Gemini questions used
     } catch {
       setReply(undefined);
       setError('Could not ask the chat.');
@@ -60,7 +70,14 @@ export function ChatbotTry() {
           Ask
         </button>
       </FormFooter>
-      <div role="status">{reply && <Result reply={reply} />}</div>
+      <div role="status">
+        {reply && (
+          <>
+            <Result reply={reply.reply} />
+            {AI_NOTES[reply.ai] && <p className={styles.muted}>{AI_NOTES[reply.ai]}</p>}
+          </>
+        )}
+      </div>
     </AdminForm>
   );
 }

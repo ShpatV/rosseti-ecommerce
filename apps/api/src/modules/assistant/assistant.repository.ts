@@ -1,9 +1,11 @@
-import type { PrismaClient, TransactionClient } from '../../db/client.js';
+import { Prisma, type PrismaClient, type TransactionClient } from '../../db/client.js';
 import type { AnswerInput } from './assistant.schemas.js';
 
 /** Guards the table against a flood of nonsense; far above what a shop collects. */
 const MAX_MISSES = 5000;
 const KEEP_DAYS = 90;
+/** The shop's day, so limits start again at midnight in Kosovo. */
+const TODAY = Prisma.sql`(now() AT TIME ZONE 'Europe/Belgrade')::date`;
 
 /** Only this repository touches AssistantAnswer and AssistantMiss. */
 export class AssistantRepository {
@@ -86,6 +88,38 @@ export class AssistantRepository {
 
   async removeMiss(tx: TransactionClient, id: string) {
     return (await tx.assistantMiss.deleteMany({ where: { id } })).count > 0;
+  }
+
+  /**
+   * Takes one Gemini question from today's and this month's allowance, or refuses.
+   * One at a time (advisory lock), so shoppers asking together cannot pass a limit.
+   */
+  takeAiQuestion(visitor: string | null, limits: { visitorDay: number; month: number }) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('assistant-ai-use'))`;
+      const [row] = await tx.$queryRaw<{ month: number; visitor: number }[]>`
+        SELECT
+          coalesce(sum("count") FILTER (WHERE "visitor" = '*'), 0)::int AS "month",
+          coalesce(sum("count") FILTER (WHERE "visitor" = ${visitor} AND "day" = ${TODAY}), 0)::int AS "visitor"
+        FROM "AssistantAiUse" WHERE "day" >= date_trunc('month', ${TODAY})::date`;
+      if (row!.month >= limits.month) return 'month' as const;
+      if (visitor && row!.visitor >= limits.visitorDay) return 'visitor' as const;
+      // Visitors are only needed today.
+      await tx.$executeRaw`DELETE FROM "AssistantAiUse" WHERE "visitor" <> '*' AND "day" < ${TODAY}`;
+      for (const v of visitor ? ['*', visitor] : ['*']) {
+        await tx.$executeRaw`
+          INSERT INTO "AssistantAiUse" ("day", "visitor", "count") VALUES (${TODAY}, ${v}, 1)
+          ON CONFLICT ("day", "visitor") DO UPDATE SET "count" = "AssistantAiUse"."count" + 1`;
+      }
+      return 'ok' as const;
+    });
+  }
+
+  async aiQuestionsThisMonth(): Promise<number> {
+    const [row] = await this.prisma.$queryRaw<{ used: number }[]>`
+      SELECT coalesce(sum("count"), 0)::int AS "used" FROM "AssistantAiUse"
+      WHERE "visitor" = '*' AND "day" >= date_trunc('month', ${TODAY})::date`;
+    return row!.used;
   }
 
   /** Counts a repeated question instead of saving it again, and forgets old ones. */

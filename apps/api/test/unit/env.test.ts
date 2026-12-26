@@ -31,6 +31,11 @@ describe('loadConfig', () => {
     ).toMatchObject({ GOOGLE_CLIENT_ID: 'id', API_PUBLIC_URL: 'http://localhost:4000' });
   });
 
+  it('treats an empty Gemini key, as docker compose passes it, as no key', () => {
+    expect(loadConfig({ ...base, GEMINI_API_KEY: '' }).GEMINI_API_KEY).toBeUndefined();
+    expect(loadConfig({ ...base, GEMINI_API_KEY: ' key ' }).GEMINI_API_KEY).toBe('key');
+  });
+
   it('refuses a JWT secret shorter than 32 characters', () => {
     expect(() => loadConfig({ ...base, JWT_SECRET: 'short' })).toThrow(/JWT_SECRET/);
   });

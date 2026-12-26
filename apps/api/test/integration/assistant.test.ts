@@ -1,9 +1,10 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import type { FastifyInstance } from 'fastify';
 import type TestAgent from 'supertest/lib/agent.js';
 import { createAdminPrisma, createStaff, createTestPrisma, resetDatabase } from '../helpers/db.js';
 import { buildTestApp, RecordingPublisher, testConfig } from '../helpers/app.js';
+import type { QuestionReader } from '../../src/modules/assistant/question-reader.js';
 import { loginAs } from '../helpers/session.js';
 
 const prisma = createTestPrisma();
@@ -92,13 +93,14 @@ describe('shop assistant', () => {
   it('is off until an admin switches it on, but staff can try it', async () => {
     expect((await request(app.server).get('/v1/assistant')).body).toEqual({
       enabled: false,
+      ai: false,
       suggestions: [],
     });
     expect((await ask('Sa kushton dërgesa?')).status).toBe(404);
     const tried = await boss
       .post('/v1/admin/assistant/try')
       .send({ question: 'Sa kushton dërgesa?', locale: 'sq' });
-    expect(tried.body.kind).toBe('answer');
+    expect(tried.body.reply.kind).toBe('answer');
 
     await turnOn();
     const info = await request(app.server).get('/v1/assistant?locale=sq');
@@ -253,6 +255,121 @@ describe('shop assistant', () => {
         200, 200, 429,
       ]);
       await strict.close();
+    });
+  });
+
+  describe('with Gemini', () => {
+    const read = vi.fn<QuestionReader['read']>();
+    let ai: FastifyInstance;
+    const askAi = (question: string, ip = '10.0.0.1') =>
+      request(ai.server)
+        .post('/v1/assistant/ask')
+        .set('x-forwarded-for', ip)
+        .send({ question, locale: 'sq' });
+    const configure = (over: object = {}) =>
+      boss.put('/v1/admin/assistant/settings').send({ enabled: true, aiEnabled: true, ...over });
+    // Nothing in our own answers or products matches this.
+    const HARD = 'dicka elegante per dasem';
+
+    beforeAll(async () => {
+      ai = await buildTestApp(prisma, {
+        questionReader: { read },
+        config: testConfig({ TRUST_PROXY: 'true' }),
+      });
+    });
+    beforeEach(async () => {
+      read.mockReset();
+      read.mockResolvedValue({ kind: 'products', query: { category: 'suits', colors: [] } });
+      expect((await configure()).status).toBe(200);
+    });
+    afterAll(() => ai.close());
+
+    it('is asked only when our own answers and products miss', async () => {
+      await askAi('Sa kushton posta?');
+      await askAi('Kostum i zi 50');
+      await askAi('pantallona te zeza');
+      expect(read).not.toHaveBeenCalled();
+      const res = await askAi(HARD);
+      expect(res.body).toMatchObject({ kind: 'products', filters: { category: 'suits' } });
+      expect(read).toHaveBeenCalledTimes(1);
+      expect((await boss.get('/v1/admin/assistant/misses')).body).toHaveLength(1); // pantallona
+    });
+
+    it('answers with our saved text, never its own', async () => {
+      read.mockImplementation(({ savedQuestions }) =>
+        Promise.resolve({
+          kind: 'answer',
+          index: savedQuestions.indexOf('How much is delivery?'),
+        }),
+      );
+      const res = await askAi(HARD);
+      expect(res.body).toMatchObject({ kind: 'answer', linkHref: '/pages/delivery' });
+    });
+
+    it('never sends contact details', async () => {
+      await askAi(`${HARD} 049 123 456 a@b.com`);
+      expect(read.mock.calls[0]![0].question).not.toMatch(/123|a@b/);
+    });
+
+    it('stays off until an admin switches it on', async () => {
+      await configure({ aiEnabled: false });
+      expect((await askAi(HARD)).body.kind).toBe('unknown');
+      expect(read).not.toHaveBeenCalled();
+      expect((await request(ai.server).get('/v1/assistant')).body.ai).toBe(false);
+      await configure();
+      expect((await request(ai.server).get('/v1/assistant')).body.ai).toBe(true);
+    });
+
+    it('works on without Google, and keeps the question for staff', async () => {
+      read.mockRejectedValue(new Error('Gemini answered 503'));
+      const res = await askAi(HARD);
+      expect(res.status).toBe(200);
+      expect(res.body.kind).toBe('unknown');
+      expect((await boss.get('/v1/admin/assistant/misses')).body).toHaveLength(1);
+    });
+
+    it('stops at the limit per visitor, also when questions arrive together', async () => {
+      await configure({ aiPerVisitorDay: 3 });
+      const all = await Promise.all(Array.from({ length: 8 }, () => askAi(HARD)));
+      expect(all.filter((r) => r.body.kind === 'products')).toHaveLength(3);
+      expect((await askAi(HARD, '10.0.0.2')).body.kind).toBe('products');
+    });
+
+    it('stops at the limit for the month, across days', async () => {
+      await configure({ aiPerMonth: 2 });
+      await askAi(HARD, '10.0.0.1');
+      await askAi(HARD, '10.0.0.2');
+      expect((await askAi(HARD, '10.0.0.3')).body.kind).toBe('unknown');
+      expect(read).toHaveBeenCalledTimes(2);
+      expect((await boss.get('/v1/admin/assistant/ai')).body.usedThisMonth).toBe(2);
+      // Last month does not count.
+      await admin.$executeRaw`UPDATE "AssistantAiUse" SET "day" = "day" - 40`;
+      expect((await askAi(HARD, '10.0.0.3')).body.kind).toBe('products');
+    });
+
+    it('keeps no IP address, and forgets visitors after the day', async () => {
+      await askAi(HARD, '203.0.113.9');
+      const rows = await admin.assistantAiUse.findMany();
+      expect(rows).toHaveLength(2);
+      expect(JSON.stringify(rows)).not.toContain('203.0.113.9');
+      await admin.$executeRaw`UPDATE "AssistantAiUse" SET "day" = "day" - 1`;
+      await askAi(HARD, '10.0.0.1');
+      expect(await admin.assistantAiUse.count({ where: { visitor: { not: '*' } } })).toBe(1);
+    });
+
+    it('tells staff what Gemini did when they try it', async () => {
+      const staff = await loginAs(ai, 'boss@rosseti-ks.com', PASSWORD);
+      const tryIt = async (question: string) =>
+        (await staff.post('/v1/admin/assistant/try').send({ question, locale: 'sq' })).body.ai;
+      expect(await tryIt('Sa kushton posta?')).toBe('not-needed');
+      expect(await tryIt(HARD)).toBe('understood');
+      read.mockRejectedValue(new Error('x'));
+      expect(await tryIt(HARD)).toBe('failed');
+      expect((await staff.get('/v1/admin/assistant/ai')).body).toEqual({
+        hasKey: true,
+        usedThisMonth: 2,
+      });
+      expect((await boss.get('/v1/admin/assistant/ai')).body.hasKey).toBe(false);
     });
   });
 

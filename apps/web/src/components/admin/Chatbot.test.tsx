@@ -23,6 +23,7 @@ const answer = {
   createdAt: '2026-12-26T10:00:00.000Z',
   updatedAt: '2026-12-26T10:00:00.000Z',
 };
+const settings = { enabled: false, aiEnabled: false, aiPerVisitorDay: 10, aiPerMonth: 500 };
 const miss = {
   id: 'm1',
   question: 'a keni parking',
@@ -33,10 +34,16 @@ const miss = {
 
 /** Answers GETs from `data`, and everything else with `saved`. */
 function setup(
-  data: { answers?: unknown[]; misses?: unknown[]; settings?: unknown },
+  data: { answers?: unknown[]; misses?: unknown[]; settings?: unknown; ai?: unknown },
   saved: { body?: unknown; status?: number } = {},
 ) {
-  const all = { answers: [answer], misses: [], settings: { enabled: false }, ...data };
+  const all = {
+    answers: [answer],
+    misses: [],
+    settings,
+    ai: { hasKey: true, usedThisMonth: 37 },
+    ...data,
+  };
   const fetch = vi.fn((url: string, init?: RequestInit) => {
     const name = new URL(url).pathname.split('/').pop() as keyof typeof all;
     const get = !init?.method || init.method === 'GET';
@@ -73,14 +80,14 @@ describe('Chatbot', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('lets an admin switch the chat on', async () => {
-    const saved = setup({}, { body: { enabled: true } });
+    const saved = setup({}, { body: { ...settings, enabled: true } });
     const toggle = await screen.findByRole('switch', { name: /show the chat/i });
     await waitFor(() => expect(toggle).toBeEnabled());
     await userEvent.click(toggle);
     expect(await screen.findByText(/the chat is on/i)).toBeInTheDocument();
     expect(saved()).toMatchObject({
       path: '/v1/admin/assistant/settings',
-      body: { enabled: true },
+      body: { ...settings, enabled: true },
     });
   });
 
@@ -163,10 +170,40 @@ describe('Chatbot', () => {
     });
   });
 
+  it('switches Gemini on with its limits, and shows how much is used', async () => {
+    const saved = setup({}, { body: { ...settings, aiEnabled: true, aiPerMonth: 200 } });
+    expect(await screen.findByText(/37 of 500 questions/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('checkbox', { name: /let gemini read/i }));
+    const month = screen.getByLabelText(/questions a month/i);
+    await userEvent.clear(month);
+    await userEvent.type(month, '200');
+    await userEvent.click(screen.getByRole('button', { name: 'Save Gemini settings' }));
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
+    expect(saved()).toMatchObject({
+      path: '/v1/admin/assistant/settings',
+      body: { ...settings, aiEnabled: true, aiPerMonth: 200 },
+    });
+  });
+
+  it('says what is missing while there is no Google key', async () => {
+    setup({ ai: { hasKey: false, usedThisMonth: 0 } });
+    expect(await screen.findByText(/no google key/i)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /let gemini read/i })).toBeDisabled();
+  });
+
   it('tries a question like a shopper', async () => {
-    setup({}, { body: { kind: 'answer', locale: 'sq', text: 'Dërgesa është falas.' } });
+    setup(
+      {},
+      {
+        body: {
+          reply: { kind: 'answer', locale: 'sq', text: 'Dërgesa është falas.' },
+          ai: 'understood',
+        },
+      },
+    );
     await userEvent.type(await screen.findByLabelText(/ask like a shopper/i), 'sa kushton posta');
     await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
     expect(await screen.findByText('Dërgesa është falas.')).toBeInTheDocument();
+    expect(screen.getByText(/gemini worked out/i)).toBeInTheDocument();
   });
 });
