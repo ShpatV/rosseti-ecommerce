@@ -36,6 +36,7 @@ const GARMENTS: { words: string[]; kind?: string[] }[] = [
   { words: ['belt', 'rrip'] },
   { words: ['blazer', 'sako'], kind: ['jacket', 'xhakete'] },
   { words: ['tuxedo', 'smoking', 'smokingje'], kind: ['suit', 'kostum'] },
+  { words: ['tshirt', 't-shirt', 'maice', 'fanelle'], kind: ['knitwear', 'triko'] },
   { words: ['polo'], kind: ['knitwear', 'triko'] },
   { words: ['boot', 'cizme'], kind: ['shoe', 'kepuce'] },
   { words: ['loafer', 'mokasina'], kind: ['shoe', 'kepuce'] },
@@ -61,6 +62,9 @@ const SIZE_WORD = /(?:masa|mase|masen|size|sizes|madhesi|madhesia|numri|numer|nr
 const MAX_WORD = /(?:nen|under|deri|deri ne|below|max|maksimum|up to|less than|until|to)$/;
 const MIN_WORD = /(?:mbi|over|above|nga|from|min|minimum|more than|at least)$/;
 const CHEAP = ['lire', 'lira', 'cheap', 'cheaper', 'cheapest', 'lirat'];
+
+/** "T-shirt" is one word here, or its "shirt" would find dress shirts. */
+const joinTshirt = (s: string) => s.replace(/\bt[\s-]?shirt/gi, 'tshirt');
 
 interface Numbers {
   size?: string;
@@ -111,13 +115,15 @@ function readLetterSize(question: string): string | undefined {
 
 /** What a shopper is looking for, in the shop's own categories, colours and sizes. Null = no product. */
 export function parseProductQuery(question: string, vocab: Vocabulary): ProductQuery | null {
-  const asked = words(question);
+  const asked = words(joinTshirt(question));
   const isOneOf = (list: string[]) => asked.some((w) => list.some((x) => similar(w, x)));
   const query: ProductQuery = { colors: [] };
 
   const categoryFor = (names: string[]) =>
     vocab.categories.find((c) =>
-      tokens(`${c.name} ${c.nameSq ?? ''}`).some((t) => names.some((n) => similar(t, n))),
+      tokens(joinTshirt(`${c.name} ${c.nameSq ?? ''}`)).some((t) =>
+        names.some((n) => similar(t, n)),
+      ),
     )?.slug;
 
   const garments = GARMENTS.filter((g) => isOneOf(g.words));
@@ -125,7 +131,7 @@ export function parseProductQuery(question: string, vocab: Vocabulary): ProductQ
   query.category =
     (garment && categoryFor(garment.words)) ??
     // A category the shop added itself, e.g. "Accessories".
-    (garment ? undefined : categoryFor(tokens(question)));
+    (garment ? undefined : categoryFor(tokens(joinTshirt(question))));
   if (!query.category) delete query.category;
   if (garment && !query.category) query.names = garment.words;
 

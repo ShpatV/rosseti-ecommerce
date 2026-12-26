@@ -167,6 +167,20 @@ describe('shop assistant', () => {
       expect(body.exact).toBe(true);
     });
 
+    it('finds a T-shirt by its name, and never a dress shirt instead', async () => {
+      expect((await ask('find me tshirt', 'en')).body.kind).toBe('unknown');
+      await product('basic-tee', {
+        name: 'Cotton T-Shirt',
+        price: 1900,
+        variants: [['White', 'M', 4]],
+      });
+      for (const q of ['find me tshirt', 'find me a t-shirt', 'maica te bardha']) {
+        const { body } = await ask(q, 'en');
+        expect(body.items.map((i: { slug: string }) => i.slug)).toEqual(['basic-tee']);
+        expect(body.exact).toBe(true);
+      }
+    });
+
     it('never offers another garment or a hidden product instead', async () => {
       await admin.product.updateMany({ where: { slug: 'white-shirt' }, data: { status: 'DRAFT' } });
       expect((await ask('këmisha të bardha')).body.kind).toBe('unknown');

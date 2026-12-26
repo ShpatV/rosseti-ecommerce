@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { parseProductQuery, type Vocabulary } from '../../src/modules/assistant/product-query.js';
+import {
+  parseProductQuery,
+  widerCategory,
+  type Vocabulary,
+} from '../../src/modules/assistant/product-query.js';
 
 const vocab: Vocabulary = {
   categories: [
@@ -45,6 +49,26 @@ describe('parseProductQuery', () => {
     const p = parse(q)!;
     expect({ min: p.min, max: p.max }).toEqual({ min: undefined, max: undefined, ...expected });
     expect(p.size).toBeUndefined();
+  });
+
+  it.each(['find me tshirt', 'find me a t-shirt', 'T shirts', 'maica te zeza', 'a keni maicë'])(
+    'knows "%s" is not a dress shirt',
+    (q) => {
+      const p = parse(q)!;
+      expect(p.names).toContain('t-shirt');
+      expect(p.category).toBeUndefined();
+      expect(widerCategory(p.names!, vocab)).toBe('knitwear');
+    },
+  );
+
+  it('uses a T-shirt category once the shop has one, and keeps shirts apart', () => {
+    const more = {
+      ...vocab,
+      categories: [{ slug: 't-shirts', name: 'T-Shirts', nameSq: 'Maica' }, ...vocab.categories],
+    };
+    expect(parseProductQuery('black t-shirt', more)?.category).toBe('t-shirts');
+    expect(parseProductQuery('maica', more)?.category).toBe('t-shirts');
+    expect(parseProductQuery('black shirt', more)?.category).toBe('shirts');
   });
 
   it('offers the cheapest first when asked', () => {
