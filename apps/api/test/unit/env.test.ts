@@ -31,6 +31,15 @@ describe('loadConfig', () => {
     ).toMatchObject({ GOOGLE_CLIENT_ID: 'id', API_PUBLIC_URL: 'http://localhost:4000' });
   });
 
+  it('treats empty Google values, as docker compose passes them, as not set', () => {
+    const off = loadConfig({ ...base, GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: ' ' });
+    expect(off.GOOGLE_CLIENT_ID).toBeUndefined();
+    expect(off.GOOGLE_CLIENT_SECRET).toBeUndefined();
+    expect(() => loadConfig({ ...base, GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: '' })).toThrow(
+      /GOOGLE_CLIENT_SECRET/,
+    );
+  });
+
   it('treats an empty Gemini key, as docker compose passes it, as no key', () => {
     expect(loadConfig({ ...base, GEMINI_API_KEY: '' }).GEMINI_API_KEY).toBeUndefined();
     expect(loadConfig({ ...base, GEMINI_API_KEY: ' key ' }).GEMINI_API_KEY).toBe('key');

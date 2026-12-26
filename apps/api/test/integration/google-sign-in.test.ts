@@ -90,6 +90,24 @@ describe('sign in with Google', () => {
     expect(cookie).toMatch(/Max-Age=600/);
   });
 
+  it('scopes the state cookie to the public API path when the API sits under a prefix', async () => {
+    // Production serves the API at https://<shop>/api and the proxy strips /api, so the
+    // browser only returns the cookie if its Path includes the prefix.
+    const prefixed = await buildTestApp(prisma, {
+      config: { ...config, API_PUBLIC_URL: 'https://shop.test/api/' },
+      jobs,
+      google,
+    });
+    const res = await request(prefixed.server).get('/v1/auth/google/start');
+    expect(new URL(String(res.headers.location)).searchParams.get('redirect_uri')).toBe(
+      'https://shop.test/api/v1/auth/google/callback',
+    );
+    expect(String(res.headers['set-cookie'])).toMatch(/Path=\/api\/v1\/auth\/google(;|$)/);
+    const plain = await start(app);
+    expect(String(plain.res.headers['set-cookie'])).toMatch(/Path=\/v1\/auth\/google(;|$)/);
+    await prefixed.close();
+  });
+
   it('creates an account for a new shopper and signs them in', async () => {
     const { agent, state } = await start(app, '?next=/account/orders&locale=sq');
     google.profiles.set('code-1', {
