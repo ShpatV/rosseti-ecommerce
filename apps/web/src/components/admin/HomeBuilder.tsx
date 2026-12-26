@@ -29,8 +29,13 @@ const INFO: Record<
   },
   CATEGORY_RIBBON: {
     name: 'Category ribbon',
-    text: 'Row of category links with product counts.',
+    text: 'Row of category links with product counts, on phones. Computers have them in the menu.',
     edit: { href: '/admin/categories', label: 'Edit categories' },
+  },
+  SERVICES: {
+    name: 'Delivery and service',
+    text: 'Delivery price, ways to pay, returns and the store address, taken from your settings.',
+    edit: { href: '/admin/settings', label: 'Edit delivery and shop details' },
   },
   NEW_IN: {
     name: 'New in',
@@ -42,6 +47,12 @@ const INFO: Record<
     text: 'Photo grid of up to 5 categories. Photos are set per category.',
     heading: 'Shop by category',
     edit: { href: '/admin/categories', label: 'Edit category photos' },
+  },
+  FEATURED: {
+    name: 'Featured category',
+    text: 'Dark band with 4 products from your first category.',
+    heading: 'Suits',
+    edit: { href: '/admin/categories', label: 'Change which category is first' },
   },
   PROMO: {
     name: 'Store and campaign block',

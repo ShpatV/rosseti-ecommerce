@@ -4,8 +4,10 @@ import { z } from 'zod';
 export const SECTION_KEYS = [
   'HERO',
   'CATEGORY_RIBBON',
+  'SERVICES',
   'NEW_IN',
   'CATEGORY_TILES',
+  'FEATURED',
   'PROMO',
 ] as const;
 export type SectionKey = (typeof SECTION_KEYS)[number];
@@ -19,6 +21,9 @@ export const sectionSchema = z.strictObject({
   titleEn: heading,
   titleSq: heading,
 });
+
+/** A layout as stored: it may be older than the newest sections. */
+export const storedSectionsSchema = z.array(sectionSchema).min(1);
 
 /** Every section exactly once; the array order is the page order. */
 export const sectionsSchema = z
@@ -44,3 +49,21 @@ export const DEFAULT_SECTIONS: HomeSection[] = SECTION_KEYS.map((key) => ({
   titleEn: null,
   titleSq: null,
 }));
+
+/**
+ * Adds sections that did not exist when the layout was saved, each after the
+ * section it follows by default, so the team's own order and headings stay.
+ */
+export function withNewSections(saved: HomeSection[]): HomeSection[] {
+  const out = [...saved];
+  DEFAULT_SECTIONS.forEach((section, i) => {
+    if (out.some((s) => s.key === section.key)) return;
+    const before = SECTION_KEYS.slice(0, i);
+    const at = before.reduceRight(
+      (found, key) => (found >= 0 ? found : out.findIndex((s) => s.key === key)),
+      -1,
+    );
+    out.splice(at + 1, 0, section);
+  });
+  return out;
+}

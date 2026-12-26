@@ -5,7 +5,7 @@
   gap: var(--space-3);
   margin: 0 calc(var(--gutter) * -1);
   padding: 0 var(--gutter) var(--space-2);
-  overflow-x: auto;
+  overflow: auto hidden; /* sideways only */
   scroll-snap-type: x mandatory;
   scroll-padding-inline: var(--gutter);
   list-style: none;

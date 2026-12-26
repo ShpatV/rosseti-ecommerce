@@ -13,6 +13,10 @@ test.describe('picked for you @mobile', () => {
     const row = page.getByRole('region', { name: 'Picked for you' });
     await expect(row.getByRole('listitem').first()).toContainText('Shirt');
 
+    // The row moves sideways only: nothing inside may be taller than the row.
+    const list = row.getByRole('list');
+    expect(await list.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+
     await page.getByRole('button', { name: 'Cookie settings' }).click();
     await page.getByRole('button', { name: 'Reject optional' }).click();
     await expect(row).toBeHidden();

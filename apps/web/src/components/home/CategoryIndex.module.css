@@ -1,6 +1,12 @@
 .band {
   border-bottom: 1px solid var(--color-border);
 }
+/* The header shows these links from 1100px. */
+@media (min-width: 1100px) {
+  .band {
+    display: none;
+  }
+}
 .list {
   display: flex;
   gap: var(--space-6);
@@ -13,12 +19,6 @@
 }
 .list::-webkit-scrollbar {
   display: none;
-}
-@media (min-width: 900px) {
-  .list {
-    justify-content: space-between;
-    padding-block: var(--space-6);
-  }
 }
 .link {
   position: relative; /* keeps the hidden count text inside the scrolling row */
