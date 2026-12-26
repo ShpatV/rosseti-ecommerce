@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
-import { formatPrice } from '@/lib/money';
+import { Price } from './Price';
 import styles from './StickyBuyBar.module.css';
 
 /**
@@ -13,12 +13,14 @@ export function StickyBuyBar({
   targetId,
   name,
   priceCents,
+  wasPriceCents,
 }: {
   targetId: string;
   name: string;
   priceCents: number;
+  wasPriceCents?: number | null;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -38,7 +40,9 @@ export function StickyBuyBar({
     >
       <div className={styles.text}>
         <span className={styles.name}>{name}</span>
-        <span>{formatPrice(priceCents)}</span>
+        <span>
+          <Price priceCents={priceCents} wasPriceCents={wasPriceCents} locale={locale} />
+        </span>
       </div>
       <button
         type="button"

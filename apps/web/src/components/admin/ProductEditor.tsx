@@ -10,8 +10,11 @@ import {
   type AdminVariant,
   type ProductStatus,
 } from '@/lib/admin-api';
-import { centsToInput, parsePriceInput, slugify } from '@/lib/admin-forms';
+import { centsToInput, parsePriceInput, slugify, toLocalInput } from '@/lib/admin-forms';
 import { useStaff } from './AdminShell';
+import { FitFields, fitBody, NO_FIT } from './FitFields';
+import { LookPicker, type LookItem } from './LookPicker';
+import { NO_SALE, saleBody, SaleFields } from './SaleFields';
 import { ImageManager, type ImageItem } from './ImageManager';
 import { AdminForm } from './AdminForm';
 import { ConfirmButton } from './ConfirmButton';
@@ -46,6 +49,9 @@ export function ProductEditor({ id }: { id?: string }) {
   const [nameSq, setNameSq] = useState('');
   const [descriptionSq, setDescriptionSq] = useState('');
   const [detailsSq, setDetailsSq] = useState('');
+  const [sale, setSale] = useState(NO_SALE);
+  const [fit, setFit] = useState(NO_FIT);
+  const [look, setLook] = useState<LookItem[]>([]);
   const [images, setImages] = useState<ImageItem[]>([]);
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState<string>();
@@ -76,7 +82,18 @@ export function ProductEditor({ id }: { id?: string }) {
       setNameSq(p.nameSq ?? '');
       setDescriptionSq(p.descriptionSq ?? '');
       setDetailsSq(p.detailsSq ?? '');
-      setImages(p.images.map(({ url, alt }) => ({ url, alt })));
+      setSale({
+        price: p.salePriceCents === null ? '' : centsToInput(p.salePriceCents),
+        startsAt: toLocalInput(p.saleStartsAt),
+        endsAt: toLocalInput(p.saleEndsAt),
+      });
+      setFit({
+        fit: p.fit ?? '',
+        height: p.modelHeightCm ? String(p.modelHeightCm) : '',
+        size: p.modelSize ?? '',
+      });
+      setLook(p.look);
+      setImages(p.images.map(({ url, alt, color }) => ({ url, alt, color })));
     });
   }
 
@@ -86,10 +103,17 @@ export function ProductEditor({ id }: { id?: string }) {
     setSaved(undefined);
     const priceCents = parsePriceInput(price);
     if (priceCents === null) return setError('Enter a price like 24,90');
+    const saleFields = saleBody(sale, priceCents);
+    if (typeof saleFields === 'string') return setError(saleFields);
+    const fitFields = fitBody(fit);
+    if (typeof fitFields === 'string') return setError(fitFields);
     const body = {
       name: name.trim(),
       slug,
       priceCents,
+      ...saleFields,
+      ...fitFields,
+      lookIds: look.map((l) => l.id),
       status,
       categoryId: categoryId || null,
       description: description.trim() || (id ? null : undefined),
@@ -98,7 +122,11 @@ export function ProductEditor({ id }: { id?: string }) {
       nameSq: nameSq.trim() || null,
       descriptionSq: descriptionSq.trim() || null,
       detailsSq: detailsSq.trim() || null,
-      images: images.map((i) => ({ url: i.url, alt: i.alt.trim() || name.trim() })),
+      images: images.map((i) => ({
+        url: i.url,
+        alt: i.alt.trim() || name.trim(),
+        color: i.color ?? null,
+      })),
     };
     try {
       if (id) {
@@ -179,7 +207,7 @@ export function ProductEditor({ id }: { id?: string }) {
             <span>Status</span>
             <select value={status} onChange={(e) => setStatus(e.target.value as ProductStatus)}>
               <option value="DRAFT">Draft (hidden)</option>
-              <option value="ACTIVE">Active (on sale)</option>
+              <option value="ACTIVE">Active (in the shop)</option>
               <option value="ARCHIVED">Archived</option>
             </select>
           </label>
@@ -196,9 +224,13 @@ export function ProductEditor({ id }: { id?: string }) {
             </select>
           </label>
         </div>
+        <SaleFields regular={price} value={sale} onChange={setSale} />
         <label className={styles.field}>
           <span>Description</span>
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} />
+          <small className={styles.muted}>
+            Two or three sentences: what it is, how it fits, and what to wear it with.
+          </small>
         </label>
         <label className={styles.field}>
           <span>Fabric &amp; care</span>
@@ -211,6 +243,7 @@ export function ProductEditor({ id }: { id?: string }) {
           />
           <small className={styles.muted}>One point per line, starting with “- ”.</small>
         </label>
+        <FitFields value={fit} onChange={setFit} />
         <fieldset className={styles.translation} lang="sq">
           <legend>Albanian (shown on /sq)</legend>
           <small className={styles.muted}>
@@ -244,7 +277,13 @@ export function ProductEditor({ id }: { id?: string }) {
             />
           </label>
         </fieldset>
-        <ImageManager images={images} defaultAlt={name.trim()} onChange={setImages} />
+        <ImageManager
+          images={images}
+          defaultAlt={name.trim()}
+          colors={[...new Set(product?.variants.map((v) => v.color))]}
+          onChange={setImages}
+        />
+        <LookPicker productId={id} items={look} onChange={setLook} />
         <FormFooter
           error={
             error && (

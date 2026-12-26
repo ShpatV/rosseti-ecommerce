@@ -6,7 +6,7 @@ import { NavigationProgress } from '@/components/layout/NavigationProgress';
 import { AnnouncementBar } from '@/components/layout/AnnouncementBar';
 import { CartProvider } from '@/components/cart/CartProvider';
 import { isLocale } from '@/i18n/config';
-import { getCategoriesSafe } from '@/lib/catalog';
+import { getCategoriesSafe, hasSale } from '@/lib/catalog';
 import { getBanners } from '@/lib/banners';
 import { getShopProfileSafe } from '@/lib/shop';
 import { listInfoPages } from '@/lib/pages';
@@ -20,12 +20,13 @@ export default async function StorefrontLayout(props: {
 }) {
   const { locale } = await props.params;
   if (!isLocale(locale)) notFound();
-  const [categories, announcements, shop, pages, custom] = await Promise.all([
+  const [categories, announcements, shop, pages, custom, sale] = await Promise.all([
     getCategoriesSafe(locale),
     getBanners('ANNOUNCEMENT', locale),
     getShopProfileSafe(),
     listInfoPages(locale),
     getCustomOptionsSafe(locale),
+    hasSale(),
   ]);
   return (
     <CartProvider>
@@ -33,7 +34,7 @@ export default async function StorefrontLayout(props: {
         <NavigationProgress />
       </Suspense>
       <AnnouncementBar banners={announcements} locale={locale} />
-      <SiteHeader categories={categories} locale={locale} custom={!!custom} />
+      <SiteHeader categories={categories} locale={locale} custom={!!custom} sale={sale} />
       <main id="main">{props.children}</main>
       <SiteFooter
         categories={categories}
@@ -41,6 +42,7 @@ export default async function StorefrontLayout(props: {
         shop={shop}
         pages={pages}
         custom={!!custom}
+        sale={sale}
       />
       <ConsentBanner />
       <WebVitals />

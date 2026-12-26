@@ -22,6 +22,7 @@ import {
   type FieldError,
   type PaymentMethod,
 } from '@/lib/checkout';
+import { colorName } from '@/lib/color-names';
 import { formatPrice } from '@/lib/money';
 import { promoErrorText } from '@/components/cart/PromoCodeField';
 import { accountApi } from '@/lib/account';
@@ -293,7 +294,7 @@ export function CheckoutForm() {
                   {l.name}
                   <span className={styles.hint}>
                     {' '}
-                    {l.size} · {l.color} × {l.quantity}
+                    {l.size} · {colorName(l.color, locale)} × {l.quantity}
                   </span>
                 </span>
                 <span>{formatPrice(l.priceCents * l.quantity)}</span>

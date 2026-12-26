@@ -9,6 +9,8 @@ export interface CatalogFilters {
   sort: Sort;
   q?: string;
   inStock: boolean;
+  /** Only products on sale. */
+  sale?: boolean;
   page: number;
 }
 
@@ -36,6 +38,7 @@ export function parseCatalogFilters(params: URLSearchParams): CatalogFilters {
     sort: SORTS.includes(sort as Sort) ? (sort as Sort) : 'newest',
     ...(q ? { q } : {}),
     inStock: params.get('inStock') === 'true',
+    ...(params.get('sale') === 'true' ? { sale: true } : {}),
     page: positiveInt(params.get('page')) ?? 1,
   };
 }
@@ -48,6 +51,7 @@ export function toSearchParams(f: CatalogFilters): URLSearchParams {
   if (f.maxPriceCents) p.set('max', String(f.maxPriceCents));
   if (f.q) p.set('q', f.q);
   if (f.inStock) p.set('inStock', 'true');
+  if (f.sale) p.set('sale', 'true');
   if (f.sort !== 'newest') p.set('sort', f.sort);
   if (f.page > 1) p.set('page', String(f.page));
   return p;

@@ -1,8 +1,11 @@
 import { NotFoundError } from '../../lib/errors.js';
 import type { CatalogRepository } from './catalog.repository.js';
 import { mixCategories } from './recommendations.js';
+import { isOnSale, priceNow } from './sale.js';
+import { searchTerms } from './search.js';
 import {
   lowStockOf,
+  NEW_FOR_DAYS,
   sortSizes,
   type ListProductsQuery,
   type StockPolicy,
@@ -37,6 +40,9 @@ function facet(rows: { productId: string; value: string }[]): Facet[] {
 
 type CardRow = Awaited<ReturnType<CatalogRepository['cards']>>[number];
 
+const isNew = (createdAt: Date) =>
+  Date.now() - createdAt.getTime() < NEW_FOR_DAYS * 24 * 60 * 60 * 1000;
+
 /** The product card shape: availability only, never stock counts. */
 function toCard(p: CardRow) {
   return {
@@ -44,7 +50,8 @@ function toCard(p: CardRow) {
     slug: p.slug,
     name: p.name,
     nameSq: p.nameSq,
-    priceCents: p.priceCents,
+    ...priceNow(p),
+    isNew: isNew(p.createdAt),
     imageUrl: p.images[0]?.url ?? null,
     // Second photo for the hover swap on product cards.
     hoverImageUrl: p.images[1]?.url ?? null,
@@ -58,6 +65,11 @@ function toCard(p: CardRow) {
 const RELATED_COUNT = 4;
 const PICKED_COUNT = 8;
 
+export interface RatingSource {
+  /** Average and number of approved reviews; null without any. */
+  rating(productId: string): Promise<{ average: number; count: number } | null>;
+}
+
 /**
  * Business rules for browsing: only ACTIVE products, never reveal exact stock
  * (only available / lowStock), sizes in shopper order.
@@ -66,18 +78,21 @@ export class CatalogService {
   constructor(
     private readonly repo: CatalogRepository,
     private readonly stock?: StockPolicy,
+    private readonly reviews?: RatingSource,
   ) {}
 
   async listProducts(q: ListProductsQuery) {
     let categoryIds: string[] | undefined;
     if (q.category) categoryIds = (await this.repo.categoryScope(q.category)) ?? [];
 
-    const where = this.repo.where(q, categoryIds);
-    const scope = this.repo.where(q, categoryIds, { withVariantAndPrice: false });
+    const now = new Date();
+    const searchIds = q.q ? await this.repo.searchIds(searchTerms(q.q)) : undefined;
+    const where = this.repo.where(q, categoryIds, { searchIds, now });
+    const scope = this.repo.where(q, categoryIds, { searchIds, now, withVariantAndPrice: false });
 
     const [{ rows, total }, facetSource] = await Promise.all([
-      this.repo.list(where, q),
-      this.repo.facetSource(scope, q.inStock === true),
+      this.repo.list(where, q, now),
+      this.repo.facetSource(scope, q.inStock === true, now),
     ]);
 
     const sizeFacet = facet(
@@ -96,19 +111,26 @@ export class CatalogService {
         colors: facet(
           facetSource.variants.map((v) => ({ productId: v.productId, value: v.color })),
         ).sort((a, b) => a.value.localeCompare(b.value)),
-        priceCents: {
-          min: facetSource.price._min.priceCents,
-          max: facetSource.price._max.priceCents,
-        },
+        priceCents: facetSource.price,
       },
     };
+  }
+
+  /** How many products are on sale now: the shop shows its Sale link only when there are any. */
+  async saleSummary() {
+    return { count: await this.repo.countOnSale() };
   }
 
   async getProduct(slug: string) {
     const p = await this.repo.findActiveBySlug(slug);
     if (!p) throw new NotFoundError('Product not found');
 
-    const lowStockAt = await lowStockOf(this.stock);
+    const [lowStockAt, look, rating] = await Promise.all([
+      lowStockOf(this.stock),
+      this.repo.lookIds(p.id).then((ids) => this.cardsById(ids)),
+      this.reviews?.rating(p.id) ?? null,
+    ]);
+    const now = new Date();
     const sizeOrder = sortSizes(unique(p.variants.map((v) => v.size)));
     const variants = [...p.variants]
       .sort(
@@ -120,7 +142,7 @@ export class CatalogService {
         sku: v.sku,
         size: v.size,
         color: v.color,
-        priceCents: v.priceCents ?? p.priceCents,
+        ...priceNow(p, v.priceCents, now),
         available: v.stockQty > 0,
         lowStock: v.stockQty > 0 && v.stockQty <= lowStockAt,
       }));
@@ -134,7 +156,14 @@ export class CatalogService {
       nameSq: p.nameSq,
       descriptionSq: p.descriptionSq,
       detailsSq: p.detailsSq,
-      priceCents: p.priceCents,
+      ...priceNow(p, null, now),
+      saleEndsAt: isOnSale(p, now) ? p.saleEndsAt : null,
+      isNew: isNew(p.createdAt),
+      fit: p.fit,
+      modelHeightCm: p.modelHeightCm,
+      modelSize: p.modelSize,
+      rating,
+      look,
       category: p.category,
       images: p.images,
       variants,

@@ -695,3 +695,18 @@ label.primary:focus-within {
     animation: none;
   }
 }
+
+/* ---------- Complete the look ---------- */
+.lookList {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lookList li {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}

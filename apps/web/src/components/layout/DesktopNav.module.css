@@ -157,3 +157,6 @@
     transition: none;
   }
 }
+.link.sale {
+  color: var(--color-danger);
+}

@@ -7,6 +7,8 @@ export interface CartItem {
   size: string;
   color: string;
   priceCents: number;
+  /** The regular price while on sale. */
+  wasPriceCents?: number | null;
   imageUrl?: string;
   /** For linking back to the product page from the bag. */
   slug?: string;

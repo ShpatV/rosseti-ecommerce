@@ -10,6 +10,7 @@ describe('navigation', () => {
       '/admin/custom',
       '/admin/inventory',
       '/admin/customers',
+      '/admin/reviews',
       '/admin/home',
       '/admin/pages',
       '/admin/promotions',

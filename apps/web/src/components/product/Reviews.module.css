@@ -1,0 +1,142 @@
+.section {
+  display: grid;
+  gap: var(--space-8);
+  padding-block: var(--space-12);
+  border-top: 1px solid var(--color-border);
+  scroll-margin-top: var(--header-height);
+}
+@media (min-width: 900px) {
+  .section {
+    grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+    gap: var(--space-12);
+  }
+}
+.head {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  justify-items: start;
+}
+.head h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 3.5vw, 3rem);
+  font-weight: 400;
+  letter-spacing: var(--serif-tracking);
+  line-height: 1.05;
+}
+.head p,
+.list p {
+  margin: 0;
+}
+.summary,
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.muted {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+.list {
+  display: grid;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list li {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+.list li:first-child {
+  padding-top: 0;
+}
+.meta strong {
+  font-weight: 500;
+}
+.body {
+  max-width: 65ch;
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.form {
+  display: grid;
+  gap: var(--space-4);
+  width: 100%;
+}
+.field {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+.field input,
+.field textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  font-size: max(16px, var(--text-md));
+}
+.field textarea {
+  resize: vertical;
+}
+.rating {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: var(--text-sm);
+}
+.rating legend {
+  padding: 0;
+}
+.picker {
+  display: flex;
+  align-items: center;
+}
+.picker label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--color-border);
+  font-size: 1.75rem;
+  line-height: 1;
+}
+.picker label[data-on] {
+  color: var(--color-ink);
+}
+.picker input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.picker label:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+.word {
+  margin-left: var(--space-2);
+  color: var(--color-ink-muted);
+}
+.error {
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+.done {
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--color-success);
+  background: var(--color-surface-muted);
+  font-size: var(--text-sm);
+}

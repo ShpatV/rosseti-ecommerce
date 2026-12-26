@@ -6,7 +6,8 @@ import { useI18n } from '@/components/i18n/I18nProvider';
 import { Collapse, Ease, Presence } from '@/components/ui/Presence';
 import { format } from '@/i18n/dictionaries';
 import { MAX_QTY_PER_ITEM } from '@/lib/cart';
-import { formatPrice } from '@/lib/money';
+import { colorName } from '@/lib/color-names';
+import { Price } from '@/components/product/Price';
 import { useCart } from './CartProvider';
 import { useQuote } from './useQuote';
 import { OrderSummary } from './OrderSummary';
@@ -15,7 +16,7 @@ import styles from './BagView.module.css';
 
 /** The bag page: edit quantities, see live totals, go to checkout. */
 export function BagView() {
-  const { t, href } = useI18n();
+  const { t, href, locale } = useI18n();
   const { cart, ready, setQuantity, remove } = useCart();
   const { quote, notices } = useQuote();
 
@@ -73,7 +74,7 @@ export function BagView() {
                       {productHref ? <Link href={productHref}>{l.name}</Link> : l.name}
                     </h2>
                     <p className={styles.meta}>
-                      {l.size} · {l.color}
+                      {l.size} · {colorName(l.color, locale)}
                     </p>
                     <Collapse>{soldOut && <p className={styles.warn}>{t.bag.soldOut}</p>}</Collapse>
                     <Collapse>
@@ -112,7 +113,13 @@ export function BagView() {
                       </button>
                     </div>
                   </div>
-                  <p className={styles.price}>{formatPrice(l.priceCents * l.quantity)}</p>
+                  <p className={styles.price}>
+                    <Price
+                      priceCents={l.priceCents * l.quantity}
+                      wasPriceCents={l.wasPriceCents && l.wasPriceCents * l.quantity}
+                      locale={locale}
+                    />
+                  </p>
                 </Ease>
               );
             })}

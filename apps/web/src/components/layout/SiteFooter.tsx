@@ -16,6 +16,7 @@ export function SiteFooter({
   shop,
   pages = [],
   custom,
+  sale,
 }: {
   categories: CategoryNode[];
   locale?: Locale;
@@ -25,6 +26,8 @@ export function SiteFooter({
   pages?: InfoPageLink[];
   /** Shows the custom-made section. */
   custom?: boolean;
+  /** Something is on sale now: shows the Sale link. */
+  sale?: boolean;
 }) {
   const { t, href } = translator(locale);
   const instagram = shop ? shop.instagram : 'https://www.instagram.com/rosseti.ks/';
@@ -38,6 +41,7 @@ export function SiteFooter({
         <nav aria-label={t.footer.shop} className={styles.col}>
           <h2>{t.footer.shop}</h2>
           <Link href={href('/shop?sort=newest')}>{t.nav.newIn}</Link>
+          {sale && <Link href={href('/shop?sale=true')}>{t.sale.title}</Link>}
           {categories.slice(0, 5).map((c) => (
             <Link key={c.slug} href={href(`/shop/${c.slug}`)}>
               {c.name}

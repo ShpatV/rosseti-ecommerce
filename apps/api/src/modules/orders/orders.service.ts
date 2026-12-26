@@ -4,6 +4,7 @@ import type { InventoryRepository } from '../inventory/inventory.repository.js';
 import { InsufficientStockError, PaymentMethodUnavailableError } from '../../lib/errors.js';
 import { setRlsContext } from '../../db/rls.js';
 import { JOBS, type JobPublisher } from '../../jobs/queue.js';
+import { priceNow, SALE_SELECT } from '../catalog/sale.js';
 import { LOW_STOCK_THRESHOLD } from '../catalog/catalog.schemas.js';
 import type { AppliedPromotion, PromotionsService } from '../promotions/promotions.service.js';
 import type { PromotionErrorReason } from '../promotions/promotions.schemas.js';
@@ -42,6 +43,8 @@ export interface QuoteLine {
   imageUrl: string | null;
   quantity: number;
   unitPriceCents: number;
+  /** The regular price while the product is on sale, else null. */
+  wasUnitPriceCents: number | null;
   /** In stock at all. Never the exact count (see CLAUDE.md). */
   available: boolean;
   lowStock: boolean;
@@ -98,7 +101,7 @@ export class OrderService {
           select: {
             slug: true,
             name: true,
-            priceCents: true,
+            ...SALE_SELECT,
             images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } },
           },
         },
@@ -115,6 +118,7 @@ export class OrderService {
         unavailable.push(l.variantId);
         continue;
       }
+      const price = priceNow(v.product, v.priceCents);
       quoted.push({
         variantId: v.id,
         slug: v.product.slug,
@@ -123,7 +127,8 @@ export class OrderService {
         color: v.color,
         imageUrl: v.product.images[0]?.url ?? null,
         quantity: l.quantity,
-        unitPriceCents: v.priceCents ?? v.product.priceCents,
+        unitPriceCents: price.priceCents,
+        wasUnitPriceCents: price.wasPriceCents,
         available: v.stockQty > 0,
         lowStock: v.stockQty > 0 && v.stockQty <= lowStockAt,
       });
@@ -209,7 +214,7 @@ export class OrderService {
             size: true,
             color: true,
             priceCents: true,
-            product: { select: { name: true, priceCents: true } },
+            product: { select: { name: true, ...SALE_SELECT } },
           },
         });
         const byId = new Map(variants.map((v) => [v.id, v]));
@@ -220,7 +225,7 @@ export class OrderService {
           if (!v) throw new InsufficientStockError(l.variantId);
           return {
             ...l,
-            unitPriceCents: v.priceCents ?? v.product.priceCents,
+            unitPriceCents: priceNow(v.product, v.priceCents).priceCents,
             productName: v.product.name,
             sku: v.sku,
             size: v.size,

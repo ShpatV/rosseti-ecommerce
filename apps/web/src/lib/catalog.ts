@@ -19,7 +19,10 @@ export interface ProductSummary {
   slug: string;
   name: string;
   nameSq?: string | null;
+  /** What the shopper pays now; the regular price is `wasPriceCents` during a sale. */
   priceCents: number;
+  wasPriceCents?: number | null;
+  isNew?: boolean;
   imageUrl: string | null;
   hoverImageUrl: string | null;
   inStock: boolean;
@@ -43,8 +46,31 @@ export interface Variant {
   size: string;
   color: string;
   priceCents: number;
+  wasPriceCents?: number | null;
   available: boolean;
   lowStock: boolean;
+}
+
+export type Fit = 'SLIM' | 'REGULAR' | 'RELAXED' | 'TAILORED';
+
+export interface Rating {
+  average: number;
+  count: number;
+}
+
+export interface ProductPhoto {
+  url: string;
+  alt: string;
+  /** Colour the photo shows; null = any. */
+  color?: string | null;
+}
+
+export interface Review {
+  id: string;
+  authorName: string;
+  rating: number;
+  body: string | null;
+  createdAt: string;
 }
 
 export interface ProductDetail {
@@ -58,8 +84,19 @@ export interface ProductDetail {
   descriptionSq?: string | null;
   detailsSq?: string | null;
   priceCents: number;
+  wasPriceCents?: number | null;
+  /** End of the running sale, if it has one. */
+  saleEndsAt?: string | null;
+  isNew?: boolean;
+  fit?: Fit | null;
+  modelHeightCm?: number | null;
+  modelSize?: string | null;
+  /** From approved reviews; null without any. */
+  rating?: Rating | null;
+  /** "Complete the look", picked by the team. */
+  look?: ProductSummary[];
   category: CategoryRef | null;
-  images: { url: string; alt: string }[];
+  images: ProductPhoto[];
   variants: Variant[];
 }
 
@@ -95,8 +132,21 @@ export async function listProducts(filters: CatalogFilters, locale: Locale, cate
 
 export async function getProduct(slug: string, locale: Locale) {
   const p = await api<ProductDetail>(`/v1/products/${encodeURIComponent(slug)}`, REVALIDATE);
-  return localizeProduct(p, locale);
+  return { ...localizeProduct(p, locale), look: localizeCards(p.look ?? [], locale) };
 }
+
+/** An API hiccup leaves the reviews out rather than breaking the page. */
+export const getReviews = (slug: string) =>
+  api<{ rating: Rating | null; items: Review[] }>(
+    `/v1/products/${encodeURIComponent(slug)}/reviews`,
+    REVALIDATE,
+  ).catch(() => null);
+
+/** Whether anything is on sale now; decides if the shop shows its Sale link. */
+export const hasSale = () =>
+  api<{ count: number }>('/v1/sale', REVALIDATE)
+    .then((s) => s.count > 0)
+    .catch(() => false);
 
 export const getCategories = async (locale: Locale) =>
   localizeTree(await api<CategoryNode[]>('/v1/categories', REVALIDATE), locale);

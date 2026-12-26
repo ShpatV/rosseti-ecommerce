@@ -11,10 +11,20 @@ import { AdminForm } from './AdminForm';
 import styles from './admin.module.css';
 import { DetailSkeleton } from './TableSkeleton';
 
+/** Both days, both empty, or null when they make no sense. */
+function deliveryDays(min: string, max: string) {
+  if (!min.trim() && !max.trim()) return { deliveryDaysMin: null, deliveryDaysMax: null };
+  const [a, b] = [Number(min), Number(max)];
+  const ok = [a, b].every((n) => Number.isInteger(n) && n >= 0 && n <= 60) && a <= b;
+  return ok ? { deliveryDaysMin: a, deliveryDaysMax: b } : null;
+}
+
 /** Delivery fee and free-delivery threshold. Changes apply to the next bag. */
 export function StoreSettingsForm() {
   const [fee, setFee] = useState<string>();
   const [freeFrom, setFreeFrom] = useState('');
+  const [daysMin, setDaysMin] = useState('');
+  const [daysMax, setDaysMax] = useState('');
   const [loyaltyMin, setLoyaltyMin] = useState('3');
   const [lowStock, setLowStock] = useState('3');
   const [cod, setCod] = useState(true);
@@ -30,6 +40,8 @@ export function StoreSettingsForm() {
       .then((s) => {
         setFee(centsToInput(s.deliveryFeeCents));
         setFreeFrom(s.freeDeliveryFromCents ? centsToInput(s.freeDeliveryFromCents) : '');
+        setDaysMin(s.deliveryDaysMin === null ? '' : String(s.deliveryDaysMin));
+        setDaysMax(s.deliveryDaysMax === null ? '' : String(s.deliveryDaysMax));
         setLoyaltyMin(String(s.loyaltyMinOrders));
         setLowStock(String(s.lowStockThreshold));
         setCod(s.codEnabled);
@@ -53,6 +65,11 @@ export function StoreSettingsForm() {
       setError('Enter the free-delivery amount in €, e.g. 50, or leave it empty.');
       return;
     }
+    const days = deliveryDays(daysMin, daysMax);
+    if (!days) {
+      setError('Enter the delivery days as two numbers from 0 to 60, or leave both empty.');
+      return;
+    }
     const loyaltyMinOrders = Number(loyaltyMin);
     if (!Number.isInteger(loyaltyMinOrders) || loyaltyMinOrders < 1 || loyaltyMinOrders > 100) {
       setError('Enter the number of orders for a loyalty reward, from 1 to 100.');
@@ -72,6 +89,7 @@ export function StoreSettingsForm() {
       const s = await adminApi.saveSettings({
         deliveryFeeCents,
         freeDeliveryFromCents,
+        ...days,
         loyaltyMinOrders,
         lowStockThreshold,
         codEnabled: cod,
@@ -141,6 +159,24 @@ export function StoreSettingsForm() {
             inputMode="decimal"
             placeholder="No threshold"
             onChange={(e) => setFreeFrom(e.target.value)}
+          />
+        </label>
+        <label className={styles.field}>
+          <span>Delivery takes, from (working days)</span>
+          <input
+            value={daysMin}
+            inputMode="numeric"
+            placeholder="Not shown"
+            onChange={(e) => setDaysMin(e.target.value)}
+          />
+        </label>
+        <label className={styles.field}>
+          <span>To (working days)</span>
+          <input
+            value={daysMax}
+            inputMode="numeric"
+            placeholder="Not shown"
+            onChange={(e) => setDaysMax(e.target.value)}
           />
         </label>
       </div>

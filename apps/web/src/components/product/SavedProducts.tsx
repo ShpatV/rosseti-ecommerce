@@ -11,6 +11,7 @@ import { localizeCard } from '@/lib/localized';
 import { CONSENT_EVENT, hasConsent } from '@/lib/consent';
 import { RECENT, WISHLIST, useRecent, useSlugList } from '@/lib/saved';
 import { ProductGridSkeleton } from '@/components/catalog/ProductGridSkeleton';
+import { cardData } from './card-data';
 import { ProductCard } from './ProductCard';
 import grid from '@/components/catalog/ProductGrid.module.css';
 import styles from './SavedProducts.module.css';
@@ -18,14 +19,7 @@ import styles from './SavedProducts.module.css';
 const fetchCards = (slugs: string[]) =>
   api<ProductSummary[]>(`/v1/product-cards?slugs=${encodeURIComponent(slugs.join(','))}`);
 
-const toCard = (p: ProductSummary, locale: Locale) => ({
-  slug: p.slug,
-  name: localizeCard(p, locale).name,
-  priceCents: p.priceCents,
-  imageUrl: p.imageUrl ?? '/placeholder.svg',
-  hoverImageUrl: p.hoverImageUrl ?? undefined,
-  inStock: p.inStock,
-});
+const toCard = (p: ProductSummary, locale: Locale) => cardData(localizeCard(p, locale));
 
 /** The saved-items page: live prices and availability for what this browser saved. */
 export function WishlistView() {
