@@ -87,8 +87,16 @@ const envSchema = z
     /** Public URL of this API, for the Google sign-in return address. */
     API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
     /** "Sign in with Google" (OAuth client from Google Cloud). Unset: the button is hidden. */
-    GOOGLE_CLIENT_ID: z.string().min(1).optional(),
-    GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+    GOOGLE_CLIENT_ID: z
+      .string()
+      .trim()
+      .transform((v) => v || undefined)
+      .optional(),
+    GOOGLE_CLIENT_SECRET: z
+      .string()
+      .trim()
+      .transform((v) => v || undefined)
+      .optional(),
     TRUST_PROXY: z
       .enum(['true', 'false'])
       .default('false')

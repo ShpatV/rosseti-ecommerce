@@ -28,6 +28,12 @@ x-api-env: &api-env
   SHOP_NOTIFY_EMAIL: ${SHOP_NOTIFY_EMAIL:-orders@rosseti-ks.com}
   # Optional, for hard chat questions: put GEMINI_API_KEY=... in a .env file next to this file.
   GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  # Optional "Sign in with Google": put GOOGLE_CLIENT_ID=... and GOOGLE_CLIENT_SECRET=... in the
+  # same .env. In Google Cloud use origin http://localhost:8080 and redirect URI
+  # http://localhost:8080/api/v1/auth/google/callback.
+  API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:8080/api}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
 
 services:
   postgres:
