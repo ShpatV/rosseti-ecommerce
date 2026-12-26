@@ -51,6 +51,26 @@ describe('SalesReport', () => {
     expect(screen.getByRole('row', { name: /navy suit/i })).toHaveTextContent('600,00 €');
   });
 
+  it('shows how customers pay as shares of the revenue', async () => {
+    const split = {
+      ...report,
+      byPayment: [
+        { method: 'COD', orders: 3, revenueCents: 48750 },
+        { method: 'CARD_POS', orders: 1, revenueCents: 16250 },
+      ],
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify(split)))),
+    );
+    render(<SalesReport />);
+
+    expect(
+      await screen.findByRole('img', { name: 'Cash on delivery 75%, Card on delivery 25%' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /card on delivery/i })).toHaveTextContent('162,50 €');
+  });
+
   it('switches period and offers the CSV for the same dates', async () => {
     const fetch = vi.fn(() => Promise.resolve(new Response(JSON.stringify(report))));
     vi.stubGlobal('fetch', fetch);

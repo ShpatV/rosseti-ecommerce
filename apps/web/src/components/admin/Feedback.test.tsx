@@ -80,7 +80,8 @@ describe('ConfirmButton', () => {
       </ConfirmButton>,
     );
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(screen.getByRole('button', { name: 'Keep it' })).toHaveFocus();
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Keep it' })).toHaveFocus());
     await userEvent.keyboard('{Enter}');
     expect(onConfirm).not.toHaveBeenCalled();
 

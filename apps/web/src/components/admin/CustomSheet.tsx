@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
 import { getDictionary } from '@/i18n/dictionaries';
 import { adminApi } from '@/lib/admin-api';
 import { formatDay } from '@/lib/admin-custom';
@@ -36,7 +37,10 @@ export function CustomSheet({ id }: { id: string }) {
   return (
     <>
       <div className={styles.toolbar} style={{ alignItems: 'center' }}>
-        <Link href={`/admin/custom/${id}`}>← Back to the request</Link>
+        <Link href={`/admin/custom/${id}`} className={styles.secondary}>
+          <ArrowLeft size={16} aria-hidden />
+          Back to the request
+        </Link>
         <button type="button" className={styles.primary} onClick={() => window.print()}>
           Print or save as PDF
         </button>
