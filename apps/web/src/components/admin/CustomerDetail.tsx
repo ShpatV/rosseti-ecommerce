@@ -40,15 +40,9 @@ export function CustomerDetail({ id }: { id: string }) {
 
       <div className={charts.tiles}>
         <StatTile icon={ShoppingBag} label="Orders" value={String(customer.orderCount)} />
-        <StatTile
-          icon={Wallet}
-          tone="teal"
-          label="Total spent"
-          value={formatPrice(customer.spentCents)}
-        />
+        <StatTile icon={Wallet} label="Total spent" value={formatPrice(customer.spentCents)} />
         <StatTile
           icon={Receipt}
-          tone="orange"
           label="Average order"
           value={formatPrice(customer.averageOrderCents)}
         />

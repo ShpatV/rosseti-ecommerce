@@ -5,7 +5,7 @@ import { Cormorant_Garamond, Inter } from 'next/font/google';
 
 // Drawn for screens: clear at small sizes, and its figures line up in columns.
 export const inter = Inter({
-  subsets: ['latin', 'latin-ext'],
+  subsets: ['latin'], // has ë, ç and €; rarer letters load only when a page shows one
   display: 'swap',
   variable: '--font-inter',
 });

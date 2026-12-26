@@ -71,22 +71,15 @@ export function InterestReport() {
             />
             <StatTile
               icon={Package}
-              tone="teal"
               label="Most viewed product"
               value={data.products[0]?.name ?? '–'}
             />
             <StatTile
               icon={FolderTree}
-              tone="orange"
               label="Most viewed category"
               value={data.categories[0]?.name ?? '–'}
             />
-            <StatTile
-              icon={Clock}
-              tone="sky"
-              label="Busiest hour"
-              value={busiestTime(data.hours) ?? '–'}
-            />
+            <StatTile icon={Clock} label="Busiest hour" value={busiestTime(data.hours) ?? '–'} />
           </div>
 
           {data.totalViews === 0 ? (

@@ -2,8 +2,8 @@
  * Back-office theme. The admin has its own root layout, so these overrides
  * only apply there: frosted glass cards over a warm cream wash, an espresso glass
  * menu and main button, camel for charts and marks, Inter for text and numbers.
- * The wash never moves, so cards only need to be see-through: real blur is kept
- * for the few things that float over content (top bar, dialogs, menus).
+ * The wash never moves, so see-through cards are enough: no blur, which is slow
+ * to scroll on weaker computers and phones, and no coloured glow.
  */
 .admin-theme {
   /* Pinned: the storefront's tokens move with its design, the back office does not. */
@@ -55,31 +55,25 @@
   --radius-lg: 18px;
   --shadow-xs: 0 1px 2px rgb(58 38 22 / 0.05);
   --shadow-sm: 0 1px 2px rgb(58 38 22 / 0.06), 0 2px 6px rgb(58 38 22 / 0.07);
-  --shadow-md: 0 12px 28px -10px rgb(58 38 22 / 0.22), 0 2px 6px rgb(58 38 22 / 0.05);
-  --shadow-lg: 0 28px 64px -16px rgb(58 38 22 / 0.4);
+  --shadow-md: 0 8px 20px -10px rgb(58 38 22 / 0.18), 0 1px 3px rgb(58 38 22 / 0.05);
+  --shadow-lg: 0 20px 44px -18px rgb(58 38 22 / 0.32);
   --ring: 0 0 0 4px rgb(122 74 34 / 0.16);
   --control: 38px; /* height of buttons and fields */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Glass */
-  --glass: rgb(255 255 255 / 0.68);
-  --glass-line: rgb(255 255 255 / 0.85);
-  --glass-solid: rgb(255 255 255 / 0.92); /* over other content */
-  --glass-shadow: 0 1px 0 rgb(255 255 255 / 0.7) inset, 0 10px 30px -14px rgb(84 56 32 / 0.22);
-  --glass-blur: saturate(1.6) blur(18px);
-  --primary-fill: linear-gradient(180deg, #54392a, #37241a);
+  --glass: rgb(255 255 255 / 0.74);
+  --glass-line: rgb(84 56 32 / 0.08);
+  --glass-solid: #fffdfa; /* over other content */
+  --glass-shadow: 0 1px 2px rgb(58 38 22 / 0.05), 0 4px 14px -8px rgb(58 38 22 / 0.12);
+  --primary-fill: #3f2a1e;
 
   /* Sidebar */
-  --side-bg: linear-gradient(
-    170deg,
-    rgb(58 40 28 / 0.95),
-    rgb(28 20 15 / 0.97) 55%,
-    rgb(44 30 21 / 0.96)
-  );
+  --side-bg: linear-gradient(175deg, #38271c, #261a13);
   --side-text: #dccfc0;
   --side-muted: #ad9a86;
   --side-hover: rgb(255 255 255 / 0.08);
-  --side-active: linear-gradient(100deg, #9d6735, #7d4d26);
+  --side-active: #84552c;
 
   background: var(--color-paper);
   color: var(--color-ink);
@@ -94,11 +88,7 @@
   position: fixed;
   inset: 0;
   z-index: -1;
-  background:
-    radial-gradient(48rem 38rem at 100% -8%, #f0d9b8 0%, transparent 70%),
-    radial-gradient(44rem 36rem at 34% 0%, #fbeedb 0%, transparent 70%),
-    radial-gradient(46rem 40rem at 92% 92%, #f3d5c1 0%, transparent 68%),
-    radial-gradient(48rem 40rem at 22% 104%, #e3e6d3 0%, transparent 70%), var(--color-paper);
+  background: linear-gradient(160deg, #faf7f2, #f3ece2);
   pointer-events: none;
 }
 @media print {

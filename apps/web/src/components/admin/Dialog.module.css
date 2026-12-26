@@ -3,8 +3,6 @@
   inset: 0;
   z-index: 70;
   background: rgb(31 23 18 / 0.38);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
   transition: opacity 180ms ease;
 }
 .backdrop[data-starting-style],
@@ -25,8 +23,6 @@
   overscroll-behavior: contain;
   border-radius: 16px 16px 0 0;
   background: var(--glass-solid);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
   box-shadow: var(--shadow-lg);
   outline: none;
   transition:

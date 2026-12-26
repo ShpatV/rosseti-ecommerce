@@ -1,6 +1,6 @@
 import styles from './admin.module.css';
 
-const TONES = ['camel', 'orange', 'teal', 'amber', 'pink', 'violet', 'sky'] as const;
+const TONES = ['espresso', 'camel', 'sand'] as const;
 
 export const initials = (name: string) =>
   name
@@ -10,7 +10,7 @@ export const initials = (name: string) =>
     .map((w) => w[0]!.toUpperCase())
     .join('');
 
-/** A person as a coloured circle; the same name always gets the same colour. */
+/** A person as a coloured circle; the same name always gets the same shade. */
 export function Avatar({ name }: { name: string }) {
   const sum = [...name].reduce((n, c) => n + c.codePointAt(0)!, 0);
   return (

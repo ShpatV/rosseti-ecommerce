@@ -39,14 +39,20 @@ export function Dashboard() {
     icon: LucideIcon;
     tone: ChipTone;
   }[] = [
-    { href: '/admin/orders', value: ops?.toShip, label: 'to ship', icon: Package, tone: 'camel' },
-    { value: ops?.ordersToday, label: 'orders today', icon: ShoppingBag, tone: 'teal' },
+    {
+      href: '/admin/orders',
+      value: ops?.toShip,
+      label: 'to ship',
+      icon: Package,
+      tone: 'espresso',
+    },
+    { value: ops?.ordersToday, label: 'orders today', icon: ShoppingBag, tone: 'espresso' },
     {
       href: '/admin/orders',
       value: ops?.shipped,
       label: 'on the way',
       icon: Truck,
-      tone: 'sky',
+      tone: 'espresso',
     },
     {
       href: '/admin/inventory',

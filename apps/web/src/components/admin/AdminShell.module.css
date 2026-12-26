@@ -15,7 +15,7 @@
   border: 1px solid rgb(255 255 255 / 0.14);
   border-radius: 20px;
   background: var(--side-bg);
-  box-shadow: 0 20px 48px -20px rgb(58 38 22 / 0.6);
+  box-shadow: var(--shadow-md);
   color: var(--side-text);
   /* Phones: off-canvas drawer. */
   transform: translateX(calc(-100% - 24px));
@@ -141,9 +141,6 @@
   inset: 0;
   border-radius: var(--radius-sm);
   background: var(--side-active);
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.25) inset,
-    0 8px 18px -8px rgb(163 95 34 / 0.9);
 }
 .sideFoot {
   display: grid;
@@ -180,7 +177,7 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #e0b07a, #a35f22);
+  background: #a97442;
   color: #fff;
   font-size: 13px;
   font-weight: 600;
@@ -253,10 +250,8 @@
   gap: var(--space-3);
   height: 56px;
   padding: 0 var(--space-4);
-  border-bottom: 1px solid rgb(255 255 255 / 0.6);
-  background: rgb(250 246 239 / 0.72);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  border-bottom: 1px solid var(--color-border);
+  background: rgb(250 247 242 / 0.95);
 }
 @media (min-width: 1024px) {
   .topbar {

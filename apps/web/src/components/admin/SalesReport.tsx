@@ -22,8 +22,8 @@ import { StatTile } from './StatTile';
 import admin from './admin.module.css';
 import styles from './charts.module.css';
 
-/** A method keeps its colour, whichever sells more. */
-const PAYMENT_COLORS = { COD: '#a35f22', CARD_POS: '#00806a' } as const;
+/** A method keeps its colour, whichever sells more: a dark and a light brown. */
+const PAYMENT_COLORS = { COD: '#5a3820', CARD_POS: '#b87a3d' } as const;
 
 /** Sales for a period (Kosovo time), compared with the period before it. */
 export function SalesReport({ initial = '30d' }: { initial?: Preset }) {
@@ -110,25 +110,17 @@ export function SalesReport({ initial = '30d' }: { initial?: Preset }) {
             />
             <StatTile
               icon={Receipt}
-              tone="teal"
               label="Average order"
               value={formatPrice(data.totals.averageOrderCents)}
             />
-            <StatTile
-              icon={Shirt}
-              tone="sky"
-              label="Items sold"
-              value={String(data.totals.units)}
-            />
+            <StatTile icon={Shirt} label="Items sold" value={String(data.totals.units)} />
             <StatTile
               icon={TicketPercent}
-              tone="orange"
               label="Discounts given"
               value={formatPrice(data.totals.discountCents)}
             />
             <StatTile
               icon={CircleX}
-              tone="red"
               label="Cancelled orders"
               value={String(data.totals.cancelledOrders)}
             />

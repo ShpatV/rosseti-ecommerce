@@ -1,9 +1,10 @@
 import type { LucideIcon } from 'lucide-react';
 import styles from './admin.module.css';
 
-export type ChipTone = 'camel' | 'sky' | 'teal' | 'amber' | 'orange' | 'pink' | 'violet' | 'red';
+/** Espresso, unless the number is a warning. */
+export type ChipTone = 'espresso' | 'amber' | 'red';
 
-/** An icon on a coloured square, for the number tiles. */
+/** An icon on an espresso square, for the number tiles. */
 export function IconChip({ icon: Icon, tone }: { icon: LucideIcon; tone: ChipTone }) {
   return (
     <span aria-hidden className={styles.chip} data-tone={tone}>

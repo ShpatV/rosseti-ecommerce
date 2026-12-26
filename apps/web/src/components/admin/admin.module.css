@@ -285,13 +285,11 @@ input.switch[role='switch']:checked::before {
 }
 .primary {
   background: var(--primary-fill);
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.25) inset,
-    0 8px 18px -8px rgb(122 74 34 / 0.75);
+  box-shadow: var(--shadow-xs);
   color: #fff;
 }
 .primary:hover:not(:disabled) {
-  filter: brightness(1.08);
+  background: var(--color-primary-hover);
 }
 .primary:active:not(:disabled) {
   transform: translateY(1px);
@@ -584,57 +582,39 @@ p.error[role='alert'],
 /* ---------- Colour ---------- */
 .chip,
 .avatar {
-  --tone: #a35f22;
-  --tone-2: #c98a4b;
+  --tone: #4a3022;
   display: grid;
   flex: none;
   place-items: center;
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  background: linear-gradient(140deg, var(--tone-2), var(--tone));
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.35) inset,
-    0 8px 16px -8px var(--tone);
-  color: #fff;
+  background: #f3eadf;
+  color: var(--tone);
 }
 .avatar {
+  background: color-mix(in srgb, var(--tone) 18%, #fff);
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--tone) 16%, #fff);
-  box-shadow: none;
-  color: color-mix(in srgb, var(--tone) 62%, #1f1712);
+  color: #4a3022;
   font-size: 12px;
   font-weight: 600;
 }
-:is(.chip, .avatar)[data-tone='sky'] {
-  --tone: #3d6480;
-  --tone-2: #7199b5;
+/* Everything is espresso; only a warning steps out of it. */
+.chip[data-tone='amber'] {
+  --tone: #96610a;
+  background: #fbecc9;
 }
-:is(.chip, .avatar)[data-tone='teal'] {
-  --tone: #00806a;
-  --tone-2: #3fae94;
+.chip[data-tone='red'] {
+  --tone: #a02c21;
+  background: #fae1dc;
 }
-:is(.chip, .avatar)[data-tone='amber'] {
-  --tone: #b07a12;
-  --tone-2: #dcab45;
+.avatar[data-tone='camel'] {
+  --tone: #a35f22;
 }
-:is(.chip, .avatar)[data-tone='orange'] {
-  --tone: #b4502a;
-  --tone-2: #db8259;
-}
-:is(.chip, .avatar)[data-tone='pink'] {
-  --tone: #94405a;
-  --tone-2: #c0758c;
-}
-:is(.chip, .avatar)[data-tone='violet'] {
-  --tone: #5c4033;
-  --tone-2: #94735f;
-}
-:is(.chip, .avatar)[data-tone='red'] {
-  --tone: #a3262f;
-  --tone-2: #d0636a;
+.avatar[data-tone='sand'] {
+  --tone: #c49a63;
 }
 
 /* ---------- Tabs ---------- */

@@ -223,7 +223,7 @@
 .hbar {
   height: 10px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #a35f22, #cf9a5f);
+  background: var(--color-accent-strong);
   transform-origin: left;
   animation: grow 700ms var(--ease-out) both;
 }
@@ -273,9 +273,13 @@
   grid-template-rows: auto auto auto minmax(0, 1fr);
   align-content: stretch;
   border-color: rgb(255 255 255 / 0.35);
-  background: linear-gradient(135deg, #33221a 0%, #6b4426 55%, #a56d38 100%);
-  box-shadow: 0 18px 36px -16px rgb(122 74 34 / 0.75);
+  background: linear-gradient(150deg, #38271c, #573b2a);
+  box-shadow: var(--glass-shadow);
   color: #fff;
+}
+.lead [data-tone] {
+  background: rgb(255 255 255 / 0.12);
+  color: #f3d3a4;
 }
 .lead :is(.tileLabel, .deltaNote) {
   color: #f1e2d0;
@@ -284,7 +288,7 @@
   stroke: #f3d3a4;
 }
 .lead .spark polygon {
-  fill: rgb(255 255 255 / 0.18);
+  fill: rgb(243 211 164 / 0.12);
 }
 
 /* Revenue leads, tall on the left; orders is wide enough for its line. */

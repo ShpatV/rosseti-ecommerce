@@ -47,7 +47,7 @@ export function StatTile(props: {
     >
       <span className={styles.tileTop}>
         <span className={styles.tileLabel}>{props.label}</span>
-        {props.icon && <IconChip icon={props.icon} tone={props.tone ?? 'camel'} />}
+        {props.icon && <IconChip icon={props.icon} tone={props.tone ?? 'espresso'} />}
       </span>
       <span className={styles.tileValue}>{props.value}</span>
       {delta !== undefined && (
