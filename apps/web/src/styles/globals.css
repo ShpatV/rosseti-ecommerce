@@ -115,7 +115,7 @@ h3 {
 }
 @media (min-width: 900px) {
   .section {
-    padding-block: 5rem;
+    padding-block: var(--space-16);
   }
 }
 .section-head {
@@ -190,6 +190,9 @@ h3 {
       transform var(--motion-reveal),
       clip-path var(--motion-reveal);
     transition-delay: var(--reveal-delay, 0ms);
+  }
+  [data-reveal='fade']:not([data-shown]) {
+    opacity: 0;
   }
   [data-reveal='rise']:not([data-shown]) {
     opacity: 0;

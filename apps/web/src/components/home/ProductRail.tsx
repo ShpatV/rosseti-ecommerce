@@ -33,7 +33,14 @@ export function ProductRail(props: {
       </div>
       <ul id={`${id}-row`} className={styles.rail} aria-labelledby={id}>
         {props.products.map((p, i) => (
-          <Reveal as="li" key={p.id} className={styles.item} delay={Math.min(i, 4) * 90}>
+          <Reveal
+            as="li"
+            key={p.id}
+            // Fade only: a card waiting lower down would make the row scroll up and down.
+            variant="fade"
+            className={styles.item}
+            delay={Math.min(i, 4) * 90}
+          >
             <ProductCard locale={props.locale} product={cardData(p)} />
           </Reveal>
         ))}

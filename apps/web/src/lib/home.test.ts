@@ -21,8 +21,10 @@ describe('home layout', () => {
     expect(DEFAULT_HOME.map((s) => s.key)).toEqual([
       'HERO',
       'CATEGORY_RIBBON',
+      'SERVICES',
       'NEW_IN',
       'CATEGORY_TILES',
+      'FEATURED',
       'PROMO',
     ]);
   });

@@ -47,6 +47,13 @@ describe('ProductRail', () => {
     expect(screen.queryByRole('button', { name: 'Next products' })).not.toBeInTheDocument();
   });
 
+  it('never moves its cards down, which would make the row scroll up and down', () => {
+    render(<ProductRail title="New in" href="/shop" products={products} />);
+    for (const card of screen.getAllByRole('listitem')) {
+      expect(card).toHaveAttribute('data-reveal', 'fade');
+    }
+  });
+
   it('names the arrows in Albanian', () => {
     render(<ProductRail title="Të rejat" href="/shop" products={products} locale="sq" />);
     layout(screen.getByRole('list', { name: 'Të rejat' }));

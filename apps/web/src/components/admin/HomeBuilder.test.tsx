@@ -11,12 +11,15 @@ vi.mock('@/lib/admin-api', () => ({
 
 const layout = {
   version: 3,
-  sections: ['HERO', 'CATEGORY_RIBBON', 'NEW_IN', 'CATEGORY_TILES', 'PROMO'].map((key) => ({
-    key,
-    enabled: true,
-    titleEn: null,
-    titleSq: null,
-  })),
+  sections: [
+    'HERO',
+    'CATEGORY_RIBBON',
+    'SERVICES',
+    'NEW_IN',
+    'CATEGORY_TILES',
+    'FEATURED',
+    'PROMO',
+  ].map((key) => ({ key, enabled: true, titleEn: null, titleSq: null })),
 };
 
 describe('HomeBuilder', () => {
@@ -43,12 +46,14 @@ describe('HomeBuilder', () => {
     expect(sections.map((s: { key: string }) => s.key)).toEqual([
       'HERO',
       'CATEGORY_RIBBON',
+      'SERVICES',
       'NEW_IN',
-      'PROMO',
       'CATEGORY_TILES',
+      'PROMO',
+      'FEATURED',
     ]);
     expect(sections[1]).toMatchObject({ key: 'CATEGORY_RIBBON', enabled: false });
-    expect(sections[2]).toMatchObject({ titleEn: 'Bajram edit', titleSq: 'Për Bajram' });
+    expect(sections[3]).toMatchObject({ titleEn: 'Bajram edit', titleSq: 'Për Bajram' });
     expect(await screen.findByText(/homepage saved/i)).toBeInTheDocument();
   });
 

@@ -7,8 +7,9 @@ import styles from './CategoryIndex.module.css';
 
 /**
  * The category index right under the hero: every category in the editorial
- * serif with its product count. On phones it is one swipeable row, so shoppers
- * reach a category without opening the menu.
+ * serif with its product count. Phones only: one swipeable row, so shoppers
+ * reach a category without opening the menu. Computers have the same links in
+ * the header, right above.
  */
 export function CategoryIndex({
   categories,

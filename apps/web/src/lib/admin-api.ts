@@ -168,7 +168,8 @@ export interface AdminBanner {
   endsAt: string | null;
 }
 
-export type HomeSectionKey = 'HERO' | 'CATEGORY_RIBBON' | 'NEW_IN' | 'CATEGORY_TILES' | 'PROMO';
+export type HomeSectionKey =
+  'HERO' | 'CATEGORY_RIBBON' | 'SERVICES' | 'NEW_IN' | 'CATEGORY_TILES' | 'FEATURED' | 'PROMO';
 export interface AdminHomeSection {
   key: HomeSectionKey;
   enabled: boolean;

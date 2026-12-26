@@ -8,7 +8,7 @@ import {
   type ElementType,
 } from 'react';
 
-type Variant = 'rise' | 'wipe' | 'doors';
+type Variant = 'rise' | 'fade' | 'wipe' | 'doors';
 
 type RevealProps<T extends ElementType> = {
   as?: T;

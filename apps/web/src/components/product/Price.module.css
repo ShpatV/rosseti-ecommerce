@@ -5,7 +5,7 @@
   column-gap: 0.6em;
 }
 .now {
-  color: var(--color-danger);
+  color: var(--color-sale, var(--color-danger));
   font-weight: 600;
 }
 .was {
