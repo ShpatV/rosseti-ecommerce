@@ -23,6 +23,8 @@ export interface Message {
 
 export interface PanelProps {
   suggestions: string[];
+  /** Google's Gemini may read a question: shoppers are told. */
+  ai: boolean;
   phone: string | null;
   instagram: string | null;
   messages: Message[];
@@ -147,7 +149,10 @@ export function AssistantPanel(props: PanelProps) {
             <Icon name="arrow" />
           </button>
         </div>
-        <p className={styles.privacy}>{a.privacy}</p>
+        <p className={styles.privacy}>
+          {a.privacy}
+          {props.ai && ` ${a.aiNotice}`}
+        </p>
       </form>
     </section>
   );

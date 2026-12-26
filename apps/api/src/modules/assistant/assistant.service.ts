@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { NotFoundError } from '../../lib/errors.js';
 import type { CatalogService, CategoryNode } from '../catalog/catalog.service.js';
 import type { ListProductsQuery } from '../catalog/catalog.schemas.js';
@@ -5,6 +6,7 @@ import { formatEuros } from '../notifications/templates.js';
 import type { SettingsService } from '../settings/settings.service.js';
 import type { AssistantRepository } from './assistant.repository.js';
 import type { AskInput } from './assistant.schemas.js';
+import type { Reading, QuestionReader } from './question-reader.js';
 import { LOOSE, NEAR, rank, STRONG, type Locale, type Match } from './matcher.js';
 import {
   parseProductQuery,
@@ -47,26 +49,44 @@ const PAYMENT = {
   sq: { COD: 'para në dorë', CARD_POS: 'kartelë (korrieri sjell POS)' },
 } as const;
 
+export interface AssistantAi {
+  reader: QuestionReader;
+  /** Keys the hash of a visitor's IP. */
+  secret: string;
+  onError: (err: unknown) => void;
+}
+
+/** What happened with Gemini for one question. Staff see it in "Try it". */
+export type AiOutcome = 'not-needed' | 'off' | 'limit' | 'failed' | 'no-idea' | 'understood';
+
+interface Asker {
+  /** Null: staff trying it out, who only count for the month. */
+  ip: string | null;
+}
+
 /** Answers shoppers' questions from saved answers and the live catalog. See docs/assistant.md. */
 export class AssistantService {
   constructor(
     private readonly repo: AssistantRepository,
     private readonly catalog: CatalogService,
     private readonly settings: SettingsService,
+    /** Gemini. Without a key: the assistant works on its own. */
+    private readonly ai?: AssistantAi,
   ) {}
 
   /** What the chat shows before the first question. */
   async info(locale: Locale) {
-    const { enabled } = await this.settings.assistant();
-    if (!enabled) return { enabled, suggestions: [] };
+    const { enabled, aiEnabled } = await this.settings.assistant();
+    if (!enabled) return { enabled, ai: false, suggestions: [] };
     const answers = await this.repo.answers({ publishedOnly: true });
-    return { enabled, suggestions: suggested(answers, locale) };
+    // The chat tells shoppers when Google may read their question.
+    return { enabled, ai: aiEnabled && !!this.ai, suggestions: suggested(answers, locale) };
   }
 
   /** For shoppers: only while switched on; questions nobody could answer are kept for staff. */
-  async ask(input: AskInput): Promise<Reply> {
+  async ask(input: AskInput, asker: Asker): Promise<Reply> {
     await this.assertEnabled();
-    const reply = await this.reply(input);
+    const { reply } = await this.answer(input, asker);
     if (reply.kind === 'unknown') await this.remember(input);
     return reply;
   }
@@ -77,37 +97,105 @@ export class AssistantService {
     await this.remember(input);
   }
 
+  /** For the admin: is there a key, and how much of the month is used. */
+  async aiStatus() {
+    return { hasKey: !!this.ai, usedThisMonth: await this.repo.aiQuestionsThisMonth() };
+  }
+
   /** The answer itself, also used by "Try it" in the admin while the chat is off. */
-  async reply({ question, locale }: AskInput): Promise<Reply> {
+  async answer(
+    { question, locale }: AskInput,
+    asker: Asker,
+  ): Promise<{ reply: Reply; ai: AiOutcome }> {
+    const own = (reply: Reply) => ({ reply, ai: 'not-needed' as const });
     const answers = await this.repo.answers({ publishedOnly: true });
     const matches = rank(question, answers, locale);
     const best = matches[0];
 
     if (best && best.score >= STRONG) {
       const answer = await this.toAnswer(best);
-      if (answer) return answer;
+      if (answer) return own(answer);
     }
     const vocab = await this.vocabulary();
     const query = parseProductQuery(question, vocab);
     const products = query && (await this.products(query, vocab));
-    if (products) return products;
+    if (products) return own(products);
 
     // "White shirts" with none in stock: a size chart for shirts is no answer.
     const wantsGarment = !!(query?.category ?? query?.names);
     if (best && best.score >= LOOSE && !wantsGarment) {
       const answer = await this.toAnswer(best);
-      if (answer) return answer;
+      if (answer) return own(answer);
     }
     const named = await this.byName(question);
-    if (named) return named;
+    if (named) return own(named);
+
+    // A garment we understood but do not have: Gemini could not find it either.
+    const read = wantsGarment
+      ? { ai: 'not-needed' as const }
+      : await this.readWithAi({ question, locale }, asker, answers, vocab);
+    if (read.reply) return { reply: read.reply, ai: read.ai };
 
     const near = matches.filter((m) => m.score >= NEAR).slice(0, 3);
     return {
-      kind: 'unknown',
-      suggestions: near.length
-        ? near.map((m) => titleOf(m.answer, locale))
-        : suggested(answers, locale).slice(0, 3),
+      ai: read.ai,
+      reply: {
+        kind: 'unknown',
+        suggestions: near.length
+          ? near.map((m) => titleOf(m.answer, locale))
+          : suggested(answers, locale).slice(0, 3),
+      },
     };
+  }
+
+  /**
+   * Gemini says which saved answer or which products the question is about; the
+   * reply itself still comes from our own data. Any trouble: as if it was off.
+   */
+  private async readWithAi(
+    { question, locale }: AskInput,
+    asker: Asker,
+    answers: Answer[],
+    vocab: Vocabulary,
+  ): Promise<{ reply?: Reply; ai: AiOutcome }> {
+    const limits = await this.settings.assistant();
+    if (!this.ai || !limits.aiEnabled) return { ai: 'off' };
+    const taken = await this.repo.takeAiQuestion(this.visitorOf(asker), {
+      visitorDay: limits.aiPerVisitorDay,
+      month: limits.aiPerMonth,
+    });
+    if (taken !== 'ok') return { ai: 'limit' };
+
+    let reading: Reading;
+    try {
+      reading = await this.ai.reader.read({
+        question: redact(question),
+        savedQuestions: answers.map((a) => a.questionEn),
+        vocab,
+      });
+    } catch (err) {
+      this.ai.onError(err);
+      return { ai: 'failed' };
+    }
+    if (reading.kind === 'answer') {
+      const answer = answers[reading.index];
+      const reply = answer && (await this.toAnswer({ answer, locale, score: 1 }));
+      if (reply) return { reply, ai: 'understood' };
+    }
+    if (reading.kind === 'products') {
+      const reply = await this.products(reading.query, vocab);
+      if (reply) return { reply, ai: 'understood' };
+    }
+    return { ai: 'no-idea' };
+  }
+
+  /** The same visitor on the same day, without keeping who that is. */
+  private visitorOf({ ip }: Asker): string | null {
+    if (!ip || !this.ai) return null;
+    const day = new Date().toISOString().slice(0, 10);
+    return createHmac('sha256', `assistant-visitor:${this.ai.secret}`)
+      .update(`${day} ${ip}`)
+      .digest('hex');
   }
 
   private async assertEnabled() {

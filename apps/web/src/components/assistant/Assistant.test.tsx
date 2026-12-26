@@ -29,7 +29,11 @@ const filters = {
   sort: 'newest',
 };
 
-function open(answers: Record<string, () => Promise<Response>>, locale: 'en' | 'sq' = 'en') {
+function open(
+  answers: Record<string, () => Promise<Response>>,
+  locale: 'en' | 'sq' = 'en',
+  ai = false,
+) {
   const fetch = vi.fn((url: string, _init?: RequestInit) =>
     answers[new URL(url).pathname.split('/').pop()!]!(),
   );
@@ -38,6 +42,7 @@ function open(answers: Record<string, () => Promise<Response>>, locale: 'en' | '
     <I18nProvider locale={locale}>
       <Assistant
         suggestions={['How much is delivery?']}
+        ai={ai}
         phone="+383 49 000 111"
         instagram="https://www.instagram.com/rosseti.ks/"
       />
@@ -152,6 +157,12 @@ describe('Assistant', () => {
     expect(await screen.findAllByText('Yes.')).toHaveLength(2);
     expect(scroll).toHaveBeenCalled();
     delete (window.Element.prototype as Partial<Element>).scrollIntoView;
+  });
+
+  it('says when Google may read the question', async () => {
+    open({}, 'en', true);
+    await userEvent.click(screen.getByRole('button', { name: 'Ask us' }));
+    expect(await screen.findByText(/Google’s Gemini/)).toBeInTheDocument();
   });
 
   it('sends nothing for an empty question', async () => {

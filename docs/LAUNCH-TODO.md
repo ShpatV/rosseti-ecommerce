@@ -48,6 +48,8 @@ Built in. It stays hidden until these two values are set.
 - [ ] **Client:** shop details in Admin > Settings > Shop details: address, phone, email, business number, opening hours.
 - [ ] **Client:** homepage banners and campaign photos (Admin > Homepage), using the sizes shown there.
 - [ ] **Client:** chat assistant (Admin > Chat assistant): add the first answers, read them all and correct them, set the shop's phone in Settings, then switch the chat on.
+- [ ] **Client (optional):** Gemini for the chat. With the shop's own Google account, open [Google AI Studio](https://aistudio.google.com/), create a project "Rosseti chat", set up billing (Google asks for a prepayment of at least $5) and create an API key. Send the key securely (not by plain email or chat).
+- [ ] **Dev:** set `GEMINI_API_KEY` on the API, restart it, switch Gemini on in Admin > Chat assistant, then ask a hard question under "Try it" and check that it says Gemini worked it out.
 - [ ] **Client:** real fabrics, garments and prices for custom-made pieces (Admin > Custom made > Fabrics and prices). The ones there now are samples; switch the section off there if it is not ready.
 - [ ] **Client:** set the delivery fee, the free-delivery threshold and the low-stock level (Admin > Settings).
 

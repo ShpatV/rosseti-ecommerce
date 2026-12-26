@@ -127,6 +127,7 @@ Jeni mes dy masave? Na telefononi ose vizitoni dyqanin dhe ju ndihmojmë të zgj
 - Your orders, so you can see them in your account
 - Your password only as a secure hash
 - If you allow it in the cookie settings: the last products you viewed, kept on your device to suggest similar ones, and visit totals that don't say who you are
+- Chat questions we could not answer, without email addresses or phone numbers, for 90 days. Google's Gemini may read a question to understand it
 
 ## What we never do
 - Sell or share your details for advertising
@@ -140,6 +141,7 @@ You can ask us to see or delete your data at any time.`,
 - Porositë tuaja, që t'i shihni në llogari
 - Fjalëkalimin vetëm si hash të sigurt
 - Nëse e lejoni te cilësimet e cookies: produktet e fundit që keni parë, të ruajtura në pajisjen tuaj për t'ju sugjeruar të ngjashme, dhe numrin e vizitave pa treguar kush jeni
+- Pyetjet në bisedë që nuk dinim t'u përgjigjeshim, pa email apo numër telefoni, për 90 ditë. Gemini i Google mund ta lexojë një pyetje për ta kuptuar
 
 ## Çfarë nuk bëjmë kurrë
 - Nuk i shesim apo ndajmë të dhënat për reklama

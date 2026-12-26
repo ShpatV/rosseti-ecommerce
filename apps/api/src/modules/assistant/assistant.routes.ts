@@ -27,7 +27,7 @@ export const assistantRoutes =
     app.post('/assistant/ask', limited, async (req, reply) => {
       const input = askSchema.parse(req.body);
       reply.header('cache-control', 'no-store');
-      return assistant.ask(input);
+      return assistant.ask(input, { ip: req.ip });
     });
 
     app.post('/assistant/wrong', limited, async (req, reply) => {
@@ -50,13 +50,16 @@ export const adminAssistantRoutes =
     });
 
     app.get('/assistant/settings', anyStaff, async () => settings.assistant());
+    app.get('/assistant/ai', anyStaff, async () => assistant.aiStatus());
     // What shoppers see: only admins switch it.
     app.put('/assistant/settings', { preHandler: requireStaff('ADMIN') }, async (req) =>
       settings.saveAssistant(req.staff!, assistantSettingsSchema.parse(req.body)),
     );
 
     // Works while the chat is off and saves nothing.
-    app.post('/assistant/try', anyStaff, async (req) => assistant.reply(askSchema.parse(req.body)));
+    app.post('/assistant/try', anyStaff, async (req) =>
+      assistant.answer(askSchema.parse(req.body), { ip: null }),
+    );
 
     app.get('/assistant/answers', anyStaff, async () => admin.answers());
     app.post('/assistant/starters', anyStaff, async (req, reply) =>
