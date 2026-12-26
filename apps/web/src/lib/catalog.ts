@@ -12,6 +12,8 @@ export interface Facets {
   sizes: Facet[];
   colors: Facet[];
   priceCents: { min: number | null; max: number | null };
+  /** Products on sale here with the other filters; null = no Sale filter. */
+  sale?: number | null;
 }
 
 export interface ProductSummary {

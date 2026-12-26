@@ -1,32 +1,25 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState, useTransition } from 'react';
-import { startNavigationProgress } from '@/components/layout/NavigationProgress';
+import { useEffect, useRef, useState } from 'react';
 import type { CategoryNode, Facet, Facets } from '@/lib/catalog';
 import { groupSizes, type SizeGroupKind } from '@/lib/size-groups';
 import {
+  activeCount,
+  clearFilters,
   emptyFilters,
-  parseCatalogFilters,
-  SORTS,
   toggleValue,
   toSearchParams,
-  type CatalogFilters,
-  type Sort,
 } from '@/lib/filters';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { format, plural, type Dictionary } from '@/i18n/dictionaries';
+import { colorName } from '@/lib/color-names';
 import { SmoothDetails } from '@/components/ui/SmoothDetails';
 import { ColorSwatch } from '@/components/ui/ColorSwatch';
-import { Collapse, Ease, Presence } from '@/components/ui/Presence';
+import { priceLabel } from './ActiveFilters';
+import { useFilters } from './FilterProvider';
+import { SortSelect } from './SortSelect';
 import styles from './FilterPanel.module.css';
-
-const sortLabels = (t: Dictionary): Record<Sort, string> => ({
-  newest: t.catalog.newest,
-  'price-asc': t.catalog.priceAsc,
-  'price-desc': t.catalog.priceDesc,
-});
 
 /**
  * Faceted filters. The URL is the single source of truth, so filtered views
@@ -46,35 +39,10 @@ export function FilterPanel({
   /** Slug of the category page being shown; none = all products. */
   activeCategory?: string;
 }) {
-  const { t, href } = useI18n();
-  const SORT_LABELS = sortLabels(t);
-  const router = useRouter();
-  const pathname = usePathname();
-  const filters = parseCatalogFilters(new URLSearchParams(useSearchParams().toString()));
-  const [pending, startTransition] = useTransition();
+  const { t, href, locale } = useI18n();
+  const { filters, go, pending } = useFilters();
   const [open, setOpen] = useState(false);
-
-  const go = (next: CatalogFilters) => {
-    const qs = toSearchParams(next).toString();
-    // Same URL: nothing to load, and a progress bar would wait for a change that never comes.
-    if (qs === toSearchParams(filters).toString()) return;
-    startNavigationProgress();
-    startTransition(() => router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false }));
-  };
-
-  const hasPrice = filters.minPriceCents !== undefined || filters.maxPriceCents !== undefined;
-  const active =
-    filters.sizes.length + filters.colors.length + (filters.inStock ? 1 : 0) + (hasPrice ? 1 : 0);
-  const euros = (c?: number) => (c === undefined ? undefined : Math.round(c / 100));
-  const priceLabel =
-    filters.minPriceCents !== undefined && filters.maxPriceCents !== undefined
-      ? format(t.catalog.priceRange, {
-          min: euros(filters.minPriceCents)!,
-          max: euros(filters.maxPriceCents)!,
-        })
-      : filters.maxPriceCents !== undefined
-        ? format(t.catalog.priceUnder, { max: euros(filters.maxPriceCents)! })
-        : format(t.catalog.priceOver, { min: euros(filters.minPriceCents) ?? 0 });
+  const active = activeCount(filters);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const close = () => {
     setOpen(false);
@@ -92,12 +60,17 @@ export function FilterPanel({
       window.removeEventListener('keydown', onKey);
     };
   }, [open]);
-  // Moving between categories keeps the sort and search, not size/colour
+  // Moving between categories keeps the sort, search and sale, not size/colour
   // (their options differ per category).
-  const keep = toSearchParams({ ...emptyFilters, sort: filters.sort, q: filters.q }).toString();
+  const keep = toSearchParams({
+    ...emptyFilters,
+    sort: filters.sort,
+    q: filters.q,
+    sale: filters.sale,
+  }).toString();
   const withSort = (path: string) => (keep ? `${path}?${keep}` : path);
 
-  // Mobile: collapsed behind a "Filter" button so products stay above the fold.
+  // Mobile: a drawer behind a "Filters" button that stays in reach while scrolling.
   // Desktop: always-visible sidebar (CSS ignores the toggle from 900px up).
   return (
     <aside className={styles.panel} aria-label={t.catalog.filters} aria-busy={pending}>
@@ -113,7 +86,7 @@ export function FilterPanel({
           <svg aria-hidden viewBox="0 0 20 20" width="16" height="16">
             <path d="M3 5h14M6 10h8M8.5 15h3" stroke="currentColor" strokeWidth="1.5" fill="none" />
           </svg>
-          {t.catalog.filterSort}
+          {t.catalog.filters}
           {active > 0 && (
             <span className={styles.summaryCount}>
               <span className="visually-hidden">, </span>
@@ -121,18 +94,17 @@ export function FilterPanel({
             </span>
           )}
         </button>
+        <SortSelect />
       </div>
       <div className={styles.scrim} data-open={open || undefined} aria-hidden onClick={close} />
       <div
         id="filter-body"
         className={open ? styles.bodyOpen : styles.body}
-        {...(open
-          ? { role: 'dialog', 'aria-modal': true, 'aria-label': t.catalog.filterSort }
-          : {})}
+        {...(open ? { role: 'dialog', 'aria-modal': true, 'aria-label': t.catalog.filters } : {})}
       >
         {/* Head and foot stay in place while the drawer slides away. */}
         <div className={styles.drawerHead}>
-          <p className={styles.drawerTitle}>{t.catalog.filterSort}</p>
+          <p className={styles.drawerTitle}>{t.catalog.filters}</p>
           <button
             type="button"
             className={styles.drawerClose}
@@ -142,72 +114,6 @@ export function FilterPanel({
             ×
           </button>
         </div>
-        <div className={styles.row}>
-          <label className={styles.sort}>
-            <span className="eyebrow">{t.catalog.sort}</span>
-            <select
-              value={filters.sort}
-              onChange={(e) => go({ ...filters, sort: e.target.value as Sort, page: 1 })}
-            >
-              {SORTS.map((s) => (
-                <option key={s} value={s}>
-                  {SORT_LABELS[s]}
-                </option>
-              ))}
-            </select>
-          </label>
-          {active > 0 && (
-            <button
-              type="button"
-              className={styles.clear}
-              onClick={() => go({ ...emptyFilters, sort: filters.sort })}
-            >
-              {t.catalog.clearAll}
-            </button>
-          )}
-        </div>
-
-        <Collapse>
-          {active > 0 && (
-            <ul className={styles.activeChips} aria-label={t.catalog.filters}>
-              <Presence>
-                {[
-                  ...filters.sizes.map((v) => ({ v, next: toggleValue(filters, 'sizes', v) })),
-                  ...filters.colors.map((v) => ({ v, next: toggleValue(filters, 'colors', v) })),
-                  ...(filters.inStock
-                    ? [{ v: t.catalog.inStockOnly, next: { ...filters, inStock: false, page: 1 } }]
-                    : []),
-                  ...(hasPrice
-                    ? [
-                        {
-                          v: priceLabel,
-                          next: {
-                            ...filters,
-                            minPriceCents: undefined,
-                            maxPriceCents: undefined,
-                            page: 1,
-                          },
-                        },
-                      ]
-                    : []),
-                ].map(({ v, next }) => (
-                  <Ease key={v} as="li" kind="fade">
-                    <button
-                      type="button"
-                      className={styles.activeChip}
-                      aria-label={format(t.catalog.removeFilter, { value: v })}
-                      onClick={() => go(next)}
-                    >
-                      {v}
-                      <span aria-hidden>×</span>
-                    </button>
-                  </Ease>
-                ))}
-              </Presence>
-            </ul>
-          )}
-        </Collapse>
-
         {categories.length > 0 && (
           <SmoothDetails
             open
@@ -235,11 +141,12 @@ export function FilterPanel({
           selected={filters.sizes}
           onToggle={(v) => go(toggleValue(filters, 'sizes', v))}
         />
-        <FacetGroup
-          swatches
+        <ColorOptions
+          t={t}
           legend={t.catalog.color}
           facets={facets.colors}
           selected={filters.colors}
+          labelFor={(v) => colorName(v, locale)}
           onToggle={(v) => go(toggleValue(filters, 'colors', v))}
         />
 
@@ -256,7 +163,12 @@ export function FilterPanel({
         <SmoothDetails
           open
           label={t.catalog.availability}
-          summary={<Summary text={t.catalog.availability} count={filters.inStock ? 1 : 0} />}
+          summary={
+            <Summary
+              text={t.catalog.availability}
+              count={(filters.inStock ? 1 : 0) + (filters.sale ? 1 : 0)}
+            />
+          }
         >
           <label className={styles.toggle}>
             <input
@@ -266,9 +178,34 @@ export function FilterPanel({
             />
             {t.catalog.inStockOnly}
           </label>
+          {(filters.sale || typeof facets.sale === 'number') && (
+            <label className={styles.toggle}>
+              <input
+                type="checkbox"
+                checked={!!filters.sale}
+                disabled={!filters.sale && facets.sale === 0}
+                onChange={() => go({ ...filters, sale: filters.sale ? undefined : true, page: 1 })}
+              />
+              <span>
+                {t.sale.only}{' '}
+                {typeof facets.sale === 'number' && (
+                  <span className={styles.count}>({facets.sale})</span>
+                )}
+              </span>
+            </label>
+          )}
         </SmoothDetails>
 
         <div className={styles.drawerFoot}>
+          {active > 0 && (
+            <button
+              type="button"
+              className={styles.drawerClear}
+              onClick={() => go(clearFilters(filters))}
+            >
+              {t.catalog.clearAll}
+            </button>
+          )}
           <button type="button" className={styles.showResults} onClick={close}>
             {total === undefined
               ? t.catalog.closeFilters
@@ -280,16 +217,30 @@ export function FilterPanel({
   );
 }
 
-function FacetGroup(props: {
-  /** Show a colour dot before each value (colour facet). */
-  swatches?: boolean;
+/** Colours shown before "Show all". */
+const COLORS_SHOWN = 6;
+
+/** Colour dots with names; a long list folds behind "Show all". */
+function ColorOptions(props: {
+  t: Dictionary;
   legend: string;
-  facets: { value: string; count: number }[];
+  facets: Facet[];
   selected: string[];
+  /** The colour's name in the shopper's language; the URL keeps the stored one. */
+  labelFor: (value: string) => string;
   onToggle: (value: string) => void;
-  chips?: boolean;
 }) {
+  const { t } = props;
+  const [all, setAll] = useState(false);
   if (!props.facets.length) return null;
+  // Folded: the first colours that lead somewhere, and every chosen one.
+  const useful = props.facets.filter((f) => f.count > 0);
+  const first = new Set(
+    (useful.length > COLORS_SHOWN + 1 ? useful.slice(0, COLORS_SHOWN) : useful).map((f) => f.value),
+  );
+  const folded = props.facets.filter((f) => first.has(f.value) || props.selected.includes(f.value));
+  const long = folded.length < props.facets.length;
+  const shown = all ? props.facets : folded;
   return (
     <SmoothDetails
       open
@@ -298,23 +249,37 @@ function FacetGroup(props: {
     >
       <fieldset className={styles.group}>
         <legend className="visually-hidden">{props.legend}</legend>
-        <div className={props.chips ? styles.chips : styles.list}>
-          {props.facets.map((f) => (
-            <label key={f.value} className={props.chips ? styles.chip : styles.option}>
-              <input
-                type="checkbox"
-                value={f.value}
-                checked={props.selected.includes(f.value)}
-                onChange={() => props.onToggle(f.value)}
-              />
-              {props.swatches && <ColorSwatch name={f.value} size="sm" className={styles.swatch} />}
-              <span>
-                {f.value}
-                <span className={styles.count}>({f.count})</span>
-              </span>
-            </label>
-          ))}
+        <div className={styles.list}>
+          {shown.map((f) => {
+            const checked = props.selected.includes(f.value);
+            return (
+              <label key={f.value} className={styles.option}>
+                <input
+                  type="checkbox"
+                  className="visually-hidden"
+                  value={f.value}
+                  checked={checked}
+                  disabled={f.count === 0 && !checked}
+                  onChange={() => props.onToggle(f.value)}
+                />
+                <ColorSwatch name={f.value} size="sm" className={styles.swatch} />
+                <span className={styles.optionText}>
+                  {props.labelFor(f.value)} <span className={styles.count}>({f.count})</span>
+                </span>
+              </label>
+            );
+          })}
         </div>
+        {long && (
+          <button
+            type="button"
+            className={styles.more}
+            aria-expanded={all}
+            onClick={() => setAll((v) => !v)}
+          >
+            {all ? t.catalog.showLess : format(t.catalog.showAll, { count: props.facets.length })}
+          </button>
+        )}
       </fieldset>
     </SmoothDetails>
   );
@@ -348,20 +313,23 @@ function SizeGroups(props: {
               {names[g.kind]}
             </legend>
             <div className={styles.chips}>
-              {g.sizes.map((f) => (
-                <label key={f.value} className={styles.chip}>
-                  <input
-                    type="checkbox"
-                    value={f.value}
-                    checked={props.selected.includes(f.value)}
-                    onChange={() => props.onToggle(f.value)}
-                  />
-                  <span>
-                    {f.value}
-                    <span className={styles.count}>({f.count})</span>
-                  </span>
-                </label>
-              ))}
+              {g.sizes.map((f) => {
+                const checked = props.selected.includes(f.value);
+                return (
+                  <label key={f.value} className={styles.chip}>
+                    <input
+                      type="checkbox"
+                      value={f.value}
+                      checked={checked}
+                      disabled={f.count === 0 && !checked}
+                      onChange={() => props.onToggle(f.value)}
+                    />
+                    <span>
+                      {f.value} <span className={styles.count}>({f.count})</span>
+                    </span>
+                  </label>
+                );
+              })}
             </div>
           </fieldset>
         ))}
@@ -404,6 +372,8 @@ function PriceRange(props: {
   };
   // Presets that split this listing's own price span.
   const presets = [50, 100, 200, 300].filter((p) => p > floor && p < ceil).slice(0, 3);
+  const steps = presets.map((p) => p * 100);
+  const ranges = [undefined, ...steps].map((lo, i) => [lo, steps[i]] as const);
   const count = props.min !== undefined || props.max !== undefined ? 1 : 0;
 
   return (
@@ -447,24 +417,20 @@ function PriceRange(props: {
         </div>
         {presets.length > 0 && (
           <div className={styles.presets}>
-            <button type="button" onClick={() => props.onApply(undefined, presets[0]! * 100)}>
-              {format(t.catalog.priceUnder, { max: presets[0]! })}
-            </button>
-            {presets.slice(1).map((p, i) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => props.onApply(presets[i]! * 100, p * 100)}
-              >
-                {format(t.catalog.priceRange, { min: presets[i]!, max: p })}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => props.onApply(presets[presets.length - 1]! * 100, undefined)}
-            >
-              {format(t.catalog.priceOver, { min: presets[presets.length - 1]! })}
-            </button>
+            {ranges.map(([lo, hi]) => {
+              const on = lo === props.min && hi === props.max;
+              return (
+                <button
+                  key={`${lo}-${hi}`}
+                  type="button"
+                  aria-pressed={on}
+                  // Pressing the chosen one again takes it off.
+                  onClick={() => (on ? props.onApply() : props.onApply(lo, hi))}
+                >
+                  {priceLabel(t, lo, hi)}
+                </button>
+              );
+            })}
           </div>
         )}
       </form>

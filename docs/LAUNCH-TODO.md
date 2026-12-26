@@ -44,6 +44,8 @@ Built in. It stays hidden until these two values are set.
 
 - [ ] **Client:** send the official logo (vector: SVG, AI or PDF). Dev replaces `apps/web/src/components/brand/logo-paths.ts`.
 - [ ] **Client:** real products: photos, names in EN/SQ, prices, sizes, colours, stock.
+- [ ] **Client:** for each product, a description in EN/SQ, the fabric and care from its label, the fit, and the model's height and size (Admin > Products). The demo texts are only examples.
+- [ ] **Client:** set the usual delivery days (Admin > Settings) and the WhatsApp number (Admin > Settings > Shop details). Both stay hidden in the shop until then.
 - [ ] **Dev:** remove the demo products and the demo orders.
 - [ ] **Client:** shop details in Admin > Settings > Shop details: address, phone, email, business number, opening hours.
 - [ ] **Client:** homepage banners and campaign photos (Admin > Homepage), using the sizes shown there.
@@ -81,7 +83,6 @@ Stripe does not appear to accept Kosovo businesses, so the usual route is a loca
 
 ## 8. Later ideas
 
-- [ ] Product reviews
 - [ ] Reminder emails for abandoned bags (with marketing consent)
 - [ ] Newsletter sign-up
 - [ ] Gift cards

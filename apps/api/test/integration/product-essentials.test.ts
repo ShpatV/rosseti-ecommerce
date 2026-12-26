@@ -153,7 +153,13 @@ describe('sales, search, fit, looks and reviews', () => {
       expect(slugs(await get('/v1/products?min=16000'))).toEqual([]);
       const res = await get('/v1/products?sale=true');
       expect(slugs(res)).toEqual(['reduced']);
-      expect((await get('/v1/products')).body.facets.priceCents).toEqual({ min: 5000, max: 15000 });
+      const { facets } = (await get('/v1/products')).body;
+      expect(facets.priceCents).toEqual({ min: 5000, max: 15000 });
+      expect(facets.sale).toBe(1);
+      // Counts go by the current price, like the list.
+      const cheapOnes = (await get('/v1/products?max=5500')).body.facets;
+      expect(cheapOnes.sizes.map((s: { count: number }) => s.count)).toEqual([1]);
+      expect((await get('/v1/products?min=5500')).body.facets.sale).toBe(0);
       expect((await get('/v1/sale')).body).toEqual({ count: 1 });
     });
 

@@ -14,6 +14,13 @@ const product = (over = {}) => ({
   description: null,
   details: null,
   priceCents: 24900,
+  salePriceCents: null,
+  saleStartsAt: null,
+  saleEndsAt: null,
+  fit: null,
+  modelHeightCm: null,
+  modelSize: null,
+  look: [],
   status: 'ACTIVE',
   category: null,
   images: [],
@@ -23,6 +30,94 @@ const product = (over = {}) => ({
   updatedAt: '2026-12-19T10:00:00.000Z',
   version: 5,
   ...over,
+});
+
+describe('ProductEditor merchandising', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const shirt = { id: 'p2', name: 'White Shirt', status: 'ACTIVE' };
+  const setup = async (over = {}) => {
+    const fetch = vi.fn((url: string, init?: RequestInit) =>
+      init?.method === 'PATCH'
+        ? reply(product({ version: 6 }))
+        : url.includes('categories')
+          ? reply([])
+          : url.includes('/products?')
+            ? reply({ items: [shirt], total: 1, page: 1, totalPages: 1 })
+            : reply(product(over)),
+    );
+    vi.stubGlobal('fetch', fetch);
+    render(<ProductEditor id="p1" />);
+    await screen.findByDisplayValue('Navy Suit');
+    return {
+      save: () => userEvent.click(screen.getByRole('button', { name: /^save/i })),
+      sent: () => {
+        const call = fetch.mock.calls.find(([, i]) => i?.method === 'PATCH');
+        return call && JSON.parse(String(call[1]!.body));
+      },
+    };
+  };
+
+  it('puts the product on sale by percentage and says what shoppers will see', async () => {
+    const { save, sent } = await setup();
+    await userEvent.click(screen.getByRole('button', { name: '20%' }));
+    expect(screen.getByLabelText('Sale price (€)')).toHaveValue('199,20');
+    expect(screen.getByText(/Shoppers see 199,20 €.*−20%/)).toBeInTheDocument();
+    await save();
+    await screen.findByRole('status');
+    expect(sent()).toMatchObject({ priceCents: 24900, salePriceCents: 19920, saleEndsAt: null });
+  });
+
+  it('refuses a sale price that is not lower', async () => {
+    const { save, sent } = await setup();
+    await userEvent.type(screen.getByLabelText('Sale price (€)'), '249');
+    await save();
+    expect(await screen.findByRole('alert')).toHaveTextContent('must be lower');
+    expect(sent()).toBeUndefined();
+  });
+
+  it('ends the sale, keeping nothing of its dates', async () => {
+    const { save, sent } = await setup({
+      salePriceCents: 19900,
+      saleEndsAt: '2027-01-10T10:00:00.000Z',
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'No sale' }));
+    await save();
+    await screen.findByRole('status');
+    expect(sent()).toMatchObject({ salePriceCents: null, saleStartsAt: null, saleEndsAt: null });
+  });
+
+  it('saves the fit, the model and the look', async () => {
+    const { save, sent } = await setup();
+    await userEvent.selectOptions(screen.getByLabelText('Fit'), 'SLIM');
+    await userEvent.type(screen.getByLabelText('Model’s height (cm)'), '187');
+    await userEvent.type(screen.getByLabelText('Size the model wears'), 'M');
+    await userEvent.type(screen.getByLabelText('Find a product to add'), 'white');
+    await userEvent.click(await screen.findByRole('button', { name: '+ White Shirt' }));
+    await save();
+    await screen.findByRole('status');
+    expect(sent()).toMatchObject({
+      fit: 'SLIM',
+      modelHeightCm: 187,
+      modelSize: 'M',
+      lookIds: ['p2'],
+    });
+  });
+
+  it('ties a photo to one of the colors', async () => {
+    const variant = { sku: 'A', size: 'M', stockQty: 1, priceCents: null };
+    const { save, sent } = await setup({
+      images: [{ id: 'i1', url: '/a.jpg', alt: 'Front', color: null, position: 0 }],
+      variants: [
+        { ...variant, id: 'v1', color: 'Navy' },
+        { ...variant, id: 'v2', sku: 'B', color: 'Grey' },
+      ],
+    });
+    await userEvent.selectOptions(screen.getByLabelText('Shows the color'), 'Grey');
+    await save();
+    await screen.findByRole('status');
+    expect(sent().images).toEqual([{ url: '/a.jpg', alt: 'Front', color: 'Grey' }]);
+  });
 });
 
 describe('ProductEditor saving', () => {

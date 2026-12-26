@@ -75,3 +75,17 @@ export const emptyFilters: CatalogFilters = {
   inStock: false,
   page: 1,
 };
+
+export const hasPrice = (f: CatalogFilters) =>
+  f.minPriceCents !== undefined || f.maxPriceCents !== undefined;
+
+/** How many filters are on (sort and search are not filters). */
+export const activeCount = (f: CatalogFilters) =>
+  f.sizes.length + f.colors.length + (f.inStock ? 1 : 0) + (f.sale ? 1 : 0) + (hasPrice(f) ? 1 : 0);
+
+/** Everything off; the sort and the search stay. */
+export const clearFilters = (f: CatalogFilters): CatalogFilters => ({
+  ...emptyFilters,
+  sort: f.sort,
+  ...(f.q ? { q: f.q } : {}),
+});

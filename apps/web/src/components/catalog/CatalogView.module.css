@@ -1,10 +1,12 @@
 .layout {
-  display: grid;
-  gap: var(--space-6);
+  /* Phones: one flowing column, so the Filters bar can stick all the way down. */
+  display: block;
 }
 @media (min-width: 900px) {
   .layout {
-    grid-template-columns: 240px 1fr;
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
     gap: var(--space-8);
+    align-items: start;
   }
 }

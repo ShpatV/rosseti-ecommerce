@@ -1,14 +1,25 @@
-import { render, screen, within } from '@testing-library/react';
+import { render as renderPlain, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { I18nProvider } from '@/components/i18n/I18nProvider';
+import { parseCatalogFilters } from '@/lib/filters';
+import { ActiveFilters } from './ActiveFilters';
 import { FilterPanel } from './FilterPanel';
+import { FilterProvider } from './FilterProvider';
 
 const push = vi.fn();
 let search = new URLSearchParams();
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push }),
   usePathname: () => '/shop',
-  useSearchParams: () => search,
 }));
+
+/** With the filters the URL holds, as the page passes them. */
+const render = (ui: React.ReactElement, locale: 'en' | 'sq' = 'en') =>
+  renderPlain(
+    <I18nProvider locale={locale}>
+      <FilterProvider filters={parseCatalogFilters(search)}>{ui}</FilterProvider>
+    </I18nProvider>,
+  );
 
 const facets = {
   sizes: [
@@ -53,7 +64,7 @@ describe('FilterPanel', () => {
   });
 
   it('clears all filters', async () => {
-    render(<FilterPanel facets={facets} />);
+    render(<ActiveFilters>2 products</ActiveFilters>);
 
     await userEvent.click(screen.getByRole('button', { name: /clear all/i }));
 
@@ -95,7 +106,7 @@ describe('FilterPanel', () => {
 
   it('shows the chosen filters as removable chips', async () => {
     search = new URLSearchParams('size=S&color=Black');
-    render(<FilterPanel facets={facets} />);
+    render(<ActiveFilters>2 products</ActiveFilters>);
     await userEvent.click(screen.getByRole('button', { name: 'Remove filter: Black' }));
     expect(push).toHaveBeenCalledWith('/shop?size=S', { scroll: false });
   });
@@ -146,7 +157,7 @@ describe('FilterPanel: price, size groups and the mobile drawer', () => {
 
   it('shows the price as a removable chip', async () => {
     search = new URLSearchParams('min=2000&max=4000');
-    render(<FilterPanel facets={facets} />);
+    render(<ActiveFilters>2 products</ActiveFilters>);
     await userEvent.click(screen.getByRole('button', { name: 'Remove filter: €20 – €40' }));
     expect(push).toHaveBeenCalledWith('/shop', { scroll: false });
   });
@@ -175,12 +186,80 @@ describe('FilterPanel: price, size groups and the mobile drawer', () => {
 
   it('opens as a drawer on phones with a button that shows the result count', async () => {
     render(<FilterPanel facets={facets} total={12} />);
-    await userEvent.click(screen.getByRole('button', { name: /filter & sort/i }));
-    const drawer = screen.getByRole('dialog', { name: /filter & sort/i });
+    await userEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    const drawer = screen.getByRole('dialog', { name: 'Filters' });
     await userEvent.click(within(drawer).getByRole('button', { name: 'Show 12 products' }));
-    expect(screen.getByRole('button', { name: /filter & sort/i })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Filters' })).toHaveAttribute(
       'aria-expanded',
       'false',
     );
+  });
+
+  it('switches off options that would show nothing, but never a chosen one', () => {
+    search = new URLSearchParams('size=S');
+    const sizes = [
+      { value: 'S', count: 0 },
+      { value: 'M', count: 0 },
+      { value: 'L', count: 3 },
+    ];
+    render(<FilterPanel facets={{ ...facets, sizes }} />);
+    expect(screen.getByRole('checkbox', { name: 'S (0)' })).toBeEnabled();
+    expect(screen.getByRole('checkbox', { name: 'M (0)' })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: 'L (3)' })).toBeEnabled();
+  });
+
+  it('folds a long colour list, keeping chosen colours in view', async () => {
+    search = new URLSearchParams('color=C9');
+    const colors = Array.from({ length: 10 }, (_, i) => ({
+      value: `C${i}`,
+      count: i === 0 ? 0 : 1,
+    }));
+    render(<FilterPanel facets={{ ...facets, colors }} />);
+    const shown = () => screen.getAllByRole('checkbox', { name: /^C\d/ }).length;
+    expect(shown()).toBe(7);
+    expect(screen.getByRole('checkbox', { name: /^C9/ })).toBeChecked();
+    // Nothing in this colour now: only in the full list.
+    expect(screen.queryByRole('checkbox', { name: /^C0/ })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Show all (10)' }));
+    expect(shown()).toBe(10);
+  });
+
+  it('names colours in Albanian and keeps the stored name in the URL', async () => {
+    search = new URLSearchParams();
+    render(<FilterPanel facets={facets} />, 'sq');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'E zezë (4)' }));
+    expect(push).toHaveBeenCalledWith('/shop?color=Black', { scroll: false });
+  });
+
+  it('marks the chosen price range; pressing it again removes it', async () => {
+    search = new URLSearchParams('max=5000');
+    render(<FilterPanel facets={{ ...facets, priceCents: { min: 1500, max: 24900 } }} />);
+    const under = screen.getByRole('button', { name: 'Under €50' });
+    expect(under).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(under);
+    expect(push).toHaveBeenCalledWith('/shop', { scroll: false });
+  });
+
+  it('offers a Sale filter only where something is on sale', async () => {
+    const { unmount } = render(<FilterPanel facets={{ ...facets, sale: null }} />);
+    expect(screen.queryByRole('checkbox', { name: /on sale/i })).toBeNull();
+    unmount();
+    render(<FilterPanel facets={{ ...facets, sale: 3 }} />);
+    await userEvent.click(screen.getByRole('checkbox', { name: 'On sale (3)' }));
+    expect(push).toHaveBeenCalledWith('/shop?sale=true', { scroll: false });
+  });
+
+  it('shows Sale as a removable chip', async () => {
+    search = new URLSearchParams('sale=true&size=S');
+    render(<ActiveFilters>2 products</ActiveFilters>);
+    await userEvent.click(screen.getByRole('button', { name: 'Remove filter: On sale' }));
+    expect(push).toHaveBeenCalledWith('/shop?size=S', { scroll: false });
+  });
+
+  it('keeps the search when clearing the filters', async () => {
+    search = new URLSearchParams('q=suit&size=S&sort=price-asc');
+    render(<ActiveFilters>2 products</ActiveFilters>);
+    await userEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    expect(push).toHaveBeenCalledWith('/shop?q=suit&sort=price-asc', { scroll: false });
   });
 });

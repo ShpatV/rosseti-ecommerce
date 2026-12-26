@@ -1,7 +1,7 @@
 import { NotFoundError } from '../../lib/errors.js';
 import type { CatalogRepository } from './catalog.repository.js';
 import { mixCategories } from './recommendations.js';
-import { isOnSale, priceNow } from './sale.js';
+import { isOnSale, priceNow, type SaleFields } from './sale.js';
 import { searchTerms } from './search.js';
 import {
   lowStockOf,
@@ -28,12 +28,15 @@ export interface CategoryNode {
 
 const unique = <T>(xs: T[]) => [...new Set(xs)];
 
-/** Counts distinct products per value. */
-function facet(rows: { productId: string; value: string }[]): Facet[] {
+/**
+ * Counts distinct matching products per value. Values that nothing matches
+ * stay listed with 0, so options don't jump around while filtering.
+ */
+function facet(rows: { productId: string; value: string; matches: boolean }[]): Facet[] {
   const byValue = new Map<string, Set<string>>();
-  for (const { productId, value } of rows) {
+  for (const { productId, value, matches } of rows) {
     if (!byValue.has(value)) byValue.set(value, new Set());
-    byValue.get(value)!.add(productId);
+    if (matches) byValue.get(value)!.add(productId);
   }
   return [...byValue.entries()].map(([value, ids]) => ({ value, count: ids.size }));
 }
@@ -95,8 +98,31 @@ export class CatalogService {
       this.repo.facetSource(scope, q.inStock === true, now),
     ]);
 
+    // Each group's counts follow the other filters but not its own, so shoppers
+    // see what adding a second size or colour would give.
+    const inPrice = (p: SaleFields) => {
+      const { priceCents } = priceNow(p, null, now);
+      return (
+        (q.min === undefined || priceCents >= q.min) && (q.max === undefined || priceCents <= q.max)
+      );
+    };
+    const chosen = (values: string[], value: string) => !values.length || values.includes(value);
+
     const sizeFacet = facet(
-      facetSource.variants.map((v) => ({ productId: v.productId, value: v.size })),
+      facetSource.variants.map((v) => ({
+        productId: v.productId,
+        value: v.size,
+        matches: inPrice(v.product) && chosen(q.color, v.color),
+      })),
+    );
+    const saleFacet = facet(
+      facetSource.variants
+        .filter((v) => isOnSale(v.product, now))
+        .map((v) => ({
+          productId: v.productId,
+          value: 'sale',
+          matches: inPrice(v.product) && chosen(q.size, v.size) && chosen(q.color, v.color),
+        })),
     );
     const sizeOrder = sortSizes(sizeFacet.map((f) => f.value));
 
@@ -109,9 +135,15 @@ export class CatalogService {
       facets: {
         sizes: sizeFacet.sort((a, b) => sizeOrder.indexOf(a.value) - sizeOrder.indexOf(b.value)),
         colors: facet(
-          facetSource.variants.map((v) => ({ productId: v.productId, value: v.color })),
+          facetSource.variants.map((v) => ({
+            productId: v.productId,
+            value: v.color,
+            matches: inPrice(v.product) && chosen(q.size, v.size),
+          })),
         ).sort((a, b) => a.value.localeCompare(b.value)),
         priceCents: facetSource.price,
+        /** Products on sale among these; null = nothing here is, so no Sale filter. */
+        sale: saleFacet[0]?.count ?? null,
       },
     };
   }
