@@ -60,6 +60,9 @@ export const adminKeys = {
   team: ['admin', 'team'] as const,
   home: ['admin', 'home'] as const,
   banners: ['admin', 'banners'] as const,
+  assistantSettings: ['admin', 'assistant', 'settings'] as const,
+  assistantAnswers: ['admin', 'assistant', 'answers'] as const,
+  assistantMisses: ['admin', 'assistant', 'misses'] as const,
 };
 
 /** What each kind of save changes, by the first path segment after /v1/admin/. */
@@ -77,6 +80,7 @@ const CHANGES: Record<string, string[]> = {
   staff: ['team'],
   home: ['home'],
   banners: ['banners'],
+  assistant: ['assistant'],
   alerts: ['alerts'],
 };
 

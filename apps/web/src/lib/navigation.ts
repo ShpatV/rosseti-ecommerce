@@ -21,6 +21,7 @@ export const adminNav: NavItem[] = [
   { href: '/admin/customers', label: 'Customers' },
   { href: '/admin/home', label: 'Homepage' },
   { href: '/admin/pages', label: 'Pages' },
+  { href: '/admin/chatbot', label: 'Chat assistant' },
   { href: '/admin/promotions', label: 'Promotions' },
   { href: '/admin/loyalty', label: 'Loyalty' },
   { href: '/admin/analytics', label: 'Analytics' },
@@ -44,6 +45,6 @@ export const adminNavGroups: { label: string; items: NavItem[] }[] = [
       '/admin/loyalty',
     ),
   },
-  { label: 'Content', items: pick('/admin/home', '/admin/pages') },
+  { label: 'Content', items: pick('/admin/home', '/admin/pages', '/admin/chatbot') },
   { label: 'Store', items: pick('/admin/settings') },
 ];

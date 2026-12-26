@@ -12,6 +12,7 @@ describe('navigation', () => {
       '/admin/customers',
       '/admin/home',
       '/admin/pages',
+      '/admin/chatbot',
       '/admin/promotions',
       '/admin/loyalty',
       '/admin/analytics',

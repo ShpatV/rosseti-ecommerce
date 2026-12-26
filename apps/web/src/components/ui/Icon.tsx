@@ -39,6 +39,7 @@ const paths = {
     </>
   ),
   arrow: <path d="M5 12h13.5m-5-5 5 5-5 5" />,
+  chat: <path d="M4 5.5h16v11h-8.5L7 20.25V16.5H4v-11ZM8 9.75h8M8 12.75h5" />,
   close: <path d="m6.5 6.5 11 11m0-11-11 11" />,
 } as const;
 

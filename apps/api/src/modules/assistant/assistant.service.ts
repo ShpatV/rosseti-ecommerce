@@ -17,11 +17,6 @@ import { fillLiveValues, redact, tokens, words, type LiveValue } from './text.js
 type Answer = Awaited<ReturnType<AssistantRepository['answers']>>[number];
 type Card = Awaited<ReturnType<CatalogService['listProducts']>>['items'][number];
 
-interface Contact {
-  phone: string | null;
-  instagram: string | null;
-}
-
 export type Reply =
   | { kind: 'answer'; locale: Locale; text: string; linkHref: string | null }
   | {
@@ -33,7 +28,7 @@ export type Reply =
       /** For the "see all" link to the shop page. */
       filters: ShopFilters;
     }
-  | { kind: 'unknown'; suggestions: string[]; contact: Contact };
+  | { kind: 'unknown'; suggestions: string[] };
 
 interface ShopFilters {
   category: string | null;
@@ -112,7 +107,6 @@ export class AssistantService {
       suggestions: near.length
         ? near.map((m) => titleOf(m.answer, locale))
         : suggested(answers, locale).slice(0, 3),
-      contact: await this.contact(),
     };
   }
 
@@ -126,11 +120,6 @@ export class AssistantService {
     // Nothing to learn from "??" or a bare number.
     if (/[a-z]{2}/.test(key))
       await this.repo.recordMiss(key.slice(0, 300), clean.slice(0, 300), locale);
-  }
-
-  private async contact(): Promise<Contact> {
-    const shop = await this.settings.publicShop();
-    return { phone: shop.phone ?? null, instagram: shop.instagram ?? null };
   }
 
   private async toAnswer({ answer, locale }: Match<Answer>): Promise<Reply | null> {

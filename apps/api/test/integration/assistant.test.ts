@@ -172,10 +172,9 @@ describe('shop assistant', () => {
       expect((await ask('këmisha të bardha')).body.kind).toBe('unknown');
     });
 
-    it('admits it does not know, gives the contact and counts the question once per wording', async () => {
-      await boss.put('/v1/admin/settings/shop').send({ name: 'Rosseti', phone: '+383 49 000 111' });
+    it('admits it does not know and counts the question once per wording', async () => {
       const res = await ask('A bëni ndonjë punësim? tel 049 123 456');
-      expect(res.body).toMatchObject({ kind: 'unknown', contact: { phone: '+383 49 000 111' } });
+      expect(res.body).toMatchObject({ kind: 'unknown' });
       expect(res.body.suggestions.length).toBeGreaterThan(0);
       await ask('a beni ndonje PUNESIM tel 044 999 888');
 

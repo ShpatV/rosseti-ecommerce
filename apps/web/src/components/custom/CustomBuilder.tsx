@@ -316,7 +316,7 @@ export function CustomBuilder({ options }: { options: CustomOptions }) {
         </Collapse>
       </div>
 
-      <div className={styles.bar}>
+      <div className={styles.bar} data-bottom-bar>
         <p className={styles.total}>
           <span className={styles.hint}>{c.estimate}</span>
           <strong data-testid="estimate" aria-live="polite">
