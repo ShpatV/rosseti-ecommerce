@@ -60,9 +60,14 @@ export function FilterPanel({
       window.removeEventListener('keydown', onKey);
     };
   }, [open]);
-  // Moving between categories keeps the sort and search, not size/colour
+  // Moving between categories keeps the sort, search and sale, not size/colour
   // (their options differ per category).
-  const keep = toSearchParams({ ...emptyFilters, sort: filters.sort, q: filters.q }).toString();
+  const keep = toSearchParams({
+    ...emptyFilters,
+    sort: filters.sort,
+    q: filters.q,
+    sale: filters.sale,
+  }).toString();
   const withSort = (path: string) => (keep ? `${path}?${keep}` : path);
 
   // Mobile: a drawer behind a "Filters" button that stays in reach while scrolling.
@@ -158,7 +163,12 @@ export function FilterPanel({
         <SmoothDetails
           open
           label={t.catalog.availability}
-          summary={<Summary text={t.catalog.availability} count={filters.inStock ? 1 : 0} />}
+          summary={
+            <Summary
+              text={t.catalog.availability}
+              count={(filters.inStock ? 1 : 0) + (filters.sale ? 1 : 0)}
+            />
+          }
         >
           <label className={styles.toggle}>
             <input
@@ -168,6 +178,22 @@ export function FilterPanel({
             />
             {t.catalog.inStockOnly}
           </label>
+          {(filters.sale || typeof facets.sale === 'number') && (
+            <label className={styles.toggle}>
+              <input
+                type="checkbox"
+                checked={!!filters.sale}
+                disabled={!filters.sale && facets.sale === 0}
+                onChange={() => go({ ...filters, sale: filters.sale ? undefined : true, page: 1 })}
+              />
+              <span>
+                {t.sale.only}{' '}
+                {typeof facets.sale === 'number' && (
+                  <span className={styles.count}>({facets.sale})</span>
+                )}
+              </span>
+            </label>
+          )}
         </SmoothDetails>
 
         <div className={styles.drawerFoot}>

@@ -12,6 +12,8 @@ const saved = {
   lowStockThreshold: 3,
   codEnabled: true,
   cardOnDeliveryEnabled: true,
+  deliveryDaysMin: null,
+  deliveryDaysMax: null,
   updatedAt: null,
 };
 
@@ -56,8 +58,26 @@ describe('StoreSettingsForm', () => {
       lowStockThreshold: 3,
       codEnabled: true,
       cardOnDeliveryEnabled: true,
+      deliveryDaysMin: null,
+      deliveryDaysMax: null,
     });
     expect(await screen.findByRole('status')).toHaveTextContent('Saved');
+  });
+
+  it('saves how many days delivery takes, and wants both ends', async () => {
+    const fetchMock = vi.fn((_url: string, _init?: RequestInit) => reply(saved));
+    vi.stubGlobal('fetch', fetchMock);
+    render(<StoreSettingsForm />);
+    await userEvent.type(await screen.findByLabelText(/Delivery takes, from/), '1');
+    await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('delivery days');
+    await userEvent.type(screen.getByLabelText('To (working days)'), '3');
+    await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+    const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT');
+    expect(JSON.parse(String(put![1]!.body))).toMatchObject({
+      deliveryDaysMin: 1,
+      deliveryDaysMax: 3,
+    });
   });
 
   it('sets after how many orders a customer is suggested for a reward', async () => {

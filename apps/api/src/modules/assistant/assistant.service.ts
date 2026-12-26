@@ -317,7 +317,7 @@ export class AssistantService {
       page: 1,
       pageSize: CARDS,
     };
-    const { items, total } = await this.catalog.listProducts(query);
+    const { items, total } = await this.catalog.listProducts(query, { nameOnly: true });
     if (!total) return null;
     return {
       kind: 'products' as const,

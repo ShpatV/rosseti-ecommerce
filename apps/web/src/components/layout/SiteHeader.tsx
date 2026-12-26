@@ -22,11 +22,14 @@ export function SiteHeader({
   categories,
   locale,
   custom,
+  sale,
 }: {
   categories: CategoryNode[];
   locale?: Locale;
   /** Shows the custom-made section. */
   custom?: boolean;
+  /** Something is on sale now: shows the Sale link. */
+  sale?: boolean;
 }) {
   const { t, href } = translator(locale);
   return (
@@ -36,11 +39,11 @@ export function SiteHeader({
         {t.nav.skipToContent}
       </a>
       <div className={styles.row}>
-        <MobileMenu categories={categories} custom={custom} />
+        <MobileMenu categories={categories} custom={custom} sale={sale} />
         <Link href={href('/')} className={styles.logo} aria-label={t.nav.home}>
           <Wordmark />
         </Link>
-        <DesktopNav categories={categories} custom={custom} />
+        <DesktopNav categories={categories} custom={custom} sale={sale} />
         <div className={styles.actions}>
           <SearchPanel categories={categories} />
           <LanguageSwitcher className={styles.language} />

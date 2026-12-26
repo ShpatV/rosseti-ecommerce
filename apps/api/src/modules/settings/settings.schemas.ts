@@ -4,6 +4,8 @@ export const MAX_DELIVERY_FEE_CENTS = 100_00;
 export const MAX_FREE_DELIVERY_FROM_CENTS = 100_000_00;
 export const DEFAULT_LOYALTY_MIN_ORDERS = 3;
 
+const deliveryDays = z.number().int().min(0).max(60).nullable().optional();
+
 /** Shop settings (PUT). Money in integer euro cents; a missing loyalty value keeps the current one. */
 export const updateSettingsSchema = z.strictObject({
   deliveryFeeCents: z.number().int().min(0).max(MAX_DELIVERY_FEE_CENTS),
@@ -15,6 +17,9 @@ export const updateSettingsSchema = z.strictObject({
   lowStockThreshold: z.number().int().min(1).max(50).optional(),
   codEnabled: z.boolean().optional(),
   cardOnDeliveryEnabled: z.boolean().optional(),
+  /** Usual delivery time in working days; null = not shown to shoppers. */
+  deliveryDaysMin: deliveryDays,
+  deliveryDaysMax: deliveryDays,
 });
 export type UpdateSettingsInput = z.infer<typeof updateSettingsSchema>;
 
@@ -25,6 +30,8 @@ export interface Settings {
   lowStockThreshold: number;
   codEnabled: boolean;
   cardOnDeliveryEnabled: boolean;
+  deliveryDaysMin: number | null;
+  deliveryDaysMax: number | null;
 }
 
 export const DEFAULT_LOW_STOCK_THRESHOLD = 3;
@@ -40,6 +47,8 @@ export const settingsDefaults = (env: {
   lowStockThreshold: DEFAULT_LOW_STOCK_THRESHOLD,
   codEnabled: true,
   cardOnDeliveryEnabled: true,
+  deliveryDaysMin: null,
+  deliveryDaysMax: null,
 });
 
 export interface StoreSettings extends Settings {
@@ -77,6 +86,13 @@ export const shopProfileSchema = z.strictObject({
   website: httpUrl,
   instagram: httpUrl,
   facebook: httpUrl,
+  /** International number; shows an "Ask on WhatsApp" link on product pages. */
+  whatsapp: z
+    .string()
+    .trim()
+    .regex(/^\+[\d ]{8,20}$/, 'Start with + and the country code, e.g. +383 44 123 456')
+    .nullable()
+    .optional(),
 });
 export type ShopProfileInput = z.infer<typeof shopProfileSchema>;
 

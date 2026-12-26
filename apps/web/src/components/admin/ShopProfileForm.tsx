@@ -25,6 +25,12 @@ const FIELDS: { key: Key; label: string; type?: string; hint?: string; wide?: bo
   { key: 'website', label: 'Website', type: 'url' },
   { key: 'instagram', label: 'Instagram', type: 'url' },
   { key: 'facebook', label: 'Facebook', type: 'url' },
+  {
+    key: 'whatsapp',
+    label: 'WhatsApp number',
+    type: 'tel',
+    hint: 'With country code, e.g. +383 44 123 456. Adds “Ask on WhatsApp” to product pages.',
+  },
 ];
 
 /** Shop details used in emails, invoices and the storefront footer. */

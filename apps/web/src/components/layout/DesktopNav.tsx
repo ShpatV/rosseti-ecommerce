@@ -22,10 +22,13 @@ const CLOSE_GRACE_MS = 140;
 export function DesktopNav({
   categories,
   custom,
+  sale,
 }: {
   categories: CategoryNode[];
   /** Shows the custom-made section. */
   custom?: boolean;
+  /** Something is on sale now: shows the Sale link. */
+  sale?: boolean;
 }) {
   const { t, href } = useI18n();
   const pathname = usePathname();
@@ -144,6 +147,13 @@ export function DesktopNav({
               </li>
             );
           })}
+          {sale && (
+            <li>
+              <Link href={href('/shop?sale=true')} className={`${styles.link} ${styles.sale}`}>
+                {t.sale.title}
+              </Link>
+            </li>
+          )}
           {custom && (
             <li>
               <Link

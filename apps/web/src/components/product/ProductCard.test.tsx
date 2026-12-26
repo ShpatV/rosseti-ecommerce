@@ -24,6 +24,23 @@ describe('ProductCard', () => {
     expect(screen.getByText(/sold out/i)).toBeInTheDocument();
   });
 
+  it('shows a sale: new price, old price crossed out and the percentage', () => {
+    const { container } = render(
+      <ProductCard product={{ ...product, priceCents: 19920, wasPriceCents: 24900 }} />,
+    );
+    expect(screen.getByText('−20%')).toBeInTheDocument();
+    expect(container.querySelector('s')).toHaveTextContent('249,00 €');
+    expect(container).toHaveTextContent(/Now 199,20 €, before 249,00 €/);
+  });
+
+  it('marks new products, but a sale comes first', () => {
+    const { rerender } = render(<ProductCard product={{ ...product, isNew: true }} />);
+    expect(screen.getByText('New')).toBeInTheDocument();
+    rerender(<ProductCard product={{ ...product, isNew: true, wasPriceCents: 4980 }} />);
+    expect(screen.queryByText('New')).toBeNull();
+    expect(screen.getByText('−50%')).toBeInTheDocument();
+  });
+
   it('names the link once: the photo is decorative next to the product name', () => {
     const { container } = render(<ProductCard product={product} />);
 

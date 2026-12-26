@@ -39,6 +39,9 @@ import { InventoryRepository } from './modules/inventory/inventory.repository.js
 import { catalogRoutes } from './modules/catalog/catalog.routes.js';
 import { CatalogService } from './modules/catalog/catalog.service.js';
 import { CatalogRepository } from './modules/catalog/catalog.repository.js';
+import { ReviewsRepository } from './modules/reviews/reviews.repository.js';
+import { adminReviewRoutes, reviewRoutes } from './modules/reviews/reviews.routes.js';
+import { ReviewsService } from './modules/reviews/reviews.service.js';
 import { AuthService } from './modules/auth/auth.service.js';
 import { StaffRepository } from './modules/auth/staff.repository.js';
 import { makeRequireStaff } from './modules/auth/guards.js';
@@ -177,7 +180,8 @@ export async function buildApp({
     jobs,
     config.SHOP_URL,
   );
-  const catalog = new CatalogService(new CatalogRepository(prisma), settings);
+  const reviews = new ReviewsService(prisma, new ReviewsRepository(), new AuditRepository());
+  const catalog = new CatalogService(new CatalogRepository(prisma), settings, reviews);
   const auth = new AuthService(new StaffRepository(prisma));
   const requireStaff = makeRequireStaff(app, auth);
   const staffService = new StaffService(prisma, new AuditRepository());
@@ -220,6 +224,10 @@ export async function buildApp({
   await app.register(healthRoutes(prisma));
   await app.register(telemetryRoutes(interest, { rateLimitMax: 60 }), { prefix: '/v1' });
   await app.register(catalogRoutes(catalog), { prefix: '/v1' });
+  await app.register(reviewRoutes(reviews, { rateLimitMax: config.LOGIN_RATE_LIMIT_MAX }), {
+    prefix: '/v1',
+  });
+  await app.register(adminReviewRoutes(reviews, requireStaff), { prefix: '/v1/admin' });
   await app.register(stockAlertRoutes(stockAlerts, { rateLimitMax: config.LOGIN_RATE_LIMIT_MAX }), {
     prefix: '/v1',
   });

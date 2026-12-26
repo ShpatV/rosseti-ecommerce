@@ -11,6 +11,8 @@ export interface PublicShopProfile {
   website?: string | null;
   instagram?: string | null;
   facebook?: string | null;
+  /** International number for "Ask on WhatsApp"; hidden until set. */
+  whatsapp?: string | null;
 }
 
 /** Shop details from Admin > Settings, cached 60s like the rest of the catalog. */
