@@ -5,3 +5,8 @@ domain                = "rosseti-ks.com"
 notify_email          = "orders@rosseti-ks.com"
 ssh_public_key        = "ssh-ed25519 AAAA... rosseti-deploy"
 # instance_bundle = "medium_3_0"   # 4 GB / $24 when the shop outgrows 2 GB
+
+# Optional, leave out to keep them off:
+# gemini_api_key       = ""   # chat assistant, docs/assistant.md
+# google_client_id     = ""   # Sign in with Google (set both or neither)
+# google_client_secret = ""

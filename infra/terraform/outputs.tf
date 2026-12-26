@@ -18,9 +18,20 @@ output "github_variables" {
 }
 
 output "server_env" {
-  description = "Contents of /opt/rosseti/.env on the server."
+  description = "Contents of /opt/rosseti/.env (compose and backups)."
   value       = local.server_env
   sensitive   = true
+}
+
+output "api_env" {
+  description = "Contents of /opt/rosseti/api.env (the API container)."
+  value       = local.api_env
+  sensitive   = true
+}
+
+output "google_redirect_uri" {
+  description = "Authorised redirect URI for the Google OAuth client."
+  value       = "${local.api_url}/v1/auth/google/callback"
 }
 
 output "origin_certificate" {

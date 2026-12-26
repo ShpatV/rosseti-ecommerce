@@ -85,7 +85,7 @@ jobs:
           ssh "ubuntu@$HOST" "IMAGE_TAG=$IMAGE_TAG GH_USER=${{ github.actor }} GH_TOKEN=${{ secrets.GITHUB_TOKEN }} bash -s" <<'REMOTE'
           set -euo pipefail
           cd /opt/rosseti
-          test -f .env && test -f certs/origin.pem || { echo "Run infra/terraform/push-secrets.sh first (see its README)"; exit 1; }
+          test -f .env && test -f api.env && test -f certs/origin.pem || { echo "Run infra/terraform/push-secrets.sh first (see its README)"; exit 1; }
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GH_USER" --password-stdin
           trap 'docker logout ghcr.io >/dev/null' EXIT
           # compose reads .env (Terraform) and .deployed (current image tag); the

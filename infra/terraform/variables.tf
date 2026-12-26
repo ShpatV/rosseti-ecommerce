@@ -62,3 +62,25 @@ variable "backup_retention_days" {
   default     = 30
   description = "How long nightly database dumps stay in S3."
 }
+
+# ---------- Optional integrations (leave empty to keep them off) ----------
+
+variable "gemini_api_key" {
+  type        = string
+  default     = ""
+  sensitive   = true
+  description = "Google Gemini key for hard chat questions (docs/assistant.md). Empty: the chat uses staff answers only."
+}
+
+variable "google_client_id" {
+  type        = string
+  default     = ""
+  description = "Sign in with Google: OAuth client ID. Redirect URI is https://<domain>/api/v1/auth/google/callback."
+}
+
+variable "google_client_secret" {
+  type        = string
+  default     = ""
+  sensitive   = true
+  description = "Sign in with Google: OAuth client secret. Set both or neither."
+}

@@ -60,12 +60,22 @@ around the CDN and WAF by hitting the server's IP directly.
 
 4. Copy your **Account ID** from the domain's overview page (right column).
 
-**Laptop:** install Terraform ≥ 1.10 and AWS CLI v2, then create an SSH key just for this server:
-`ssh-keygen -t ed25519 -f ~/.ssh/rosseti -C rosseti-deploy`.
+**Your PC (Windows):** open PowerShell and install the tools once:
+
+```powershell
+winget install -e --id Hashicorp.Terraform
+winget install -e --id Amazon.AWSCLI
+winget install -e --id Git.Git
+```
+
+Then close PowerShell and open **Git Bash** (installed with Git). Run every command below in Git Bash:
 
 ```sh
+aws configure sso        # SSO start URL = your AWS access portal URL, region eu-central-1, profile name: rosseti
+ssh-keygen -t ed25519 -f ~/.ssh/rosseti -C rosseti-deploy   # press Enter twice (no passphrase)
 export AWS_PROFILE=rosseti
 aws sso login
+aws sts get-caller-identity   # shows the account id: it works
 export CLOUDFLARE_API_TOKEN=<the token from step 3>
 ```
 
@@ -82,6 +92,7 @@ terraform apply -var account_id=<12-digit AWS id>
 ```sh
 cd infra/terraform
 cp terraform.tfvars.example terraform.tfvars   # fill in both account ids, domain, notify_email, ssh_public_key
+                                               # (ssh_public_key = the line in ~/.ssh/rosseti.pub)
 terraform init -backend-config="bucket=rosseti-tfstate-<12-digit AWS id>"
 terraform plan
 terraform apply
@@ -97,6 +108,9 @@ If `apply` rejects the Lightsail bundle id, list the current ones and set `insta
 ```sh
 ./push-secrets.sh
 ```
+
+It writes `/opt/rosseti/.env` (compose and backups), `/opt/rosseti/api.env` (the API's settings)
+and the origin certificate.
 
 Run it again after any secret change, for example after rotating a key with
 `terraform apply -replace=aws_iam_access_key.app` or `-replace=cloudflare_account_token.media`.
@@ -116,6 +130,15 @@ In GitHub → Settings → Environments → **production**:
 Then go to Actions → **Deploy** → Run workflow → `production`. The workflow builds the images,
 copies `infra/production/*` to the server, runs migrations, restarts the containers, and checks
 `https://<domain>/api/health` through Cloudflare.
+
+After the first deploy, create the first admin account on the server. The password is
+typed, not stored in shell history:
+
+```sh
+ssh -i ~/.ssh/rosseti ubuntu@$(terraform output -raw server_ip)
+cd /opt/rosseti && read -rs STAFF_PASSWORD && export STAFF_PASSWORD
+docker compose exec -e STAFF_EMAIL=you@rosseti-ks.com -e STAFF_NAME="Your name" -e STAFF_PASSWORD api node dist/db/create-staff-cli.js
+```
 
 ## 5. Backups
 
@@ -140,6 +163,21 @@ There are two layers:
   ```
 
 Product photos in R2 are kept until someone deletes them, and the server cannot delete them.
+
+## Optional features: chat with Gemini, Sign in with Google
+
+Both are off until their keys are set. Add them to `terraform.tfvars`, then
+`terraform apply`, `./push-secrets.sh` and redeploy (or `docker compose up -d api` on the server):
+
+```hcl
+gemini_api_key       = "..."   # docs/assistant.md
+google_client_id     = "....apps.googleusercontent.com"
+google_client_secret = "..."
+```
+
+For the Google OAuth client, use `https://<domain>` as the JavaScript origin and
+`terraform output google_redirect_uri` (`https://<domain>/api/v1/auth/google/callback`)
+as the redirect URI.
 
 ## Optional Cloudflare toggles (dashboard)
 
